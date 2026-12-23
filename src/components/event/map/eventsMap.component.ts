@@ -5,6 +5,7 @@ import { ApiService } from '../../../services/api/api.service';
 import { Router } from '@angular/router';
 import { LocationService } from '../../../services/location/location.service';
 import { formatEventDate } from '../../../utils/event-time';
+import { escapeHtml } from '../../../utils/escape-html';
 
 @Component({
   selector: 'events-map',
@@ -95,14 +96,15 @@ export class EventsMapComponent implements AfterViewInit, OnChanges, OnDestroy {
       const chips = [
         ...(event.distance_km ? [`${event.distance_km} km`] : []),
         ...(event.all_paces ? ['All paces welcome'] : (event.pace_min_km ? [`${event.pace_min_km} min/km`] : []))
-      ].map(t => `<span style="font-size:0.75rem;font-weight:600;color:#1a1a1a;background:#eeeeee;border-radius:999px;padding:0.15rem 0.55rem;">${t}</span>`).join(' ');
+      ].map(t => `<span style="font-size:0.75rem;font-weight:600;color:#1a1a1a;background:#eeeeee;border-radius:999px;padding:0.15rem 0.55rem;">${escapeHtml(t)}</span>`).join(' ');
 
+      // Leaflet renders this string as HTML, so every value in it is escaped.
       const popup = `
-          <strong style="font-size:0.95rem;">${event.name}</strong><br>
-          <span style="color:#666;font-size:0.82rem;">${dateAndCount}</span>
+          <strong style="font-size:0.95rem;">${escapeHtml(event.name)}</strong><br>
+          <span style="color:#666;font-size:0.82rem;">${escapeHtml(dateAndCount)}</span>
           ${chips ? `<br><div style="margin-top:0.35rem;display:flex;gap:0.3rem;flex-wrap:wrap;">${chips}</div>` : ''}
           <br>
-          <a href="/run/${event.id}" style="color:#1a1a1a;font-weight:600;font-size:0.85rem;">View event →</a>
+          <a href="/run/${escapeHtml(event.id)}" style="color:#1a1a1a;font-weight:600;font-size:0.85rem;">View event →</a>
         `;
 
       let marker = previous.get(event.id);

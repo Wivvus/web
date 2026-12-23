@@ -60,4 +60,18 @@ describe('EventsMapComponent', () => {
     expect(popupText()).toBeUndefined();
     expect(container.querySelectorAll('.leaflet-marker-icon').length).toBe(1);
   });
+
+  it('shows event text containing markup as plain text', () => {
+    const name = '<em class="x">Hill</em> reps';
+    refreshWith({ ...run(1), name });
+    expect(container.querySelector('.leaflet-popup strong')?.textContent).toBe(name);
+    expect(container.querySelector('.leaflet-popup em')).toBeNull();
+    expect(container.querySelector('.leaflet-popup a[href="/run/1"]')?.textContent).toBe('View event →');
+  });
+
+  it('shows ampersands and quotes in event names as typed', () => {
+    const name = `Tom & Jo's "Easy" 5k &amp; coffee`;
+    refreshWith({ ...run(1), name });
+    expect(container.querySelector('.leaflet-popup strong')?.textContent).toBe(name);
+  });
 });

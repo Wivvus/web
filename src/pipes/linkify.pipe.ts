@@ -1,16 +1,14 @@
 import { Pipe, PipeTransform } from '@angular/core';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { marked } from 'marked';
 
 marked.use({ gfm: true, breaks: true } as any);
 
 const MD_PATTERN = /^#{1,6}\s|^\s*[-*+]\s|\*\*.+\*\*|\*.+\*|`[^`]+`|\[.+\]\(.+\)|^>\s/m;
 
+/** Turns Markdown or plain text into an HTML string, which Angular sanitises when it is bound to [innerHTML]. */
 @Pipe({ name: 'linkify', standalone: true })
 export class LinkifyPipe implements PipeTransform {
-  constructor(private sanitizer: DomSanitizer) {}
-
-  transform(text: string): SafeHtml {
+  transform(text: string): string {
     if (!text) return '';
     let html: string;
     if (MD_PATTERN.test(text)) {
@@ -26,6 +24,6 @@ export class LinkifyPipe implements PipeTransform {
         '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>'
       );
     }
-    return this.sanitizer.bypassSecurityTrustHtml(html);
+    return html;
   }
 }

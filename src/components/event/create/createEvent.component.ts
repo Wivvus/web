@@ -77,7 +77,7 @@ export class CreateEventComponent implements OnDestroy {
         this.apiService.createEvent(this.event, options).subscribe({
             next: (created: any) => {
                 this.submitted = true;
-                this.metrics.eventCreated(created.id);
+                this.metrics.eventCreated(created.event.id);
                 this.router.navigate(['/']);
             },
             error: (err) => {

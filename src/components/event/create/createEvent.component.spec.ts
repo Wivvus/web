@@ -83,4 +83,17 @@ describe('CreateEventComponent', () => {
     component.onDateTimeChange();
     expect(component.event.start_time_local).toBe('');
   });
+
+  it("sends the new run's ID with the event_created metric", () => {
+    const metrics = TestBed.inject(MetricsService) as jasmine.SpyObj<MetricsService>;
+    fill('start_date', '2099-06-01');
+    fill('start_time', '09:00');
+    submit();
+    http.expectOne({ method: 'POST' }).flush({
+      success: true,
+      message: 'event received succesfully',
+      event: { id: 42, name: 'Hill reps' },
+    });
+    expect(metrics.eventCreated).toHaveBeenCalledOnceWith(42);
+  });
 });

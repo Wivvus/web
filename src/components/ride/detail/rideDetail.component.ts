@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { ApiService } from '../../../services/api/api.service';
@@ -22,6 +23,7 @@ export class RideDetailComponent implements OnInit {
   speed = '';
   rideType = '';
   route: { url: string, site: string } | null = null;
+  private destroyRef = inject(DestroyRef);
 
   constructor(
     private activatedRoute: ActivatedRoute,
@@ -31,7 +33,8 @@ export class RideDetailComponent implements OnInit {
 
   ngOnInit(): void {
     const id = Number(this.activatedRoute.snapshot.paramMap.get('id'));
-    this.apiService.getEvent(id, 'ride').subscribe({
+    // A late response must not add this ride's details to the next page.
+    this.apiService.getEvent(id, 'ride').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: event => {
         this.event = event;
         this.speed = formatSpeed(event);

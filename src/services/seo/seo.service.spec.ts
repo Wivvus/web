@@ -86,6 +86,12 @@ describe('SeoService structured data', () => {
     });
   });
 
+  it('describes a ride in its own words', () => {
+    seo.setEvent(run({ sport: 'ride', name: 'Sunday loop', description: 'Two climbs' }));
+    expect(data().url).toBe(`${environment.appUrl}/ride/7`);
+    expect(scripts()[0].textContent).not.toMatch(/\brun\b/i);
+  });
+
   it('leaves out unknown details', () => {
     seo.setEvent(run({ description: '', address: { street: '', postcode: '', city: 'Rupit', region: '', country_code: '' } }));
     expect('description' in data()).toBeFalse();

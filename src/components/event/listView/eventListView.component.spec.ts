@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { EventsListViewComponent } from './eventListView.component';
 import { Event } from '../../../models/event.model';
 
@@ -8,6 +9,7 @@ describe('EventsListViewComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [EventsListViewComponent],
+      providers: [provideRouter([])],
     }).compileComponents();
     fixture = TestBed.createComponent(EventsListViewComponent);
   });
@@ -30,5 +32,14 @@ describe('EventsListViewComponent', () => {
   it('shows the attendee count after the distance and pace', () => {
     expect(chipsFor({ distance_km: 10, all_paces: true, attendee_count: 12 }))
       .toEqual(['10 km', 'All paces welcome', '12 attending']);
+  });
+
+  it('links the whole card to the run', () => {
+    fixture.componentInstance.event = Object.assign(new Event(), { id: 7, name: 'Hill reps' });
+    fixture.detectChanges();
+    const card = (fixture.nativeElement as HTMLElement).firstElementChild!;
+    expect(card.matches('a.event-card')).toBeTrue();
+    expect(card.getAttribute('href')).toBe('/run/7');
+    expect(card.querySelector('.event-name')!.textContent).toBe('Hill reps');
   });
 });

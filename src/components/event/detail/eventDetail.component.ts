@@ -7,20 +7,23 @@ import { AuthService } from '../../../services/authentication/auth.service';
 import { Event, EventOption, RatingInfo, RatingInfoWithEvent } from '../../../models/event.model';
 import { MapComponent, LatLng } from '../../map/map.component';
 import { HeaderComponent } from '../../header/header.component';
+import { NotFoundComponent } from '../../not-found/notFound.component';
 import { MetricsService } from '../../../services/metrics/metrics.service';
 import { SeoService } from '../../../services/seo/seo.service';
 import { LinkifyPipe } from '../../../pipes/linkify.pipe';
+import { SSR_RESPONSE } from '../../../tokens/ssr.tokens';
 import { formatEventDate, formatEventDateTime } from '../../../utils/event-time';
 
 @Component({
   selector: 'event-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, MapComponent, HeaderComponent, LinkifyPipe],
+  imports: [CommonModule, FormsModule, MapComponent, HeaderComponent, LinkifyPipe, NotFoundComponent],
   templateUrl: './eventDetail.template.html',
   styleUrl: './eventDetail.style.less'
 })
 export class EventDetailComponent implements OnInit {
   event?: Event;
+  notFound = false;
   attendees: { name: string, avatar_url: string, option_text?: string }[] = [];
   isAttending: boolean = false;
   myOptionId: number | null = null;
@@ -31,6 +34,7 @@ export class EventDetailComponent implements OnInit {
   showCreatorRatings: boolean = false;
   creatorRatingsLoaded: boolean = false;
   private platformId = inject(PLATFORM_ID);
+  private response = inject(SSR_RESPONSE, { optional: true });
 
   constructor(
     private route: ActivatedRoute,
@@ -55,8 +59,16 @@ export class EventDetailComponent implements OnInit {
           this.loadAttendees(id, autoAttend);
         }
       },
-      error: () => {
-        if (isPlatformBrowser(this.platformId)) this.router.navigate(['/']);
+      error: err => {
+        if (isPlatformBrowser(this.platformId)) {
+          this.router.navigate(['/']);
+        } else if (err.status === 404) {
+          // NotFoundComponent sets the 404 status.
+          this.notFound = true;
+        } else {
+          // Tells crawlers to come back later rather than drop the page.
+          this.response?.status(503);
+        }
       }
     });
   }

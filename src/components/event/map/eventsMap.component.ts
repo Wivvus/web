@@ -19,7 +19,7 @@ export class EventsMapComponent implements AfterViewInit, OnChanges, OnDestroy {
 
   private platformId = inject(PLATFORM_ID);
   private map?: any;
-  private markers: any[] = [];
+  private markers = new Map<number, any>();
   private watchId?: number;
   private L?: any;
   private defaultIcon?: any;
@@ -79,8 +79,10 @@ export class EventsMapComponent implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   private renderMarkers(events: Event[]): void {
-    this.markers.forEach(m => m.remove());
-    this.markers = [];
+    // Opening a popup can pan the map, which refetches. Markers still in the
+    // results are kept, because removing one closes its popup.
+    const previous = this.markers;
+    this.markers = new Map();
 
     for (const event of events) {
       const { lat, long: lng } = event.location;
@@ -89,23 +91,35 @@ export class EventsMapComponent implements AfterViewInit, OnChanges, OnDestroy {
       const date = event.start_time
         ? formatEventDate(event)
         : '';
+      const dateAndCount = [date, `${event.attendee_count} attending`].filter(Boolean).join(' · ');
       const chips = [
         ...(event.distance_km ? [`${event.distance_km} km`] : []),
         ...(event.all_paces ? ['All paces welcome'] : (event.pace_min_km ? [`${event.pace_min_km} min/km`] : []))
       ].map(t => `<span style="font-size:0.75rem;font-weight:600;color:#1a1a1a;background:#eeeeee;border-radius:999px;padding:0.15rem 0.55rem;">${t}</span>`).join(' ');
 
-      const marker = this.L.marker([lat, lng], { icon: this.defaultIcon })
-        .addTo(this.map!)
-        .bindPopup(`
+      const popup = `
           <strong style="font-size:0.95rem;">${event.name}</strong><br>
-          <span style="color:#666;font-size:0.82rem;">${date}</span>
+          <span style="color:#666;font-size:0.82rem;">${dateAndCount}</span>
           ${chips ? `<br><div style="margin-top:0.35rem;display:flex;gap:0.3rem;flex-wrap:wrap;">${chips}</div>` : ''}
           <br>
           <a href="/run/${event.id}" style="color:#1a1a1a;font-weight:600;font-size:0.85rem;">View event →</a>
-        `);
+        `;
 
-      this.markers.push(marker);
+      let marker = previous.get(event.id);
+      if (marker) {
+        previous.delete(event.id);
+        // Both setters can pan the map back to an open popup, so only call them on a real change.
+        if (!marker.getLatLng().equals([lat, lng])) marker.setLatLng([lat, lng]);
+        if (marker.getPopup().getContent() !== popup) marker.setPopupContent(popup);
+      } else {
+        marker = this.L.marker([lat, lng], { icon: this.defaultIcon })
+          .addTo(this.map!)
+          .bindPopup(popup);
+      }
+      this.markers.set(event.id, marker);
     }
+
+    previous.forEach(m => m.remove());
   }
 
   private centerOnUserLocation(): void {

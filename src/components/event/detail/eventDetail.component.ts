@@ -10,6 +10,7 @@ import { HeaderComponent } from '../../header/header.component';
 import { MetricsService } from '../../../services/metrics/metrics.service';
 import { SeoService } from '../../../services/seo/seo.service';
 import { LinkifyPipe } from '../../../pipes/linkify.pipe';
+import { formatEventDate, formatEventDateTime } from '../../../utils/event-time';
 
 @Component({
   selector: 'event-detail',
@@ -221,13 +222,17 @@ export class EventDetailComponent implements OnInit {
     });
   }
 
+  get formattedStartTime(): string {
+    return this.event ? formatEventDateTime(this.event) : '';
+  }
+
   get shareUrl(): string {
     return `https://run.wivvus.com/${this.event?.id}`;
   }
 
   get shareText(): string {
     const date = this.event?.start_time
-      ? new Date(this.event.start_time).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+      ? formatEventDate(this.event)
       : '';
     return `Run with us at ${this.event?.name} on ${date}, more info here: ${this.shareUrl}`;
   }

@@ -33,7 +33,7 @@ export class CreateEventComponent implements OnDestroy {
     ngOnDestroy(): void {
         const filledName = !!this.event.name?.trim();
         const filledLocation = !!(this.event.location?.lat && this.event.location?.long);
-        const filledTime = !!this.event.start_time;
+        const filledTime = !!this.event.start_time_local;
         const touched = filledName || filledLocation || filledTime;
         if (!this.submitted && touched) {
             this.metrics.createEventAbandoned({ filled_name: filledName, filled_location: filledLocation, filled_time: filledTime });
@@ -45,12 +45,9 @@ export class CreateEventComponent implements OnDestroy {
     }
 
     onDateTimeChange(): void {
+        // Interpreted by the server in the timezone of the event's location.
         if (this.startDate && this.startTime) {
-            const offset = new Date().getTimezoneOffset();
-            const sign = offset <= 0 ? '+' : '-';
-            const h = String(Math.floor(Math.abs(offset) / 60)).padStart(2, '0');
-            const m = String(Math.abs(offset) % 60).padStart(2, '0');
-            this.event.start_time = `${this.startDate}T${this.startTime}:00${sign}${h}:${m}`;
+            this.event.start_time_local = `${this.startDate}T${this.startTime}`;
         }
     }
 
@@ -74,7 +71,7 @@ export class CreateEventComponent implements OnDestroy {
         this.error = null;
         if (!this.event.name.trim()) { this.error = 'Event name is required.'; return; }
         if (!this.event.location.lat || !this.event.location.long) { this.error = 'Please pick a location on the map.'; return; }
-        if (!this.event.start_time) { this.error = 'Start date and time are required.'; return; }
+        if (!this.event.start_time_local) { this.error = 'Start date and time are required.'; return; }
         const options = this.optionTexts.map(t => t.trim()).filter(t => t.length > 0);
         this.loading = true;
         this.apiService.createEvent(this.event, options).subscribe({

@@ -85,7 +85,7 @@
             <div class="event-row">
               <div class="event-row-info">
                 <span class="event-row-name">{{ event.name }}</span>
-                <span class="event-row-date">{{ event.start_time | date:'mediumDate' }} &middot; {{ event.attendee_count }} {{ event.attendee_count === 1 ? 'attendee' : 'attendees' }}</span>
+                <span class="event-row-date">{{ eventDate(event) }} &middot; {{ event.attendee_count }} {{ event.attendee_count === 1 ? 'attendee' : 'attendees' }}</span>
               </div>
               <div class="event-row-actions">
                 <button class="btn-row btn-row-expand" (click)="toggleExpand(event)">

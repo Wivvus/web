@@ -4,6 +4,7 @@ import { Event, EventFilters } from '../../../models/event.model';
 import { ApiService } from '../../../services/api/api.service';
 import { Router } from '@angular/router';
 import { LocationService } from '../../../services/location/location.service';
+import { formatEventDate } from '../../../utils/event-time';
 
 @Component({
   selector: 'events-map',
@@ -86,7 +87,7 @@ export class EventsMapComponent implements AfterViewInit, OnChanges, OnDestroy {
       if (!lat || !lng) continue;
 
       const date = event.start_time
-        ? new Date(event.start_time).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+        ? formatEventDate(event)
         : '';
       const chips = [
         ...(event.distance_km ? [`${event.distance_km} km`] : []),

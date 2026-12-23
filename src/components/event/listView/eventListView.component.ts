@@ -2,6 +2,7 @@ import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Event } from '../../../models/event.model';
+import { formatEventDate, formatEventTime } from '../../../utils/event-time';
 
 @Component({
   selector: 'eventListView',
@@ -21,9 +22,7 @@ export class EventsListViewComponent {
 
     get formattedDate(): string {
         if (!this.event.start_time) return '';
-        return new Date(this.event.start_time).toLocaleDateString(undefined, {
-            weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
-        });
+        return formatEventDate(this.event);
     }
 
     get shortDescription(): string {
@@ -36,8 +35,6 @@ export class EventsListViewComponent {
 
     get formattedTime(): string {
         if (!this.event.start_time) return '';
-        return new Date(this.event.start_time).toLocaleTimeString(undefined, {
-            hour: '2-digit', minute: '2-digit'
-        });
+        return formatEventTime(this.event);
     }
 }

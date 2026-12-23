@@ -15,7 +15,7 @@
       <div class="detail-stats" *ngIf="event.distance_km || event.pace_min_km || event.start_time">
         <div class="stat" *ngIf="event.start_time">
           <span class="stat-label">When</span>
-          <span class="stat-value">{{ event.start_time | date:'medium' }}</span>
+          <span class="stat-value">{{ formattedStartTime }}</span>
         </div>
         <div class="stat" *ngIf="event.distance_km">
           <span class="stat-label">Distance</span>

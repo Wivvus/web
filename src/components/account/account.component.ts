@@ -7,6 +7,7 @@ import { AuthService } from '../../services/authentication/auth.service';
 import { ApiService } from '../../services/api/api.service';
 import { MetricsService } from '../../services/metrics/metrics.service';
 import { Event as RunEvent, RatingInfoWithEvent } from '../../models/event.model';
+import { formatEventDate } from '../../utils/event-time';
 
 @Component({
   selector: 'app-account',
@@ -121,6 +122,10 @@ export class AccountComponent implements OnInit {
 
   isAttendeeLoading(event: RunEvent): boolean {
     return this.attendeesLoading.has(event.id);
+  }
+
+  eventDate(event: RunEvent): string {
+    return formatEventDate(event, { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
   isInFuture(event: RunEvent): boolean {

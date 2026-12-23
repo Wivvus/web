@@ -29,7 +29,7 @@ export class ApiService {
   constructor(private http: HttpClient) {}
 
   createEvent(event: Event, options: string[] = []): Observable<any> {
-      return this.http.post(`${this.apiUrl}/run`, { ...event, options })
+      return this.http.post(`${this.apiUrl}/run`, this.eventPayload(event, options))
   }
 
   getEvents(
@@ -54,7 +54,14 @@ export class ApiService {
   }
 
   updateEvent(id: number, event: Event, options: string[] = []): Observable<Event> {
-    return this.http.put<Event>(`${this.apiUrl}/run/${id}`, { ...event, options });
+    return this.http.put<Event>(`${this.apiUrl}/run/${id}`, this.eventPayload(event, options));
+  }
+
+  // The server resolves start_time_local in the event's timezone (derived from
+  // its location), so don't send a browser-computed start_time alongside it.
+  private eventPayload(event: Event, options: string[]): any {
+    const { start_time, ...rest } = event;
+    return event.start_time_local ? { ...rest, options } : { ...event, options };
   }
 
   deleteEvent(id: number): Observable<any> {

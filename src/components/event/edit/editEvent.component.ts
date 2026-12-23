@@ -8,6 +8,7 @@ import { Event } from '../../../models/event.model';
 import { MapComponent, LatLng } from '../../map/map.component';
 import { HeaderComponent } from '../../header/header.component';
 import { MetricsService } from '../../../services/metrics/metrics.service';
+import { eventLocalParts } from '../../../utils/event-time';
 
 @Component({
   selector: 'edit-event',
@@ -48,9 +49,10 @@ export class EditEventComponent implements OnInit {
         this.event = event;
         this.optionTexts = (event.options || []).map(o => o.text);
         if (event.start_time) {
-          const dt = new Date(event.start_time);
-          this.startDate = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-          this.startTime = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+          const { date, time } = eventLocalParts(event);
+          this.startDate = date;
+          this.startTime = time;
+          this.event.start_time_local = `${date}T${time}`;
         }
       },
       error: () => this.router.navigate(['/'])
@@ -66,11 +68,8 @@ export class EditEventComponent implements OnInit {
 
   onDateTimeChange(): void {
     if (this.event && this.startDate && this.startTime) {
-      const offset = new Date().getTimezoneOffset();
-      const sign = offset <= 0 ? '+' : '-';
-      const h = String(Math.floor(Math.abs(offset) / 60)).padStart(2, '0');
-      const m = String(Math.abs(offset) % 60).padStart(2, '0');
-      this.event.start_time = `${this.startDate}T${this.startTime}:00${sign}${h}:${m}`;
+      // Interpreted by the server in the timezone of the event's location.
+      this.event.start_time_local = `${this.startDate}T${this.startTime}`;
     }
   }
 
@@ -97,7 +96,7 @@ export class EditEventComponent implements OnInit {
     this.error = null;
     if (!this.event.name.trim()) { this.error = 'Event name is required.'; return; }
     if (!this.event.location.lat || !this.event.location.long) { this.error = 'Please pick a location on the map.'; return; }
-    if (!this.event.start_time) { this.error = 'Start date and time are required.'; return; }
+    if (!this.event.start_time_local) { this.error = 'Start date and time are required.'; return; }
     const options = this.optionTexts.map(t => t.trim()).filter(t => t.length > 0);
     this.loading = true;
     this.apiService.updateEvent(this.event.id, this.event, options).subscribe({

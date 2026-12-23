@@ -3,6 +3,7 @@ import { DOCUMENT } from '@angular/common';
 import { Meta, Title } from '@angular/platform-browser';
 import { Event } from '../../models/event.model';
 import { environment } from '../../environments/environment.development';
+import { formatEventDate } from '../../utils/event-time';
 
 @Injectable({ providedIn: 'root' })
 export class SeoService {
@@ -35,9 +36,7 @@ export class SeoService {
   private buildEventDescription(event: Event): string {
     const parts: string[] = [];
     if (event.start_time) {
-      parts.push(new Date(event.start_time).toLocaleDateString('en-GB', {
-        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-      }));
+      parts.push(formatEventDate(event, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }, 'en-GB'));
     }
     if (event.distance_km) parts.push(`${event.distance_km} km`);
     if (event.all_paces) parts.push('all paces welcome');

@@ -32,6 +32,9 @@ export class Event {
     public attendee_count: number = 0,
     public creator_rating: number | null = null,
     public options: EventOption[] = [],
+    public timezone: string = "",
+    /** Wall-clock start ("YYYY-MM-DDTHH:MM") in the event's timezone; sent on create/edit. */
+    public start_time_local: string = "",
   ) { }
 }
 

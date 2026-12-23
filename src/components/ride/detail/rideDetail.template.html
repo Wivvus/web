@@ -6,3 +6,5 @@
     <a class="route-link" [href]="route.url" target="_blank" rel="noopener noreferrer nofollow">{{ route.site }}</a>
   </event-stat>
 </event-page>
+
+<app-not-found *ngIf="notFound"></app-not-found>

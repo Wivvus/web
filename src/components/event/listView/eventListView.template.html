@@ -1,4 +1,4 @@
-<div class="event-card" (click)="onClick()">
+<a class="event-card" [routerLink]="['/' + (event.sport ?? 'run'), event.id]">
   <div class="event-header">
     <h2 class="event-name"><sport-icon [sport]="event.sport ?? 'run'"></sport-icon> {{ event.name }}</h2>
     <span *ngIf="formattedDate" class="event-date">{{ formattedDate }} · {{ formattedTime }}</span>
@@ -11,4 +11,4 @@
     </div>
     <span *ngIf="event.creator_rating != null" class="creator-rating">{{ event.creator_rating | number:'1.1-1' }} ★</span>
   </div>
-</div>
+</a>

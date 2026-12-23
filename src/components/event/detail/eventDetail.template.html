@@ -1,3 +1,5 @@
 <event-page *ngIf="event" [event]="event" sport="run">
   <event-stat label="Pace" *ngIf="pace">{{ pace }}</event-stat>
 </event-page>
+
+<app-not-found *ngIf="notFound"></app-not-found>

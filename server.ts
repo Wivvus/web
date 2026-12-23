@@ -17,20 +17,12 @@ async function buildSitemap(): Promise<string> {
     `<url><loc>${siteUrl}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>`,
   ];
 
-  let eventUrls: string[] = [];
-  try {
-    const res = await fetch(`${apiUrl}/runs`);
-    if (res.ok) {
-      const events = await res.json() as Array<{ id: number; start_time?: string }>;
-      eventUrls = events.map(e => {
-        const lastmod = e.start_time ? e.start_time.substring(0, 10) : '';
-        const lastmodTag = lastmod ? `<lastmod>${lastmod}</lastmod>` : '';
-        return `<url><loc>${siteUrl}/run/${e.id}</loc>${lastmodTag}<changefreq>weekly</changefreq><priority>0.8</priority></url>`;
-      });
-    }
-  } catch {
-    // API unavailable — return static-only sitemap
-  }
+  const res = await fetch(`${apiUrl}/runs`);
+  if (!res.ok) throw new Error(`GET /runs returned ${res.status}`);
+  const events = await res.json() as Array<{ id: number }>;
+  const eventUrls = events.map(e =>
+    `<url><loc>${siteUrl}/run/${e.id}</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>`
+  );
 
   const urls = [...staticUrls, ...eventUrls].join('');
   return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`;
@@ -61,16 +53,21 @@ export function app(): express.Express {
   });
 
   // Dynamic sitemap — always reflects current upcoming events
-  server.get('/sitemap.xml', async (_req, res, next) => {
-    try {
-      if (!sitemapCache || Date.now() - sitemapCache.at > SITEMAP_TTL_MS) {
+  server.get('/sitemap.xml', async (_req, res) => {
+    if (!sitemapCache || Date.now() - sitemapCache.at > SITEMAP_TTL_MS) {
+      try {
         sitemapCache = { xml: await buildSitemap(), at: Date.now() };
+      } catch (err) {
+        // Keep serving the last good sitemap, and try again on the next request.
+        console.error('Failed to build the sitemap:', err);
       }
-      res.set('Content-Type', 'application/xml; charset=utf-8');
-      res.send(sitemapCache.xml);
-    } catch (err) {
-      next(err);
     }
+    if (!sitemapCache) {
+      res.status(503).send('Sitemap temporarily unavailable');
+      return;
+    }
+    res.set('Content-Type', 'application/xml; charset=utf-8');
+    res.send(sitemapCache.xml);
   });
 
   // Serve static files from /browser

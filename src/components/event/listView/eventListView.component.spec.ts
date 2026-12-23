@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { EventsListViewComponent } from './eventListView.component';
 import { Event } from '../../../models/event.model';
 
@@ -9,6 +9,7 @@ describe('EventsListViewComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [EventsListViewComponent],
+      providers: [provideRouter([])],
     }).compileComponents();
     fixture = TestBed.createComponent(EventsListViewComponent);
   });
@@ -39,13 +40,13 @@ describe('EventsListViewComponent', () => {
   });
 
   for (const [sport, label] of [['run', 'Run'], ['ride', 'Ride']] as const) {
-    it(`labels a ${sport} and opens its page`, () => {
-      const navigate = spyOn(TestBed.inject(Router), 'navigate');
-      chipsFor({ id: 7, sport });
-      const card: HTMLElement = fixture.nativeElement.querySelector('.event-card');
+    it(`labels a ${sport} and links the whole card to its page`, () => {
+      chipsFor({ id: 7, sport, name: 'Hill reps' });
+      const card = (fixture.nativeElement as HTMLElement).firstElementChild!;
+      expect(card.matches('a.event-card')).toBeTrue();
+      expect(card.getAttribute('href')).toBe(`/${sport}/7`);
+      expect(card.querySelector('.event-name')!.textContent!.trim()).toBe('Hill reps');
       expect(card.querySelector('svg')!.getAttribute('aria-label')).toBe(label);
-      card.click();
-      expect(navigate).toHaveBeenCalledOnceWith([`/${sport}`, 7]);
     });
   }
 });

@@ -1,3 +1,3 @@
 <event-page *ngIf="event" [event]="event" sport="run">
-  <event-stat label="Pace" *ngIf="event.all_paces || event.pace_min_km">{{ event.all_paces ? 'All paces welcome' : event.pace_min_km + ' min/km' }}</event-stat>
+  <event-stat label="Pace" *ngIf="pace">{{ pace }}</event-stat>
 </event-page>

@@ -14,7 +14,7 @@
 
     <div class="filter-group">
       <div class="filter-label-row">
-        <label class="filter-label">Run length (km)</label>
+        <label class="filter-label">{{ lengthLabel }} (km)</label>
         <span class="range-values">{{ lengthLow }} – {{ lengthHigh }}</span>
       </div>
       <div class="dual-range" [style.background]="trackFill(lengthLow, lengthHigh, lengthMin, lengthMax)">
@@ -23,7 +23,7 @@
       </div>
     </div>
 
-    <div class="filter-group">
+    <div class="filter-group" *ngIf="sport === 'run'">
       <div class="filter-label-row">
         <label class="filter-label">Pace (min/km)</label>
         <span class="range-values">{{ paceLow }} – {{ paceHigh }}</span>
@@ -33,6 +33,27 @@
         <input type="range" [(ngModel)]="paceHigh" [min]="paceMin" [max]="paceMax" step="0.5" (input)="onPaceHighChange()">
       </div>
     </div>
+
+    <ng-container *ngIf="sport === 'ride'">
+      <div class="filter-group">
+        <div class="filter-label-row">
+          <span class="filter-label">Avg speed (km/h)</span>
+          <span class="range-values">{{ speedLow }} – {{ speedHigh }}</span>
+        </div>
+        <div class="dual-range" [style.background]="trackFill(speedLow, speedHigh, speedMin, speedMax)">
+          <input type="range" aria-label="Minimum average speed (km/h)" [(ngModel)]="speedLow" [min]="speedMin" [max]="speedMax" step="1" (input)="onSpeedLowChange()">
+          <input type="range" aria-label="Maximum average speed (km/h)" [(ngModel)]="speedHigh" [min]="speedMin" [max]="speedMax" step="1" (input)="onSpeedHighChange()">
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <label class="filter-label" for="filter-ride-type">Ride type</label>
+        <select class="filter-input" id="filter-ride-type" [(ngModel)]="rideType" (ngModelChange)="apply()">
+          <option value="">Any</option>
+          <option *ngFor="let type of rideTypes" [value]="type.value">{{ type.label }}</option>
+        </select>
+      </div>
+    </ng-container>
 
     <div class="filter-group">
       <label class="filter-label">From date</label>

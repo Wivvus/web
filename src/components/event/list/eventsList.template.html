@@ -3,6 +3,15 @@
 
   <div class="flash-message" *ngIf="flashMessage">{{ flashMessage }}</div>
 
+  <nav class="sport-tabs" aria-label="Sport">
+    <a class="sport-tab" [routerLink]="[]" [queryParams]="{ sport: null }" queryParamsHandling="merge"
+      [attr.aria-current]="sport === 'all' ? 'page' : null">All</a>
+    <a class="sport-tab" [routerLink]="[]" [queryParams]="{ sport: 'run' }" queryParamsHandling="merge"
+      [attr.aria-current]="sport === 'run' ? 'page' : null"><sport-icon sport="run" decorative></sport-icon> Runs</a>
+    <a class="sport-tab" [routerLink]="[]" [queryParams]="{ sport: 'ride' }" queryParamsHandling="merge"
+      [attr.aria-current]="sport === 'ride' ? 'page' : null"><sport-icon sport="ride" decorative></sport-icon> Rides</a>
+  </nav>
+
   <div class="view-tabs">
     <button class="tab-btn" [class.active]="view === 'list'" (click)="switchView('list')">List</button>
     <button class="tab-btn" [class.active]="view === 'map'" (click)="switchView('map')">Map</button>
@@ -11,13 +20,13 @@
   @if (view === 'list') {
     <div class="list-layout">
       <aside class="filters-sidebar">
-        <event-filters (filtersChange)="onFiltersChange($event)"></event-filters>
+        <event-filters [sport]="sport" [filters]="filters" (filtersChange)="onFiltersChange($event)"></event-filters>
       </aside>
       <div class="events-content">
         @for (event of events; track event.id) {
           <eventListView [event]="event"></eventListView>
         } @empty {
-          <p class="empty-state">No events yet. Be the first to create one!</p>
+          <p class="empty-state" *ngIf="!loading">No events yet. Be the first to create one!</p>
         }
         <div class="create-cta">
           <p class="cta-text">Can't find the event you want?</p>
@@ -29,14 +38,14 @@
   } @else {
     <div class="map-view">
       <div class="map-sidebar">
-        <event-filters [floating]="true" (filtersChange)="onFiltersChange($event)"></event-filters>
+        <event-filters [floating]="true" [sport]="sport" [filters]="filters" (filtersChange)="onFiltersChange($event)"></event-filters>
         <div class="map-create-cta">
           <p class="map-cta-text">Can't find the event you want?</p>
           <p class="map-cta-sub">Make it now — it's free!</p>
           <create-event-button></create-event-button>
         </div>
       </div>
-      <events-map [filters]="filters"></events-map>
+      <events-map [filters]="activeFilters" [sport]="sport"></events-map>
     </div>
   }
 </div>

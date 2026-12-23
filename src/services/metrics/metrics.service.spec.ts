@@ -36,6 +36,11 @@ describe('MetricsService', () => {
     expect(posthog.capture).toHaveBeenCalledOnceWith('event_viewed', { event_id: 7, event_name: 'Sunday loop', sport: 'ride' });
   });
 
+  it('reports the sport that filters were used on', () => {
+    TestBed.inject(MetricsService).filterUsed({ rideType: 'road' }, 'ride');
+    expect(posthog.capture).toHaveBeenCalledOnceWith('filter_used', { filters: { rideType: 'road' }, sport: 'ride' });
+  });
+
   it('does nothing on the server', () => {
     TestBed.overrideProvider(PLATFORM_ID, { useValue: 'server' });
     useEverything();

@@ -1,31 +1,42 @@
 import { Component, OnInit, inject, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Router, NavigationEnd } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { distinctUntilChanged, map } from 'rxjs/operators';
 import { ApiService } from '../../../services/api/api.service';
 import { EventsListViewComponent } from "../listView/eventListView.component";
-import { Event, EventFilters } from '../../../models/event.model';
+import { Event, EventFilters, SportFilter } from '../../../models/event.model';
 import { CreateEventButtonComponent } from '../createButton/createEventButton.component';
 import { EventsMapComponent } from '../map/eventsMap.component';
 import { EventFiltersComponent } from '../filters/eventFilters.component';
+import { SportIconComponent } from '../sportIcon/sportIcon.component';
 import { HeaderComponent } from '../../header/header.component';
 import { MetricsService } from '../../../services/metrics/metrics.service';
 import { SeoService } from '../../../services/seo/seo.service';
+import { eventsOfSport, filtersForSport, parseSportFilter } from '../../../utils/sport-filter';
 
 @Component({
   selector: 'eventsList',
   standalone: true,
-  imports: [CommonModule, EventsListViewComponent, CreateEventButtonComponent, EventsMapComponent, EventFiltersComponent, HeaderComponent],
+  imports: [CommonModule, RouterLink, SportIconComponent, EventsListViewComponent, CreateEventButtonComponent, EventsMapComponent, EventFiltersComponent, HeaderComponent],
   templateUrl: "./eventsList.template.html",
   styleUrl: "./eventsList.style.less"
 })
 export class EventsListComponent implements OnInit {
     events: Event[] = [];
     view: 'list' | 'map' = 'list';
+    /** The selected tab. The URL decides it; everything else on the page follows. */
+    sport: SportFilter = 'all';
+    /** Every value chosen, including those that only apply to another tab. */
     filters: EventFilters = {};
+    /** The values that apply to the selected tab. */
+    activeFilters: EventFilters = {};
+    loading = false;
     flashMessage: string | null = null;
     private platformId = inject(PLATFORM_ID);
+    private request?: Subscription;
 
-  constructor(private apiService: ApiService, private router: Router, private metrics: MetricsService, private seo: SeoService) {}
+  constructor(private apiService: ApiService, private router: Router, private route: ActivatedRoute, private metrics: MetricsService, private seo: SeoService) {}
 
     ngOnInit(): void {
         this.seo.setDefault();
@@ -35,13 +46,21 @@ export class EventsListComponent implements OnInit {
         if (this.flashMessage) {
           setTimeout(() => this.flashMessage = null, 5000);
         }
-        this.fetchEvents();
+        this.route.queryParamMap.pipe(
+            map(params => parseSportFilter(params.get('sport'))),
+            distinctUntilChanged()
+        ).subscribe(sport => {
+            this.sport = sport;
+            // Don't leave another sport's events up while loading, or if that fails.
+            this.events = eventsOfSport(this.events, sport);
+            this.fetchEvents();
+        });
     }
 
     onFiltersChange(filters: EventFilters): void {
         this.filters = filters;
-        this.metrics.filterUsed(filters);
         this.fetchEvents();
+        this.metrics.filterUsed(this.activeFilters, this.sport);
     }
 
   switchView(view: 'list' | 'map'): void {
@@ -52,9 +71,13 @@ export class EventsListComponent implements OnInit {
   }
 
   private fetchEvents(): void {
-        this.apiService.getEvents(undefined, this.filters).subscribe({
-            next: (events) => { this.events = events; },
-            error: () => {}
+        this.activeFilters = filtersForSport(this.filters, this.sport);
+        this.loading = true;
+        // A slow answer for a previous tab must not replace a newer one.
+        this.request?.unsubscribe();
+        this.request = this.apiService.getEvents(undefined, this.activeFilters, this.sport).subscribe({
+            next: (events) => { this.events = events; this.loading = false; },
+            error: () => { this.loading = false; }
         });
     }
 }

@@ -40,6 +40,18 @@ describe('ApiService', () => {
     http.expectOne({ method: 'PUT', url: `${environment.apiUrl}/ride/7` });
   });
 
+  it('lists all sports unless told otherwise', () => {
+    api.getEvents().subscribe();
+    http.expectOne(`${environment.apiUrl}/events?sport=all`);
+  });
+
+  it('lists a sport with its filters', () => {
+    api.getEvents({ latMin: 1, latMax: 2, lngMin: 3, lngMax: 4 }, { minSpeed: 20, maxSpeed: 30, rideType: 'road', minLength: 5 }, 'ride').subscribe();
+    http.expectOne(`${environment.apiUrl}/events?sport=ride&lat_min=1&lat_max=2&lng_min=3&lng_max=4&min_speed=20&max_speed=30&ride_type=road&min_length=5`);
+    api.getEvents(undefined, { minPace: 4, maxPace: 6 }, 'run').subscribe();
+    http.expectOne(`${environment.apiUrl}/events?sport=run&min_pace=4&max_pace=6`);
+  });
+
   for (const sport of ['run', 'ride'] as const) {
     it(`uses the ${sport} endpoints for everything on the detail page`, () => {
       const url = `${environment.apiUrl}/${sport}/7`;

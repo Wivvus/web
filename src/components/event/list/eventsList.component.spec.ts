@@ -1,0 +1,113 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { Subject } from 'rxjs';
+import { ApiService } from '../../../services/api/api.service';
+import { AuthService } from '../../../services/authentication/auth.service';
+import { MetricsService } from '../../../services/metrics/metrics.service';
+import { Event, Sport } from '../../../models/event.model';
+import { EventsListComponent } from './eventsList.component';
+
+describe('EventsListComponent', () => {
+  let api: jasmine.SpyObj<ApiService>;
+  let metrics: jasmine.SpyObj<MetricsService>;
+  let harness: RouterTestingHarness;
+  let page: EventsListComponent;
+  let responses: Subject<Event[]>[];
+
+  const event = (id: number, sport: Sport): Event => ({ ...new Event(), id, sport, name: `${sport} ${id}` });
+  const texts = (selector: string) =>
+    Array.from(harness.routeNativeElement!.querySelectorAll(selector)).map(e => e.textContent!.trim());
+  const tab = (name: string) =>
+    Array.from(harness.routeNativeElement!.querySelectorAll<HTMLAnchorElement>('.sport-tab')).find(a => a.textContent!.trim() === name)!;
+
+  async function open(url: string): Promise<void> {
+    harness = await RouterTestingHarness.create();
+    page = await harness.navigateByUrl(url, EventsListComponent);
+  }
+
+  async function select(name: string): Promise<void> {
+    tab(name).click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+  }
+
+  function respond(...events: Event[]): void {
+    responses[responses.length - 1].next(events);
+    harness.detectChanges();
+  }
+
+  beforeEach(() => {
+    responses = [];
+    api = jasmine.createSpyObj('ApiService', ['getEvents']);
+    api.getEvents.and.callFake(() => {
+      responses.push(new Subject<Event[]>());
+      return responses[responses.length - 1];
+    });
+    metrics = jasmine.createSpyObj('MetricsService', ['filterUsed', 'viewSwitched']);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: '', component: EventsListComponent }]),
+        { provide: ApiService, useValue: api },
+        { provide: MetricsService, useValue: metrics },
+        { provide: AuthService, useValue: { isAuthenticated: () => false } },
+      ],
+    });
+  });
+
+  for (const [url, sport, current] of [
+    ['/', 'all', 'All'], ['/?sport=run', 'run', 'Runs'], ['/?sport=ride', 'ride', 'Rides'], ['/?sport=swim', 'all', 'All'],
+  ] as const) {
+    it(`selects ${current} for ${url}`, async () => {
+      await open(url);
+      expect(api.getEvents).toHaveBeenCalledOnceWith(undefined, {}, sport);
+      expect(texts('[aria-current="page"]')).toEqual([current]);
+    });
+  }
+
+  it('changes the URL and list with the tabs, keeping other parameters and the view', async () => {
+    await open('/?ref=mail');
+    page.switchView('map');
+    await select('Rides');
+    expect(TestBed.inject(Router).url).toBe('/?ref=mail&sport=ride');
+    expect(api.getEvents.calls.mostRecent().args).toEqual([undefined, {}, 'ride']);
+    expect(page.view).toBe('map');
+    await select('All');
+    expect(TestBed.inject(Router).url).toBe('/?ref=mail');
+    expect(page.sport).toBe('all');
+  });
+
+  it('never shows events of another sport on a tab', async () => {
+    await open('/');
+    respond(event(1, 'run'), event(2, 'ride'));
+    await select('Runs');
+    expect(texts('.event-name')).toEqual(['run 1']);
+    await select('Rides');
+    expect(texts('.event-name')).toEqual([]);
+    expect(texts('.empty-state')).toEqual([]);
+    responses[1].next([event(1, 'run')]);
+    respond(event(2, 'ride'));
+    expect(texts('.event-name')).toEqual(['ride 2']);
+    respond();
+    expect(texts('.empty-state').length).toBe(1);
+  });
+
+  it('only applies filters on the tabs that offer them, and remembers them', async () => {
+    await open('/?sport=run');
+    page.onFiltersChange({ minLength: 5, maxPace: 6 });
+    expect(api.getEvents.calls.mostRecent().args[1]).toEqual({ minLength: 5, maxPace: 6 });
+    expect(metrics.filterUsed).toHaveBeenCalledOnceWith({ minLength: 5, maxPace: 6 }, 'run');
+    await select('Rides');
+    expect(api.getEvents.calls.mostRecent().args[1]).toEqual({ minLength: 5 });
+    await select('Runs');
+    expect(api.getEvents.calls.mostRecent().args[1]).toEqual({ minLength: 5, maxPace: 6 });
+  });
+
+  it('shows the same filters after switching between list and map', async () => {
+    await open('/?sport=run');
+    page.onFiltersChange({ maxPace: 6 });
+    page.switchView('map');
+    harness.detectChanges();
+    expect(texts('.range-values')).toEqual(['0 – 50', '3 – 6']);
+  });
+});

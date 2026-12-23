@@ -5,6 +5,9 @@ export interface EventOption {
 
 export type Sport = 'run' | 'ride';
 
+/** Which sports to list. */
+export type SportFilter = Sport | 'all';
+
 export type RideType = 'road' | 'gravel' | 'mtb' | 'social' | 'commute';
 
 export const RIDE_TYPES: { value: RideType, label: string }[] = [
@@ -26,6 +29,9 @@ export interface RideDetails {
 export interface EventFilters {
   minPace?: number;
   maxPace?: number;
+  minSpeed?: number;
+  maxSpeed?: number;
+  rideType?: RideType;
   minLength?: number;
   maxLength?: number;
   dateFrom?: string;

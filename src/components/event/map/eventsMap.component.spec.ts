@@ -1,18 +1,24 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import * as leaflet from 'leaflet';
 import { EventsMapComponent } from './eventsMap.component';
 import { ApiService } from '../../../services/api/api.service';
-import { Event } from '../../../models/event.model';
+import { Event, SportFilter } from '../../../models/event.model';
 
 describe('EventsMapComponent', () => {
   const L = (leaflet as any).default ?? leaflet;
   let component: any;
   let results: Event[];
   let container: HTMLElement;
+  let getEvents: jasmine.Spy;
 
   const run = (id: number, attendee_count = 0): Event =>
     Object.assign(new Event(), { id, name: `Run ${id}`, attendee_count, location: { lat: 51.5, long: -0.1 } });
+
+  const ride = (id: number): Event => ({
+    ...run(id), sport: 'ride', name: `Ride ${id}`, distance_km: 40,
+    ride: { avg_speed_kmh: 25, all_speeds: false, ride_type: 'road', elevation_gain_m: 0, route_url: '' },
+  });
 
   const refreshWith = (...events: Event[]) => {
     results = events;
@@ -20,9 +26,10 @@ describe('EventsMapComponent', () => {
   };
 
   beforeEach(() => {
+    getEvents = jasmine.createSpy('getEvents').and.callFake(() => of(results));
     TestBed.configureTestingModule({
       imports: [EventsMapComponent],
-      providers: [{ provide: ApiService, useValue: { getEvents: () => of(results) } }],
+      providers: [{ provide: ApiService, useValue: { getEvents } }],
     });
     // The view is never initialised, so the test loads no tiles and needs no geolocation.
     component = TestBed.createComponent(EventsMapComponent).componentInstance;
@@ -30,7 +37,6 @@ describe('EventsMapComponent', () => {
     container.style.cssText = 'width:400px;height:400px';
     document.body.appendChild(container);
     component.L = L;
-    component.defaultIcon = L.divIcon();
     component.map = L.map(container, { center: [51.5, -0.1], zoom: 12, fadeAnimation: false });
     refreshWith(run(1, 3), run(2));
     component.markers.get(1).openPopup();
@@ -67,6 +73,39 @@ describe('EventsMapComponent', () => {
     expect(container.querySelector('.leaflet-popup strong')?.textContent).toBe(name);
     expect(container.querySelector('.leaflet-popup em')).toBeNull();
     expect(container.querySelector('.leaflet-popup a[href="/run/1"]')?.textContent).toBe('View event →');
+  });
+
+  it('tells rides from runs, with stats and a link that suit them', () => {
+    refreshWith(run(1), ride(3));
+    const labels = Array.from(container.querySelectorAll('.leaflet-marker-icon')).map(m => m.getAttribute('aria-label'));
+    expect(labels).toEqual(['Run: Run 1', 'Ride: Ride 3']);
+    const pictures = ['run', 'ride'].map(sport => container.querySelector(`.event-marker-${sport} path:last-child`)!.getAttribute('d'));
+    expect(pictures[0]).not.toBe(pictures[1]);
+    component.markers.get(3).openPopup();
+    expect(Array.from(container.querySelectorAll('.leaflet-popup span[style*="border-radius"]')).map(s => s.textContent)).toEqual(['40 km', '25 km/h', 'Road']);
+    expect(container.querySelector('.leaflet-popup a[href="/ride/3"]')).not.toBeNull();
+  });
+
+  it('removes markers of other sports at once when the sport changes, keeping open popups', () => {
+    refreshWith(run(1), ride(3));
+    component.markers.get(3).openPopup();
+    const pending = new Subject<Event[]>();
+    getEvents.and.returnValue(pending);
+    component.sport = 'ride' as SportFilter;
+    component.ngOnChanges();
+    expect(getEvents.calls.mostRecent().args[2]).toBe('ride');
+    expect(Array.from(component.markers.keys())).toEqual([3]);
+    expect(popupText()).toContain('Ride 3');
+  });
+
+  it('ignores a slow answer to an earlier request', () => {
+    const slow = new Subject<Event[]>();
+    getEvents.and.returnValue(slow);
+    component.ngOnChanges();
+    getEvents.and.callFake(() => of(results));
+    refreshWith(run(2));
+    slow.next([run(1)]);
+    expect(Array.from(component.markers.keys())).toEqual([2]);
   });
 
   it('shows ampersands and quotes in event names as typed', () => {

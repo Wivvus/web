@@ -3,7 +3,8 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService } from '../../../services/api/api.service';
 import { SportRedirectService } from '../../../services/sport-redirect/sport-redirect.service';
-import { Event, RIDE_TYPES } from '../../../models/event.model';
+import { Event } from '../../../models/event.model';
+import { formatRideType, formatSpeed } from '../../../utils/event-stats';
 import { EventPageComponent } from '../../event/page/eventPage.component';
 import { EventStatComponent } from '../../event/stat/eventStat.component';
 
@@ -16,7 +17,8 @@ import { EventStatComponent } from '../../event/stat/eventStat.component';
 })
 export class RideDetailComponent implements OnInit {
   event?: Event;
-  rideType?: string;
+  speed = '';
+  rideType = '';
   route: { url: string, site: string } | null = null;
   private platformId = inject(PLATFORM_ID);
 
@@ -32,7 +34,8 @@ export class RideDetailComponent implements OnInit {
     this.apiService.getEvent(id, 'ride').subscribe({
       next: event => {
         this.event = event;
-        this.rideType = RIDE_TYPES.find(type => type.value === event.ride?.ride_type)?.label;
+        this.speed = formatSpeed(event);
+        this.rideType = formatRideType(event);
         this.route = this.parseRoute(event.ride?.route_url);
       },
       error: err => {

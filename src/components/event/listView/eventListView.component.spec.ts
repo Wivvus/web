@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { EventsListViewComponent } from './eventListView.component';
 import { Event } from '../../../models/event.model';
 
@@ -31,4 +32,20 @@ describe('EventsListViewComponent', () => {
     expect(chipsFor({ distance_km: 10, all_paces: true, attendee_count: 12 }))
       .toEqual(['10 km', 'All paces welcome', '12 attending']);
   });
+
+  it('shows the speed and ride type of a ride', () => {
+    const ride = { avg_speed_kmh: 25, all_speeds: false, ride_type: 'gravel' as const, elevation_gain_m: 850, route_url: '' };
+    expect(chipsFor({ sport: 'ride', distance_km: 40, ride, attendee_count: 2 })).toEqual(['40 km', '25 km/h', 'Gravel', '2 attending']);
+  });
+
+  for (const [sport, label] of [['run', 'Run'], ['ride', 'Ride']] as const) {
+    it(`labels a ${sport} and opens its page`, () => {
+      const navigate = spyOn(TestBed.inject(Router), 'navigate');
+      chipsFor({ id: 7, sport });
+      const card: HTMLElement = fixture.nativeElement.querySelector('.event-card');
+      expect(card.querySelector('svg')!.getAttribute('aria-label')).toBe(label);
+      card.click();
+      expect(navigate).toHaveBeenCalledOnceWith([`/${sport}`, 7]);
+    });
+  }
 });

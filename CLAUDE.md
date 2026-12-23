@@ -51,7 +51,7 @@ make start-postgres
 - `src/guards/auth/` — `authGuard` for route protection
 
 **Routing** (`src/app/app.routes.ts`):
-- `/` — EventsListComponent (map + list)
+- `/` — EventsListComponent (map + list); `?sport=run` or `?sport=ride` selects a tab, otherwise all sports are shown
 - `/run/:id`, `/ride/:id` — EventDetailComponent and RideDetailComponent, both built on EventPageComponent; an event of the other sport redirects to its own page
 - `/run/:id/review`, `/ride/:id/review` — EventReviewComponent (auth-guarded)
 - `/run/create`, `/run/:id/edit` — create/edit forms (auth-guarded)

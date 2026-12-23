@@ -1,7 +1,7 @@
 import { Injectable, NgZone, inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import posthog, { PostHog } from 'posthog-js';
-import { Sport } from '../../models/event.model';
+import { EventFilters, Sport, SportFilter } from '../../models/event.model';
 import { environment } from '../../environments/environment.development';
 
 @Injectable({ providedIn: 'root' })
@@ -78,8 +78,8 @@ export class MetricsService {
   }
 
   // Discovery
-  filterUsed(filters: Record<string, any>): void {
-    this.send(posthog => posthog.capture('filter_used', { filters }));
+  filterUsed(filters: EventFilters, sport: SportFilter): void {
+    this.send(posthog => posthog.capture('filter_used', { filters, sport }));
   }
 
   viewSwitched(view: 'list' | 'map'): void {

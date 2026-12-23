@@ -84,7 +84,7 @@
           <div class="event-card" *ngFor="let event of userEvents" [class.past]="!isInFuture(event)">
             <div class="event-row">
               <div class="event-row-info">
-                <span class="event-row-name">{{ event.name }}</span>
+                <span class="event-row-name"><sport-icon [sport]="event.sport ?? 'run'"></sport-icon> {{ event.name }}</span>
                 <span class="event-row-date">{{ eventDate(event) }} &middot; {{ event.attendee_count }} {{ event.attendee_count === 1 ? 'attendee' : 'attendees' }}</span>
               </div>
               <div class="event-row-actions">

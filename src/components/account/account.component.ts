@@ -7,12 +7,13 @@ import { AuthService } from '../../services/authentication/auth.service';
 import { ApiService } from '../../services/api/api.service';
 import { MetricsService } from '../../services/metrics/metrics.service';
 import { Event as RunEvent, RatingInfoWithEvent } from '../../models/event.model';
+import { SportIconComponent } from '../event/sportIcon/sportIcon.component';
 import { formatEventDate } from '../../utils/event-time';
 
 @Component({
   selector: 'app-account',
   standalone: true,
-  imports: [CommonModule, FormsModule, HeaderComponent],
+  imports: [CommonModule, FormsModule, HeaderComponent, SportIconComponent],
   templateUrl: './account.template.html',
   styleUrl: './account.style.less'
 })
@@ -105,7 +106,7 @@ export class AccountComponent implements OnInit {
       this.expandedEventIds.add(event.id);
       if (!this.eventAttendees[event.id]) {
         this.attendeesLoading.add(event.id);
-        this.apiService.getAttendees(event.id).subscribe({
+        this.apiService.getAttendees(event.id, event.sport).subscribe({
           next: res => {
             this.eventAttendees[event.id] = res.attendees;
             this.attendeesLoading.delete(event.id);
@@ -133,16 +134,16 @@ export class AccountComponent implements OnInit {
   }
 
   viewEvent(event: RunEvent): void {
-    this.router.navigate(['/run', event.id]);
+    this.router.navigate([`/${event.sport ?? 'run'}`, event.id]);
   }
 
   editEvent(event: RunEvent): void {
-    this.router.navigate(['/run', event.id, 'edit']);
+    this.router.navigate([`/${event.sport ?? 'run'}`, event.id, 'edit']);
   }
 
   deleteUserEvent(event: RunEvent): void {
     if (!confirm(`Delete "${event.name}"? This cannot be undone.`)) return;
-    this.apiService.deleteEvent(event.id).subscribe({
+    this.apiService.deleteEvent(event.id, event.sport).subscribe({
       next: () => {
         this.userEvents = this.userEvents.filter(e => e.id !== event.id);
         this.metrics.eventDeleted(event.id, event.sport ?? 'run');
@@ -212,6 +213,7 @@ export class AccountComponent implements OnInit {
   }
 
   viewRatingEvent(rating: RatingInfoWithEvent): void {
+    // Ratings don't say which sport they are for; the run page redirects to rides.
     this.router.navigate(['/run', rating.event_id]);
   }
 

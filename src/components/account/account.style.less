@@ -373,6 +373,17 @@
   flex-shrink: 0;
 }
 
+// The buttons leave no room for the event's icon and name beside them on phones
+@media (max-width: 767px) {
+  .event-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.6rem;
+  }
+
+  .event-row-actions { flex-wrap: wrap; }
+}
+
 .btn-row {
   min-height: 34px;
   padding: 0.3rem 0.875rem;

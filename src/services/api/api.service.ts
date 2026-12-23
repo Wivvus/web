@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment.development';
-import { Event, EventFilters, RatingInfo, RatingInfoWithEvent, Sport } from '../../models/event.model';
+import { Event, EventFilters, RatingInfo, RatingInfoWithEvent, Sport, SportFilter } from '../../models/event.model';
 export interface UserData {
   message: string;
   user: {
@@ -34,19 +34,22 @@ export class ApiService {
 
   getEvents(
     bbox?: { latMin: number, latMax: number, lngMin: number, lngMax: number },
-    filters?: EventFilters
+    filters?: EventFilters,
+    sport: SportFilter = 'all'
   ): Observable<Event[]> {
-    const parts: string[] = [];
+    const parts: string[] = [`sport=${sport}`];
     if (bbox) {
       parts.push(`lat_min=${bbox.latMin}&lat_max=${bbox.latMax}&lng_min=${bbox.lngMin}&lng_max=${bbox.lngMax}`);
     }
     if (filters?.minPace) parts.push(`min_pace=${filters.minPace}`);
     if (filters?.maxPace) parts.push(`max_pace=${filters.maxPace}`);
+    if (filters?.minSpeed) parts.push(`min_speed=${filters.minSpeed}`);
+    if (filters?.maxSpeed) parts.push(`max_speed=${filters.maxSpeed}`);
+    if (filters?.rideType) parts.push(`ride_type=${filters.rideType}`);
     if (filters?.minLength) parts.push(`min_length=${filters.minLength}`);
     if (filters?.maxLength) parts.push(`max_length=${filters.maxLength}`);
     if (filters?.dateFrom) parts.push(`date_from=${filters.dateFrom}`);
-    const qs = parts.length ? `?${parts.join('&')}` : '';
-    return this.http.get<Event[]>(`${this.apiUrl}/runs${qs}`);
+    return this.http.get<Event[]>(`${this.apiUrl}/events?${parts.join('&')}`);
   }
 
   getEvent(id: number, sport: Sport = 'run'): Observable<Event> {

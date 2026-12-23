@@ -1,14 +1,12 @@
 <div class="event-card" (click)="onClick()">
   <div class="event-header">
-    <h2 class="event-name">{{ event.name }}</h2>
+    <h2 class="event-name"><sport-icon [sport]="event.sport ?? 'run'"></sport-icon> {{ event.name }}</h2>
     <span *ngIf="formattedDate" class="event-date">{{ formattedDate }} · {{ formattedTime }}</span>
   </div>
   <p *ngIf="event.description" class="event-desc">{{ shortDescription }}</p>
   <div class="event-footer">
     <div class="event-meta">
-      <span *ngIf="event.distance_km" class="meta-chip">{{ event.distance_km }} km</span>
-      <span *ngIf="event.all_paces" class="meta-chip">All paces welcome</span>
-      <span *ngIf="!event.all_paces && event.pace_min_km" class="meta-chip">{{ event.pace_min_km }} min/km</span>
+      <span *ngFor="let stat of stats" class="meta-chip">{{ stat }}</span>
       <span class="meta-chip">{{ event.attendee_count }} attending</span>
     </div>
     <span *ngIf="event.creator_rating != null" class="creator-rating">{{ event.creator_rating | number:'1.1-1' }} ★</span>

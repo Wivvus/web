@@ -1,29 +1,26 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService } from '../../../services/api/api.service';
 import { AuthService } from '../../../services/authentication/auth.service';
 import { Event } from '../../../models/event.model';
-import { MapComponent, LatLng } from '../../map/map.component';
+import { EventFormFieldsComponent } from '../form/eventFormFields.component';
 import { HeaderComponent } from '../../header/header.component';
 import { MetricsService } from '../../../services/metrics/metrics.service';
-import { eventLocalParts } from '../../../utils/event-time';
 
 @Component({
   selector: 'edit-event',
   standalone: true,
-  imports: [CommonModule, FormsModule, MapComponent, HeaderComponent],
+  imports: [CommonModule, FormsModule, EventFormFieldsComponent, HeaderComponent],
   templateUrl: './editEvent.template.html',
-  styleUrl: './editEvent.style.less'
+  styleUrls: ['../form/eventForm.style.less', './editEvent.style.less']
 })
 export class EditEventComponent implements OnInit {
   event?: Event;
-  startDate: string = "";
-  startTime: string = "";
   error: string | null = null;
   loading = false;
-  optionTexts: string[] = [];
+  @ViewChild(EventFormFieldsComponent) fields!: EventFormFieldsComponent;
 
   constructor(
     private route: ActivatedRoute,
@@ -47,61 +44,25 @@ export class EditEventComponent implements OnInit {
           return;
         }
         this.event = event;
-        this.optionTexts = (event.options || []).map(o => o.text);
-        if (event.start_time) {
-          const { date, time } = eventLocalParts(event);
-          this.startDate = date;
-          this.startTime = time;
-          this.event.start_time_local = `${date}T${time}`;
-        }
       },
-      error: () => this.router.navigate(['/'])
+      error: (err) => {
+        if (err.error?.sport === 'ride') {
+          this.router.navigate(['/ride', id, 'edit'], { replaceUrl: true });
+        } else {
+          this.router.navigate(['/']);
+        }
+      }
     });
-  }
-
-  get pin(): LatLng | undefined {
-    if (this.event?.location?.lat && this.event?.location?.long) {
-      return { lat: this.event.location.lat, lng: this.event.location.long };
-    }
-    return undefined;
-  }
-
-  onDateTimeChange(): void {
-    if (this.event && this.startDate && this.startTime) {
-      // Interpreted by the server in the timezone of the event's location.
-      this.event.start_time_local = `${this.startDate}T${this.startTime}`;
-    }
-  }
-
-  onLocationPicked(location: LatLng): void {
-    if (this.event) {
-      this.event.location = { lat: location.lat, long: location.lng };
-    }
-  }
-
-  addOption(): void {
-    this.optionTexts.push('');
-  }
-
-  removeOption(index: number): void {
-    this.optionTexts.splice(index, 1);
-  }
-
-  trackByIndex(index: number): number {
-    return index;
   }
 
   onSubmit(): void {
     if (!this.event) return;
-    this.error = null;
-    if (!this.event.name.trim()) { this.error = 'Event name is required.'; return; }
-    if (!this.event.location.lat || !this.event.location.long) { this.error = 'Please pick a location on the map.'; return; }
-    if (!this.event.start_time_local) { this.error = 'Start date and time are required.'; return; }
-    const options = this.optionTexts.map(t => t.trim()).filter(t => t.length > 0);
+    this.error = this.fields.validate();
+    if (this.error) return;
     this.loading = true;
-    this.apiService.updateEvent(this.event.id, this.event, options).subscribe({
+    this.apiService.updateEvent(this.event.id, this.event, this.fields.options).subscribe({
       next: () => {
-        this.metrics.eventEdited(this.event!.id);
+        this.metrics.eventEdited(this.event!.id, 'run');
         this.router.navigate(['/run', this.event!.id]);
       },
       error: (err) => {

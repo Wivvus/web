@@ -1,0 +1,41 @@
+:host {
+  display: block;
+}
+
+.ride-form-page {
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+.ride-form-content {
+  padding: 1rem;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.page-title {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--black);
+  margin: 0.75rem 0 0.5rem;
+  text-align: center;
+}
+
+.ride-form {
+  background: var(--white);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 1.25rem;
+  margin-top: 0.5rem;
+}
+
+/* ---------- Tablet / Desktop ---------- */
+@media (min-width: 768px) {
+  .ride-form-content {
+    padding: 1.5rem 2rem;
+  }
+
+  .ride-form {
+    padding: 2rem;
+  }
+}

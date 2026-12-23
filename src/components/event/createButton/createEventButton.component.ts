@@ -1,20 +1,11 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
-import { AuthService, UserInfo } from '../../../services/authentication/auth.service';
-import { ApiService, UserData, UserProfile } from '../../../services/api/api.service';
+import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'create-event-button',
   standalone: true,
-  imports: [CommonModule],
+  imports: [RouterLink],
   templateUrl: "./createEventButton.template.html",
   styleUrl: "./createEventButton.style.less"
 })
-
-export class CreateEventButtonComponent {
-  constructor(private router: Router){}
-  onClick(): void {
-    this.router.navigate(['/run/create'])
-  }
-}
+export class CreateEventButtonComponent {}

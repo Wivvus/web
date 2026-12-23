@@ -19,9 +19,10 @@
         } @empty {
           <p class="empty-state">No events yet. Be the first to create one!</p>
         }
-        <div class="create-cta" (click)="goToCreate()">
+        <div class="create-cta">
           <p class="cta-text">Can't find the event you want?</p>
-          <p class="cta-sub">Click here to make it now — it's free!</p>
+          <p class="cta-sub">Make it now — it's free!</p>
+          <create-event-button></create-event-button>
         </div>
       </div>
     </div>
@@ -29,9 +30,10 @@
     <div class="map-view">
       <div class="map-sidebar">
         <event-filters [floating]="true" (filtersChange)="onFiltersChange($event)"></event-filters>
-        <div class="map-create-cta" (click)="goToCreate()">
+        <div class="map-create-cta">
           <p class="map-cta-text">Can't find the event you want?</p>
-          <p class="map-cta-sub">Click here to make it now — it's free!</p>
+          <p class="map-cta-sub">Make it now — it's free!</p>
+          <create-event-button></create-event-button>
         </div>
       </div>
       <events-map [filters]="filters"></events-map>

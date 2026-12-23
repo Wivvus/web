@@ -51,10 +51,6 @@ export class EventsListComponent implements OnInit {
     }
   }
 
-  goToCreate(): void {
-    this.router.navigate(['/run/create']);
-  }
-
   private fetchEvents(): void {
         this.apiService.getEvents(undefined, this.filters).subscribe({
             next: (events) => { this.events = events; },

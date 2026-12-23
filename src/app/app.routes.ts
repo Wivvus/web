@@ -11,6 +11,7 @@ import { EditEventComponent } from '../components/event/edit/editEvent.component
 import { AccountComponent } from '../components/account/account.component';
 import { NotFoundComponent } from '../components/not-found/notFound.component';
 import { EventReviewComponent } from '../components/event/review/eventReview.component';
+import { RideFormComponent } from '../components/ride/form/rideForm.component';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
@@ -49,6 +50,20 @@ export const routes: Routes = [
     path: 'run/:id',
     component: EventDetailComponent,
     title: 'Event'
+  },
+  {
+    path: 'ride/create',
+    component: RideFormComponent,
+    title: 'Create a ride',
+    canActivate: [authGuard],
+    data: { message: 'You need to be logged in to create rides' }
+  },
+  {
+    path: 'ride/:id/edit',
+    component: RideFormComponent,
+    title: 'Edit ride',
+    canActivate: [authGuard],
+    data: { message: 'You need to be logged in to edit rides' }
   },
 
   // Legacy redirects

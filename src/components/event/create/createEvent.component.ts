@@ -1,27 +1,25 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Event } from '../../../models/event.model';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../services/api/api.service';
 import { Router } from '@angular/router';
-import { MapComponent, LatLng } from '../../map/map.component';
+import { EventFormFieldsComponent } from '../form/eventFormFields.component';
 import { HeaderComponent } from '../../header/header.component';
 import { MetricsService } from '../../../services/metrics/metrics.service';
 
 @Component({
   selector: 'create-event',
   standalone: true,
-  imports: [CommonModule, FormsModule, MapComponent, HeaderComponent],
+  imports: [CommonModule, FormsModule, EventFormFieldsComponent, HeaderComponent],
   templateUrl: "./createEvent.template.html",
-  styleUrl: "./createEvent.style.less"
+  styleUrls: ["../form/eventForm.style.less", "./createEvent.style.less"]
 })
 export class CreateEventComponent implements OnDestroy {
     event: Event = new Event();
-    startDate: string = "";
-    startTime: string = "";
     error: string | null = null;
     loading = false;
-    optionTexts: string[] = [];
+    @ViewChild(EventFormFieldsComponent) fields!: EventFormFieldsComponent;
     private submitted = false;
 
     constructor(
@@ -36,7 +34,7 @@ export class CreateEventComponent implements OnDestroy {
         const filledTime = !!this.event.start_time_local;
         const touched = filledName || filledLocation || filledTime;
         if (!this.submitted && touched) {
-            this.metrics.createEventAbandoned({ filled_name: filledName, filled_location: filledLocation, filled_time: filledTime });
+            this.metrics.createEventAbandoned({ sport: 'run', filled_name: filledName, filled_location: filledLocation, filled_time: filledTime });
         }
     }
 
@@ -44,40 +42,14 @@ export class CreateEventComponent implements OnDestroy {
         this.router.navigate(['/']);
     }
 
-    onDateTimeChange(): void {
-        // Interpreted by the server in the timezone of the event's location.
-        if (this.startDate && this.startTime) {
-            this.event.start_time_local = `${this.startDate}T${this.startTime}`;
-        }
-    }
-
-    onLocationPicked(location: LatLng): void {
-        this.event.location = { lat: location.lat, long: location.lng };
-    }
-
-    addOption(): void {
-        this.optionTexts.push('');
-    }
-
-    removeOption(index: number): void {
-        this.optionTexts.splice(index, 1);
-    }
-
-    trackByIndex(index: number): number {
-        return index;
-    }
-
     onSubmit(): void {
-        this.error = null;
-        if (!this.event.name.trim()) { this.error = 'Event name is required.'; return; }
-        if (!this.event.location.lat || !this.event.location.long) { this.error = 'Please pick a location on the map.'; return; }
-        if (!this.event.start_time_local) { this.error = 'Start date and time are required.'; return; }
-        const options = this.optionTexts.map(t => t.trim()).filter(t => t.length > 0);
+        this.error = this.fields.validate();
+        if (this.error) return;
         this.loading = true;
-        this.apiService.createEvent(this.event, options).subscribe({
+        this.apiService.createEvent(this.event, this.fields.options).subscribe({
             next: (created: any) => {
                 this.submitted = true;
-                this.metrics.eventCreated(created.id);
+                this.metrics.eventCreated(created.id, 'run');
                 this.router.navigate(['/']);
             },
             error: (err) => {

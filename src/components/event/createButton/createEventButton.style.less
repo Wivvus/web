@@ -1,9 +1,17 @@
+.create-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
 .btn-create {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0.4rem 1rem;
-  min-height: 36px;
+  min-width: 80px;
+  min-height: 44px;
   background: var(--yellow);
   color: var(--black);
   font-family: var(--font);
@@ -17,6 +25,12 @@
 
   &:hover {
     background: var(--yellow-dark);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--black);
+    outline-offset: 2px;
   }
 
   &:active {

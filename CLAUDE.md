@@ -54,6 +54,7 @@ make start-postgres
 - `/` — EventsListComponent (map + list)
 - `/run/:id` — EventDetailComponent
 - `/run/create`, `/run/:id/edit` — create/edit forms (auth-guarded)
+- `/ride/create`, `/ride/:id/edit` — RideFormComponent, for both creating and editing (auth-guarded)
 - `/events/:id`, `/events/create`, `/events/:id/edit` — legacy redirects to `/run/...`
 - `/account` — AccountComponent (auth-guarded)
 - `/login`, `/register`, `/set-password` — auth flows

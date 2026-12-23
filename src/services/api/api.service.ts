@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment.development';
-import { Event, EventFilters, RatingInfo, RatingInfoWithEvent } from '../../models/event.model';
+import { Event, EventFilters, RatingInfo, RatingInfoWithEvent, Sport } from '../../models/event.model';
 export interface UserData {
   message: string;
   user: {
@@ -28,8 +28,8 @@ export class ApiService {
 
   constructor(private http: HttpClient) {}
 
-  createEvent(event: Event, options: string[] = []): Observable<any> {
-      return this.http.post(`${this.apiUrl}/run`, this.eventPayload(event, options))
+  createEvent(event: Event, options: string[] = [], sport: Sport = 'run'): Observable<any> {
+      return this.http.post(`${this.apiUrl}/${sport}`, this.eventPayload(event, options))
   }
 
   getEvents(
@@ -49,12 +49,12 @@ export class ApiService {
     return this.http.get<Event[]>(`${this.apiUrl}/runs${qs}`);
   }
 
-  getEvent(id: number): Observable<Event> {
-    return this.http.get<Event>(`${this.apiUrl}/run/${id}`);
+  getEvent(id: number, sport: Sport = 'run'): Observable<Event> {
+    return this.http.get<Event>(`${this.apiUrl}/${sport}/${id}`);
   }
 
-  updateEvent(id: number, event: Event, options: string[] = []): Observable<Event> {
-    return this.http.put<Event>(`${this.apiUrl}/run/${id}`, this.eventPayload(event, options));
+  updateEvent(id: number, event: Event, options: string[] = [], sport: Sport = 'run'): Observable<Event> {
+    return this.http.put<Event>(`${this.apiUrl}/${sport}/${id}`, this.eventPayload(event, options));
   }
 
   // The server resolves start_time_local in the event's timezone (derived from

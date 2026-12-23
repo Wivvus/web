@@ -1,0 +1,60 @@
+<div class="ride-form-page">
+  <app-header [showBack]="id !== null" [onBack]="goBack.bind(this)"></app-header>
+
+  <div class="ride-form-content" *ngIf="detailsMissing">
+    <h1 class="page-title">Edit Ride</h1>
+    <p class="form-error" role="alert">We couldn't load this ride's details, so it can't be edited right now.</p>
+    <button type="button" class="btn-submit" (click)="load(id!)">Try again</button>
+  </div>
+
+  <div class="ride-form-content" *ngIf="event">
+    <h1 class="page-title">{{ id === null ? 'Create Ride' : 'Edit Ride' }}</h1>
+    <form class="ride-form" (ngSubmit)="onSubmit()">
+      <event-form-fields [event]="event" sport="ride">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="distance_km">Distance (km)</label>
+            <input class="form-input" type="number" id="distance_km" name="distance_km"
+              [(ngModel)]="event.distance_km" placeholder="e.g. 40" min="0" step="0.1">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="elevation_gain_m">Elevation (m)</label>
+            <input class="form-input" type="number" id="elevation_gain_m" name="elevation_gain_m"
+              [(ngModel)]="ride.elevation_gain_m" placeholder="e.g. 350" min="0" max="10000" step="1">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="ride_type">Ride Type</label>
+            <select class="form-input" id="ride_type" name="ride_type" [(ngModel)]="ride.ride_type">
+              <option value="" disabled>Choose…</option>
+              <option *ngFor="let type of rideTypes" [value]="type.value">{{ type.label }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="avg_speed_kmh">Avg Speed (km/h)</label>
+            <input class="form-input" type="number" id="avg_speed_kmh" name="avg_speed_kmh"
+              [(ngModel)]="ride.avg_speed_kmh" placeholder="e.g. 25" min="5" max="60" step="0.5"
+              [disabled]="ride.all_speeds">
+            <label class="checkbox-label">
+              <input type="checkbox" name="all_speeds" [(ngModel)]="ride.all_speeds"> All speeds welcome
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="route_url">Route Link <span class="form-label-hint">(optional — Strava, RideWithGPS or Komoot)</span></label>
+          <input class="form-input" type="url" id="route_url" name="route_url"
+            [(ngModel)]="ride.route_url" placeholder="https://www.strava.com/routes/…">
+        </div>
+      </event-form-fields>
+
+      <p *ngIf="error" class="form-error" role="alert">{{ error }}</p>
+      <button type="submit" class="btn-submit" [disabled]="loading">
+        <ng-container *ngIf="id === null">{{ loading ? 'Creating...' : 'Create Ride' }}</ng-container>
+        <ng-container *ngIf="id !== null">{{ loading ? 'Saving...' : 'Save Changes' }}</ng-container>
+      </button>
+    </form>
+  </div>
+</div>

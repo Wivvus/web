@@ -3,6 +3,18 @@ export interface EventOption {
   text: string;
 }
 
+export type Sport = 'run' | 'ride';
+
+export type RideType = 'road' | 'gravel' | 'mtb' | 'social' | 'commute';
+
+export interface RideDetails {
+  avg_speed_kmh: number | null;
+  all_speeds: boolean;
+  ride_type: RideType | '';
+  elevation_gain_m: number | null;
+  route_url: string;
+}
+
 export interface EventFilters {
   minPace?: number;
   maxPace?: number;
@@ -35,6 +47,10 @@ export class Event {
     public timezone: string = "",
     /** Wall-clock start ("YYYY-MM-DDTHH:MM") in the event's timezone; sent on create/edit. */
     public start_time_local: string = "",
+    /** Set by the server; ignored on create/edit. */
+    public sport?: Sport,
+    /** Rides only. Missing if the server failed to load the details. */
+    public ride?: RideDetails,
   ) { }
 }
 

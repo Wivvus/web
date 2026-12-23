@@ -1,29 +1,69 @@
-import { TestBed } from '@angular/core/testing';
+import { Component } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
 import { AppComponent } from './app.component';
+import { AuthService } from '../services/authentication/auth.service';
+import { MetricsService } from '../services/metrics/metrics.service';
+
+@Component({ standalone: true, template: 'Stub page' })
+class StubPageComponent {}
 
 describe('AppComponent', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
+  let fixture: ComponentFixture<AppComponent>;
+  let router: Router;
+  let auth: jasmine.SpyObj<AuthService>;
+  let metrics: jasmine.SpyObj<MetricsService>;
+
+  beforeEach(() => {
+    auth = jasmine.createSpyObj('AuthService', ['isAuthenticated', 'logout']);
+    metrics = jasmine.createSpyObj('MetricsService', ['init', 'pageViewed']);
+    TestBed.configureTestingModule({
       imports: [AppComponent],
-    }).compileComponents();
-  });
-
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
-
-  it(`should have the 'web' title`, () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app.title).toEqual('web');
-  });
-
-  it('should render title', () => {
-    const fixture = TestBed.createComponent(AppComponent);
+      providers: [
+        provideRouter([
+          { path: 'events/:id', redirectTo: 'run/:id' },
+          { path: '**', component: StubPageComponent },
+        ]),
+        { provide: AuthService, useValue: auth },
+        { provide: MetricsService, useValue: metrics },
+      ],
+    });
+    router = TestBed.inject(Router);
+    fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, web');
+  });
+
+  it('shows the page for the current route', async () => {
+    expect(fixture.nativeElement.textContent).not.toContain('Stub page');
+    await router.navigateByUrl('/run/5');
+    expect(fixture.nativeElement.textContent).toContain('Stub page');
+  });
+
+  it('starts metrics once and records each page view, after redirects', async () => {
+    await router.navigateByUrl('/login');
+    await router.navigateByUrl('/events/5');
+    expect(metrics.init).toHaveBeenCalledTimes(1);
+    expect(metrics.pageViewed.calls.allArgs()).toEqual([['/login'], ['/run/5']]);
+  });
+
+  it('sends the user back to the current page after login', async () => {
+    await router.navigateByUrl('/run/5');
+    const navigate = spyOn(router, 'navigate');
+    fixture.componentInstance.goToLogin();
+    expect(navigate).toHaveBeenCalledOnceWith(['/login'], { queryParams: { returnUrl: '/run/5' } });
+  });
+
+  ['/run/create', '/run/5/edit'].forEach(url => {
+    it(`goes home on logout from ${url}`, async () => {
+      await router.navigateByUrl(url);
+      fixture.componentInstance.logout();
+      expect(auth.logout).toHaveBeenCalledOnceWith('/');
+    });
+  });
+
+  it('stays on a public page on logout', async () => {
+    await router.navigateByUrl('/run/5');
+    fixture.componentInstance.logout();
+    expect(auth.logout).toHaveBeenCalledOnceWith('/run/5');
   });
 });

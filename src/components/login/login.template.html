@@ -30,12 +30,13 @@
           {{ loading ? 'Signing in...' : 'Sign in' }}
         </button>
       </form>
-      <p class="forgot-link"><span (click)="forgotMode = true">Forgot password?</span></p>
+      <p class="forgot-link"><span (click)="openForgotPassword()">Forgot password?</span></p>
     </ng-container>
 
     <ng-container *ngIf="forgotMode">
       <ng-container *ngIf="!forgotSent">
         <p class="login-subtitle">Enter your email and we'll send you a reset link.</p>
+        <p *ngIf="forgotError" class="login-message">{{ forgotError }}</p>
         <form (ngSubmit)="submitForgotPassword()" class="email-form">
           <input type="email" [(ngModel)]="forgotEmail" name="forgotEmail" placeholder="Email" class="email-input" required>
           <button type="submit" class="btn-email-submit" [disabled]="loading">

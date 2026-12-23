@@ -69,13 +69,25 @@ export class LoginComponent implements OnInit {
     this.router.navigate(['/register']);
   }
 
+  openForgotPassword(): void {
+    this.forgotError = null;
+    this.forgotMode = true;
+  }
+
   submitForgotPassword(): void {
     this.forgotError = null;
     this.loading = true;
     this.metrics.passwordResetRequested();
     this.apiService.forgotPassword(this.forgotEmail).subscribe({
       next: () => { this.forgotSent = true; this.loading = false; },
-      error: () => { this.forgotSent = true; this.loading = false; }
+      error: (err) => {
+        if (err.status === 400 || err.status === 429) {
+          this.forgotError = err.error?.error || "We couldn't send a reset email. Check the address, or try again later.";
+        } else {
+          this.forgotSent = true;
+        }
+        this.loading = false;
+      }
     });
   }
 }

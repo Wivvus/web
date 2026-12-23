@@ -46,9 +46,9 @@ export class CreateEventComponent implements OnDestroy {
 
     onDateTimeChange(): void {
         // Interpreted by the server in the timezone of the event's location.
-        if (this.startDate && this.startTime) {
-            this.event.start_time_local = `${this.startDate}T${this.startTime}`;
-        }
+        this.event.start_time_local = this.startDate && this.startTime
+            ? `${this.startDate}T${this.startTime}`
+            : '';
     }
 
     onLocationPicked(location: LatLng): void {

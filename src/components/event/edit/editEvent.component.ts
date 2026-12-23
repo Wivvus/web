@@ -67,9 +67,11 @@ export class EditEventComponent implements OnInit {
   }
 
   onDateTimeChange(): void {
-    if (this.event && this.startDate && this.startTime) {
+    if (this.event) {
       // Interpreted by the server in the timezone of the event's location.
-      this.event.start_time_local = `${this.startDate}T${this.startTime}`;
+      this.event.start_time_local = this.startDate && this.startTime
+        ? `${this.startDate}T${this.startTime}`
+        : '';
     }
   }
 

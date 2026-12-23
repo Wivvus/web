@@ -1,0 +1,4 @@
+<div class="load-error">
+  <p class="load-error-text" role="alert">Sorry, we couldn't load the events.</p>
+  <button type="button" class="btn-retry" (click)="retry.emit()">{{ loading ? 'Loading…' : 'Try again' }}</button>
+</div>

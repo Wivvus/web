@@ -87,7 +87,7 @@ export const routes: Routes = [
   {
     path: '', 
     component: EventsListComponent, 
-    title: "Come to events wivvus" 
+    title: 'Wivvus'
   },
 
   {

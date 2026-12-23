@@ -3,6 +3,7 @@ import { DOCUMENT } from '@angular/common';
 import { Meta, Title } from '@angular/platform-browser';
 import { Event } from '../../models/event.model';
 import { environment } from '../../environments/environment.development';
+import { formatRideType, formatSpeed } from '../../utils/event-stats';
 import { formatEventDate } from '../../utils/event-time';
 
 @Injectable({ providedIn: 'root' })
@@ -21,7 +22,7 @@ export class SeoService {
   }
 
   setDefault(): void {
-    const description = 'Find and join local running events near you.';
+    const description = 'Find and join local runs and rides near you.';
     this.title.setTitle('Wivvus');
     this.setTags({ title: 'Wivvus', description, url: environment.appUrl });
   }
@@ -39,10 +40,13 @@ export class SeoService {
       parts.push(formatEventDate(event, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }, 'en-GB'));
     }
     if (event.distance_km) parts.push(`${event.distance_km} km`);
-    if (event.all_paces) parts.push('all paces welcome');
+    if (event.sport === 'ride') {
+      const type = formatRideType(event);
+      parts.push(...[formatSpeed(event).toLowerCase(), type && `${type} ride`].filter(Boolean));
+    } else if (event.all_paces) parts.push('all paces welcome');
     else if (event.pace_min_km) parts.push(`${event.pace_min_km} min/km`);
     if (event.description) parts.push(event.description);
-    return parts.slice(0, 3).join(' · ');
+    return parts.slice(0, event.sport === 'ride' ? 4 : 3).join(' · ');
   }
 
   private setCanonical(url: string): void {

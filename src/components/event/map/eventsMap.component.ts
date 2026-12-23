@@ -9,26 +9,40 @@ import { formatEventDate } from '../../../utils/event-time';
 import { eventStats } from '../../../utils/event-stats';
 import { eventsOfSport } from '../../../utils/sport-filter';
 import { escapeHtml } from '../../../utils/escape-html';
+import { EventsLoadErrorComponent } from '../loadError/eventsLoadError.component';
 import { SPORT_ICONS } from '../sportIcon/sportIcon.component';
 
 @Component({
   selector: 'events-map',
   standalone: true,
+  imports: [EventsLoadErrorComponent],
   host: { ngSkipHydration: 'true' },
-  template: `<div #mapEl style="width:100%;height:100%;display:block;"></div>`,
-  styles: [`:host { display: block; width: 100%; height: 100%; }`]
+  template: `
+    <div #mapEl style="width:100%;height:100%;display:block;"></div>
+    @if (loadFailed) {
+      <events-load-error class="map-error" [loading]="loading" (retry)="fetchAndRender()"></events-load-error>
+    }
+  `,
+  styles: [`
+    :host { display: block; position: relative; width: 100%; height: 100%; }
+    .map-error { position: absolute; bottom: 2rem; left: 1rem; right: 1rem; max-width: 320px; margin: 0 auto; z-index: 1000; }
+  `]
 })
 export class EventsMapComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input() filters: EventFilters = {};
   @Input() sport: SportFilter = 'all';
   @ViewChild('mapEl') mapEl!: ElementRef;
 
+  loading = false;
+  loadFailed = false;
   private platformId = inject(PLATFORM_ID);
   private map?: any;
   private markers = new Map<number, any>();
   private watchId?: number;
   private L?: any;
   private events: Event[] = [];
+  /** The filters that the events shown were loaded with, as JSON. */
+  private eventsFilters = '';
   private request?: Subscription;
 
   constructor(private ngZone: NgZone, private apiService: ApiService, private router: Router, private location: LocationService) {}
@@ -63,7 +77,7 @@ export class EventsMapComponent implements AfterViewInit, OnChanges, OnDestroy {
     });
   }
 
-  private fetchAndRender(): void {
+  fetchAndRender(): void {
     if (!this.map) return;
     const b = this.map.getBounds();
     const bbox = {
@@ -74,9 +88,21 @@ export class EventsMapComponent implements AfterViewInit, OnChanges, OnDestroy {
     };
     // A slow answer for a previous tab or area must not replace a newer one.
     this.request?.unsubscribe();
+    this.loading = true;
+    const filters = JSON.stringify(this.filters);
     this.request = this.apiService.getEvents(bbox, this.filters, this.sport).subscribe({
-      next: (events) => this.renderMarkers(events),
-      error: () => {}
+      next: (events) => {
+        this.loading = false;
+        this.loadFailed = false;
+        this.eventsFilters = filters;
+        this.renderMarkers(events);
+      },
+      error: () => {
+        this.loading = false;
+        this.loadFailed = true;
+        // After a pan the markers are still right, but they may not match new filters.
+        if (filters !== this.eventsFilters) this.renderMarkers([]);
+      }
     });
   }
 

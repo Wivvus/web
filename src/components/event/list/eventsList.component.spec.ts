@@ -110,4 +110,36 @@ describe('EventsListComponent', () => {
     harness.detectChanges();
     expect(texts('.range-values')).toEqual(['0 – 50', '3 – 6']);
   });
+
+  it('says why the list is empty', async () => {
+    await open('/');
+    respond();
+    expect(texts('.empty-state')).toEqual(['No events yet. Be the first to create one!']);
+    await select('Rides');
+    respond();
+    expect(texts('.empty-state')).toEqual(['No rides yet. Be the first to create one!']);
+    page.onFiltersChange({ rideType: 'mtb' });
+    respond();
+    expect(texts('.empty-state')).toEqual(['No rides match your filters.']);
+    await select('Runs');
+    respond();
+    expect(texts('.empty-state')).toEqual(['No runs yet. Be the first to create one!']);
+  });
+
+  it('says when events could not be loaded, and tries again', async () => {
+    await open('/?sport=run');
+    respond(event(1, 'run'));
+    await select('All');
+    responses[1].error({ status: 500 });
+    harness.detectChanges();
+    expect(texts('.event-name')).toEqual([]);
+    expect(texts('.empty-state')).toEqual([]);
+    expect(texts('.load-error-text')).toEqual(["Sorry, we couldn't load the events."]);
+
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('.btn-retry')!.click();
+    expect(api.getEvents.calls.mostRecent().args).toEqual([undefined, {}, 'all']);
+    respond(event(1, 'run'), event(2, 'ride'));
+    expect(texts('.event-name')).toEqual(['run 1', 'ride 2']);
+    expect(texts('.load-error-text')).toEqual([]);
+  });
 });

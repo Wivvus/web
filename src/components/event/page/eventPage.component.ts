@@ -10,6 +10,7 @@ import { EventStatComponent } from '../stat/eventStat.component';
 import { MetricsService } from '../../../services/metrics/metrics.service';
 import { SeoService } from '../../../services/seo/seo.service';
 import { LinkifyPipe } from '../../../pipes/linkify.pipe';
+import { escapeIcs } from '../../../utils/escape-ics';
 import { formatEventDate, formatEventDateTime } from '../../../utils/event-time';
 
 /**
@@ -171,9 +172,9 @@ export class EventPageComponent implements OnInit {
       'BEGIN:VEVENT',
       `DTSTART:${fmt(start)}`,
       `DTEND:${fmt(end)}`,
-      `SUMMARY:wivvus.com - ${this.event.name}`,
+      `SUMMARY:wivvus.com - ${escapeIcs(this.event.name)}`,
       `DESCRIPTION:https://wivvus.com/${this.sport}/${this.event.id}`,
-      location ? `LOCATION:${location}` : '',
+      location ? `LOCATION:${escapeIcs(location)}` : '',
       'END:VEVENT',
       'END:VCALENDAR'
     ].filter(Boolean);

@@ -91,6 +91,17 @@ describe('EventPageComponent', () => {
         expect(new URL(page.googleCalendarUrl!).searchParams.get('details')).toBe(`https://wivvus.com/${sport}/7`);
       });
 
+      it('escapes the name in the calendar file', async () => {
+        open(sport, { name: 'Hills, coffee; cake \\o/\r\nATTENDEE:x' });
+        const createUrl = spyOn(URL, 'createObjectURL').and.returnValue('blob:x');
+        spyOn(HTMLAnchorElement.prototype, 'click');
+        fixture.componentInstance.downloadIcs();
+        const lines = (await (createUrl.calls.mostRecent().args[0] as Blob).text()).split('\r\n');
+        expect(lines).toContain('SUMMARY:wivvus.com - Hills\\, coffee\\; cake \\\\o/\\nATTENDEE:x');
+        expect(lines).toContain(`DESCRIPTION:https://wivvus.com/${sport}/7`);
+        expect(lines.some(line => line.startsWith('ATTENDEE'))).toBeFalse();
+      });
+
       it('returns after logging in to join', () => {
         userId = null;
         open(sport);

@@ -88,8 +88,8 @@ describe('RideDetailComponent', () => {
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
-  it('goes home if there is no such event', () => {
-    api.getEvent.and.returnValue(throwError(() => ({ status: 404, error: { error: 'event not found' } })));
+  it('goes home if the ride cannot be loaded', () => {
+    api.getEvent.and.returnValue(throwError(() => ({ status: 500, error: { error: 'failed to load ride' } })));
     TestBed.createComponent(RideDetailComponent).detectChanges();
     expect(router.navigate).toHaveBeenCalledOnceWith(['/']);
   });

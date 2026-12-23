@@ -19,4 +19,17 @@ describe('SeoService', () => {
     expect(content('meta[property="og:url"]')).toBe(`${environment.appUrl}/ride/7`);
     expect(content('meta[name="description"]')).toBe('40 km · Hills');
   });
+
+  it('gives the speed and type of a ride', () => {
+    const ride = { avg_speed_kmh: 25, all_speeds: false, ride_type: 'gravel' as const, elevation_gain_m: 0, route_url: '' };
+    const event: Event = { ...new Event(), id: 7, sport: 'ride', name: 'Sunday loop', start_time: '2099-07-05T09:30:00Z', timezone: 'UTC', distance_km: 40, ride };
+    const seo = TestBed.inject(SeoService);
+    seo.setEvent(event);
+    expect(document.title).toBe('Sunday loop | Wivvus');
+    for (const tag of ['meta[name="description"]', 'meta[property="og:description"]', 'meta[name="twitter:description"]']) {
+      expect(content(tag)).toMatch(/^Sunday,? 5 July 2099 · 40 km · 25 km\/h · Gravel ride$/);
+    }
+    seo.setEvent({ ...event, ride: { ...ride, all_speeds: true } });
+    expect(content('meta[name="description"]')).toContain('all speeds welcome');
+  });
 });

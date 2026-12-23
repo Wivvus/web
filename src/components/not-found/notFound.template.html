@@ -1,14 +1,14 @@
 <div class="notfound-container">
 
   <div class="bib">
-    <div class="bib-event">Running Wivvus</div>
+    <div class="bib-event">{{ copy.tagline }}</div>
     <div class="bib-number">404</div>
-    <div class="bib-name">File Not Found</div>
+    <div class="bib-name">{{ copy.name }}</div>
 
     <div class="bib-bottom-pins"><span></span><span></span></div>
   </div>
 
-  <p class="notfound-message">Whoops! We ran into a dead-end looking for that page, let's go back to the starting line...</p>
+  <p class="notfound-message">Whoops! {{ copy.message }}, let's go back to the starting line...</p>
 
   <button class="btn-home" (click)="goHome()">Back to the start</button>
 

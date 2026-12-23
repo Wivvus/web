@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import * as leaflet from 'leaflet';
 import { EventsMapComponent } from './eventsMap.component';
 import { ApiService } from '../../../services/api/api.service';
-import { Event, SportFilter } from '../../../models/event.model';
+import { Event, EventFilters, SportFilter } from '../../../models/event.model';
 
 describe('EventsMapComponent', () => {
   const L = (leaflet as any).default ?? leaflet;
@@ -112,5 +112,50 @@ describe('EventsMapComponent', () => {
     const name = `Tom & Jo's "Easy" 5k &amp; coffee`;
     refreshWith({ ...run(1), name });
     expect(container.querySelector('.leaflet-popup strong')?.textContent).toBe(name);
+  });
+
+  it('knows when events could not be loaded, until they are', () => {
+    getEvents.and.returnValue(throwError(() => ({ status: 500 })));
+    component.fetchAndRender();
+    expect(component.loadFailed).toBeTrue();
+    getEvents.and.callFake(() => of(results));
+    component.fetchAndRender();
+    expect(component.loadFailed).toBeFalse();
+  });
+
+  describe('when loading fails', () => {
+    const ids = () => Array.from(component.markers.keys());
+    const change = (inputs: { filters?: EventFilters, sport?: SportFilter }) => {
+      Object.assign(component, inputs);
+      component.ngOnChanges();
+    };
+
+    beforeEach(() => {
+      refreshWith(run(1), ride(3));
+      getEvents.and.returnValue(throwError(() => ({ status: 500 })));
+    });
+
+    it('removes markers that may not match new filters', () => {
+      change({ filters: { minLength: 5 } });
+      expect(ids()).toEqual([]);
+      expect(container.querySelectorAll('.leaflet-marker-icon').length).toBe(0);
+      getEvents.and.callFake(() => of(results));
+      component.fetchAndRender();
+      expect(ids()).toEqual([1, 3]);
+    });
+
+    it('keeps the markers and open popup after moving the map', () => {
+      component.markers.get(3).openPopup();
+      component.fetchAndRender();
+      expect(ids()).toEqual([1, 3]);
+      expect(popupText()).toContain('Ride 3');
+    });
+
+    it('keeps markers of the selected sport only if the filters stay the same', () => {
+      change({ sport: 'ride' });
+      expect(ids()).toEqual([3]);
+      change({ sport: 'all', filters: { minLength: 5 } });
+      expect(ids()).toEqual([]);
+    });
   });
 });

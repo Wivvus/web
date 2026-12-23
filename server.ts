@@ -17,11 +17,11 @@ async function buildSitemap(): Promise<string> {
     `<url><loc>${siteUrl}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>`,
   ];
 
-  const res = await fetch(`${apiUrl}/runs`);
-  if (!res.ok) throw new Error(`GET /runs returned ${res.status}`);
-  const events = await res.json() as Array<{ id: number }>;
+  const res = await fetch(`${apiUrl}/events`);
+  if (!res.ok) throw new Error(`GET /events returned ${res.status}`);
+  const events = await res.json() as Array<{ id: number; sport?: string }>;
   const eventUrls = events.map(e =>
-    `<url><loc>${siteUrl}/run/${e.id}</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>`
+    `<url><loc>${siteUrl}/${e.sport === 'ride' ? 'ride' : 'run'}/${e.id}</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>`
   );
 
   const urls = [...staticUrls, ...eventUrls].join('');

@@ -17,10 +17,9 @@ export class EventLoadErrorService {
    */
   handle(err: any): boolean {
     if (this.sportRedirect.redirect(err)) return false;
+    if (err.status === 404) return true;
     if (isPlatformBrowser(this.platformId)) {
       this.router.navigate(['/']);
-    } else if (err.status === 404) {
-      return true;
     } else {
       // Tells crawlers to come back later rather than drop the page.
       this.response?.status(503);

@@ -26,7 +26,11 @@
         @for (event of events; track event.id) {
           <eventListView [event]="event"></eventListView>
         } @empty {
-          <p class="empty-state" *ngIf="!loading">No events yet. Be the first to create one!</p>
+          @if (loadFailed) {
+            <events-load-error [loading]="loading" (retry)="fetchEvents()"></events-load-error>
+          } @else if (!loading) {
+            <p class="empty-state">{{ emptyMessage }}</p>
+          }
         }
         <div class="create-cta">
           <p class="cta-text">Can't find the event you want?</p>

@@ -2,6 +2,7 @@ import { PLATFORM_ID } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { EventDetailComponent } from './eventDetail.component';
 import { RideDetailComponent } from '../../ride/detail/rideDetail.component';
@@ -47,6 +48,13 @@ for (const [sport, component] of [['run', EventDetailComponent], ['ride', RideDe
       expect(notFoundPage()).not.toBeNull();
     });
 
+    it('says in the browser too that the event does not exist', () => {
+      failToLoad('browser', 404);
+      expect(router.navigate).not.toHaveBeenCalled();
+      expect(notFoundPage()!.textContent).toContain(`looking for that ${sport}`);
+      expect(TestBed.inject(Title).getTitle()).toBe(`${sport === 'run' ? 'Run' : 'Ride'} Not Found | Wivvus`);
+    });
+
     for (const [reason, status] of [['is failing', 500], ['is unreachable', 0]] as const) {
       it(`serves a 503 when the API ${reason}`, () => {
         failToLoad('server', status);
@@ -55,8 +63,8 @@ for (const [sport, component] of [['run', EventDetailComponent], ['ride', RideDe
       });
     }
 
-    it('goes to the home page in the browser', () => {
-      failToLoad('browser', 404);
+    it('goes to the home page in the browser when the API is failing', () => {
+      failToLoad('browser', 500);
       expect(router.navigate).toHaveBeenCalledOnceWith(['/']);
       expect(notFoundPage()).toBeNull();
     });

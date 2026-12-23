@@ -7,6 +7,14 @@ export type Sport = 'run' | 'ride';
 
 export type RideType = 'road' | 'gravel' | 'mtb' | 'social' | 'commute';
 
+export const RIDE_TYPES: { value: RideType, label: string }[] = [
+  { value: 'road', label: 'Road' },
+  { value: 'gravel', label: 'Gravel' },
+  { value: 'mtb', label: 'Mountain bike' },
+  { value: 'social', label: 'Social' },
+  { value: 'commute', label: 'Commute' },
+];
+
 export interface RideDetails {
   avg_speed_kmh: number | null;
   all_speeds: boolean;

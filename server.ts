@@ -93,7 +93,10 @@ export function app(): express.Express {
           { provide: SSR_RESPONSE, useValue: res },
         ],
       })
-      .then((html) => res.send(html))
+      .then((html) => {
+        // The app may have redirected already, e.g. from /run/:id to /ride/:id.
+        if (!res.headersSent) res.send(html);
+      })
       .catch((err) => next(err));
   });
 

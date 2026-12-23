@@ -52,7 +52,8 @@ make start-postgres
 
 **Routing** (`src/app/app.routes.ts`):
 - `/` — EventsListComponent (map + list)
-- `/run/:id` — EventDetailComponent
+- `/run/:id`, `/ride/:id` — EventDetailComponent and RideDetailComponent, both built on EventPageComponent; an event of the other sport redirects to its own page
+- `/run/:id/review`, `/ride/:id/review` — EventReviewComponent (auth-guarded)
 - `/run/create`, `/run/:id/edit` — create/edit forms (auth-guarded)
 - `/ride/create`, `/ride/:id/edit` — RideFormComponent, for both creating and editing (auth-guarded)
 - `/events/:id`, `/events/create`, `/events/:id/edit` — legacy redirects to `/run/...`

@@ -11,7 +11,7 @@ export class SeoService {
   constructor(private meta: Meta, private title: Title) {}
 
   setEvent(event: Event): void {
-    const url = `${environment.appUrl}/run/${event.id}`;
+    const url = `${environment.appUrl}/${event.sport ?? 'run'}/${event.id}`;
     const description = this.buildEventDescription(event);
     const pageTitle = `${event.name} | Wivvus`;
     const image = this.buildStaticMapUrl(event);

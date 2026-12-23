@@ -64,8 +64,8 @@ export class ApiService {
     return event.start_time_local ? { ...rest, options } : { ...event, options };
   }
 
-  deleteEvent(id: number): Observable<any> {
-    return this.http.delete(`${this.apiUrl}/run/${id}`);
+  deleteEvent(id: number, sport: Sport = 'run'): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/${sport}/${id}`);
   }
 
   deleteAccount(): Observable<any> {
@@ -86,28 +86,28 @@ export class ApiService {
     return this.http.post<{ avatar_url: string }>(`${this.apiUrl}/user/avatar`, form);
   }
 
-  getRatings(id: number): Observable<{ ratings: RatingInfo[], average: number | null }> {
-    return this.http.get<any>(`${this.apiUrl}/run/${id}/ratings`);
+  getRatings(id: number, sport: Sport = 'run'): Observable<{ ratings: RatingInfo[], average: number | null }> {
+    return this.http.get<any>(`${this.apiUrl}/${sport}/${id}/ratings`);
   }
 
   getCreatorRatings(userId: number): Observable<{ ratings: RatingInfoWithEvent[], average: number | null }> {
     return this.http.get<any>(`${this.apiUrl}/user/${userId}/ratings`);
   }
 
-  rateEvent(id: number, score: number, comment: string): Observable<any> {
-    return this.http.post(`${this.apiUrl}/run/${id}/rate`, { score, comment });
+  rateEvent(id: number, score: number, comment: string, sport: Sport = 'run'): Observable<any> {
+    return this.http.post(`${this.apiUrl}/${sport}/${id}/rate`, { score, comment });
   }
 
-  getAttendees(id: number): Observable<{ attendees: { name: string, avatar_url: string, option_text?: string }[], is_attending: boolean, my_option_id: number | null }> {
-    return this.http.get<any>(`${this.apiUrl}/run/${id}/attendees`);
+  getAttendees(id: number, sport: Sport = 'run'): Observable<{ attendees: { name: string, avatar_url: string, option_text?: string }[], is_attending: boolean, my_option_id: number | null }> {
+    return this.http.get<any>(`${this.apiUrl}/${sport}/${id}/attendees`);
   }
 
-  attend(id: number, optionId?: number | null): Observable<any> {
-    return this.http.post(`${this.apiUrl}/run/${id}/attend`, optionId != null ? { option_id: optionId } : {});
+  attend(id: number, optionId?: number | null, sport: Sport = 'run'): Observable<any> {
+    return this.http.post(`${this.apiUrl}/${sport}/${id}/attend`, optionId != null ? { option_id: optionId } : {});
   }
 
-  dropAttendance(id: number): Observable<any> {
-    return this.http.delete(`${this.apiUrl}/run/${id}/attend`);
+  dropAttendance(id: number, sport: Sport = 'run'): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/${sport}/${id}/attend`);
   }
 
   /**

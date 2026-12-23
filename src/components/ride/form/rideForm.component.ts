@@ -5,7 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService } from '../../../services/api/api.service';
 import { AuthService } from '../../../services/authentication/auth.service';
 import { MetricsService } from '../../../services/metrics/metrics.service';
-import { Event, RideDetails, RideType } from '../../../models/event.model';
+import { Event, RIDE_TYPES, RideDetails } from '../../../models/event.model';
 import { EventFormFieldsComponent } from '../../event/form/eventFormFields.component';
 import { HeaderComponent } from '../../header/header.component';
 
@@ -18,13 +18,7 @@ import { HeaderComponent } from '../../header/header.component';
   styleUrls: ['../../event/form/eventForm.style.less', './rideForm.style.less']
 })
 export class RideFormComponent implements OnInit, OnDestroy {
-  readonly rideTypes: { value: RideType, label: string }[] = [
-    { value: 'road', label: 'Road' },
-    { value: 'gravel', label: 'Gravel' },
-    { value: 'mtb', label: 'Mountain bike' },
-    { value: 'social', label: 'Social' },
-    { value: 'commute', label: 'Commute' },
-  ];
+  readonly rideTypes = RIDE_TYPES;
 
   id: number | null = null;
   event?: Event;
@@ -108,7 +102,6 @@ export class RideFormComponent implements OnInit, OnDestroy {
       this.apiService.createEvent(event, this.fields.options, 'ride').subscribe({
         next: (res) => {
           this.submitted = true;
-          this.metrics.eventCreated(res.event.id, 'ride');
           this.router.navigate(['/ride', res.event.id]);
         },
         error: (err) => this.onSaveError(err, 'Failed to create ride. Please try again.')

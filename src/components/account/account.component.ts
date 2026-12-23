@@ -145,7 +145,7 @@ export class AccountComponent implements OnInit {
     this.apiService.deleteEvent(event.id).subscribe({
       next: () => {
         this.userEvents = this.userEvents.filter(e => e.id !== event.id);
-        this.metrics.eventDeleted(event.id);
+        this.metrics.eventDeleted(event.id, event.sport ?? 'run');
       },
       error: () => alert('Failed to delete event. Please try again.')
     });

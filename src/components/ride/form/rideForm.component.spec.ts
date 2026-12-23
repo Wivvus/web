@@ -45,7 +45,7 @@ describe('RideFormComponent', () => {
   beforeEach(() => {
     api = jasmine.createSpyObj('ApiService', ['createEvent', 'getEvent', 'updateEvent']);
     router = jasmine.createSpyObj('Router', ['navigate']);
-    metrics = jasmine.createSpyObj('MetricsService', ['eventCreated', 'eventEdited', 'createEventAbandoned']);
+    metrics = jasmine.createSpyObj('MetricsService', ['eventEdited', 'createEventAbandoned']);
     TestBed.configureTestingModule({
       imports: [RideFormComponent],
       providers: [
@@ -61,7 +61,7 @@ describe('RideFormComponent', () => {
   describe('creating', () => {
     beforeEach(() => open());
 
-    it('saves the ride, reports it and opens it', () => {
+    it('saves the ride and opens it', () => {
       api.createEvent.and.returnValue(of({ event: { id: 9 } }));
       fillRequired();
       component.ride.route_url = ' https://www.strava.com/routes/1 ';
@@ -71,7 +71,6 @@ describe('RideFormComponent', () => {
       expect(sport).toBe('ride');
       expect(options).toEqual([]);
       expect(event.ride).toEqual({ avg_speed_kmh: null, all_speeds: false, ride_type: 'road', elevation_gain_m: null, route_url: 'https://www.strava.com/routes/1' });
-      expect(metrics.eventCreated).toHaveBeenCalledWith(9, 'ride');
       expect(router.navigate).toHaveBeenCalledWith(['/ride', 9]);
       fixture.destroy();
       expect(metrics.createEventAbandoned).not.toHaveBeenCalled();

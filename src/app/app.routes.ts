@@ -11,6 +11,7 @@ import { EditEventComponent } from '../components/event/edit/editEvent.component
 import { AccountComponent } from '../components/account/account.component';
 import { NotFoundComponent } from '../components/not-found/notFound.component';
 import { EventReviewComponent } from '../components/event/review/eventReview.component';
+import { RideDetailComponent } from '../components/ride/detail/rideDetail.component';
 import { RideFormComponent } from '../components/ride/form/rideForm.component';
 
 export const routes: Routes = [
@@ -44,7 +45,7 @@ export const routes: Routes = [
     component: EventReviewComponent,
     title: 'Rate this run',
     canActivate: [authGuard],
-    data: { message: 'You need to be logged in to rate a run' }
+    data: { sport: 'run', message: 'You need to be logged in to rate a run' }
   },
   {
     path: 'run/:id',
@@ -64,6 +65,18 @@ export const routes: Routes = [
     title: 'Edit ride',
     canActivate: [authGuard],
     data: { message: 'You need to be logged in to edit rides' }
+  },
+  {
+    path: 'ride/:id/review',
+    component: EventReviewComponent,
+    title: 'Rate this ride',
+    canActivate: [authGuard],
+    data: { sport: 'ride', message: 'You need to be logged in to rate a ride' }
+  },
+  {
+    path: 'ride/:id',
+    component: RideDetailComponent,
+    title: 'Ride'
   },
 
   // Legacy redirects

@@ -1,0 +1,8 @@
+<event-page *ngIf="event" [event]="event" sport="ride">
+  <event-stat label="Avg speed" *ngIf="event.ride?.all_speeds || event.ride?.avg_speed_kmh">{{ event.ride?.all_speeds ? 'All speeds welcome' : event.ride?.avg_speed_kmh + ' km/h' }}</event-stat>
+  <event-stat label="Ride type" *ngIf="rideType">{{ rideType }}</event-stat>
+  <event-stat label="Elevation gain" *ngIf="event.ride?.elevation_gain_m">{{ event.ride?.elevation_gain_m }} m</event-stat>
+  <event-stat label="Route" *ngIf="route">
+    <a class="route-link" [href]="route.url" target="_blank" rel="noopener noreferrer nofollow">{{ route.site }}</a>
+  </event-stat>
+</event-page>

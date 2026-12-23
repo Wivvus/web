@@ -42,6 +42,15 @@ export interface Location {
   long: number | null;
 }
 
+/** Approximate address of the event's pin. Unknown parts are empty. */
+export interface EventAddress {
+  street: string;
+  postcode: string;
+  city: string;
+  region: string;
+  country_code: string;
+}
+
 export class Event {
   constructor(
     public id: number = 0,
@@ -65,6 +74,7 @@ export class Event {
     public sport?: Sport,
     /** Rides only. Missing if the server failed to load the details. */
     public ride?: RideDetails,
+    public address: EventAddress | null = null,
   ) { }
 }
 

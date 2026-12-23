@@ -6,6 +6,7 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { EventDetailComponent } from './eventDetail.component';
 import { RideDetailComponent } from '../../ride/detail/rideDetail.component';
+import { Event } from '../../../models/event.model';
 import { SSR_RESPONSE } from '../../../tokens/ssr.tokens';
 
 for (const [sport, component] of [['run', EventDetailComponent], ['ride', RideDetailComponent]] as const) {
@@ -70,3 +71,62 @@ for (const [sport, component] of [['run', EventDetailComponent], ['ride', RideDe
     });
   });
 }
+
+describe('EventDetailComponent address', () => {
+  let fixture: ComponentFixture<EventDetailComponent>;
+  const address = { street: 'Carrer de Mallorca', postcode: '08013', city: 'Barcelona', region: 'Catalunya', country_code: 'ES' };
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [EventDetailComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: PLATFORM_ID, useValue: 'server' },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '7' }), queryParamMap: convertToParamMap({}) } } },
+        { provide: Router, useValue: jasmine.createSpyObj('Router', ['navigate'], { url: '/run/7' }) },
+      ],
+    });
+    fixture = TestBed.createComponent(EventDetailComponent);
+    fixture.detectChanges();
+  });
+  afterEach(() => fixture.destroy());
+
+  const request = () => TestBed.inject(HttpTestingController).expectOne(req => req.url.endsWith('/run/7'));
+  const load = (changes: Partial<Event>): void => {
+    request().flush({ ...new Event(7, 'Morning run'), start_time: '2027-01-09T09:30:00+01:00', ...changes });
+    fixture.detectChanges();
+  };
+  const shown = () => (fixture.nativeElement as HTMLElement).querySelector('.detail-address')?.textContent;
+  const structuredData = () => document.querySelectorAll('script[type="application/ld+json"]').length;
+
+  it('is shown as approximate', () => {
+    load({ address });
+    expect(shown()).toBe('Near Carrer de Mallorca, 08013 Barcelona, Catalunya, Spain');
+  });
+
+  it('leaves out unknown parts', () => {
+    load({ address: { street: '', postcode: '', city: 'Rupit', region: '', country_code: '' } });
+    expect(shown()).toBe('Near Rupit');
+  });
+
+  for (const [reason, value] of [['there is none', null], ['the API does not send one', undefined], ['the city is unknown', { ...address, city: '' }]] as const) {
+    it(`is not shown when ${reason}`, () => {
+      load({ address: value });
+      expect(shown()).toBeUndefined();
+    });
+  }
+
+  it('is removed from the structured data on leaving the page', () => {
+    load({ address });
+    expect(structuredData()).toBe(1);
+    fixture.destroy();
+    expect(structuredData()).toBe(0);
+  });
+
+  it('does not reach the next page when the run loads too late', () => {
+    const pending = request();
+    fixture.destroy();
+    expect(pending.cancelled).toBeTrue();
+  });
+});

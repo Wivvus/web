@@ -53,7 +53,7 @@ describe('EventPageComponent', () => {
         { provide: ApiService, useValue: api },
         { provide: Router, useValue: router },
         { provide: MetricsService, useValue: metrics },
-        { provide: SeoService, useValue: jasmine.createSpyObj('SeoService', ['setEvent']) },
+        { provide: SeoService, useValue: jasmine.createSpyObj('SeoService', ['setEvent', 'removeStructuredData']) },
         { provide: AuthService, useValue: { getUser: () => userId && { db_id: userId }, isAuthenticated: () => !!userId } },
         { provide: ActivatedRoute, useValue: {} },
       ],

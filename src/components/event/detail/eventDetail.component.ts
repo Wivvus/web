@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { ApiService } from '../../../services/api/api.service';
@@ -20,6 +21,7 @@ export class EventDetailComponent implements OnInit {
   event?: Event;
   notFound = false;
   pace = '';
+  private destroyRef = inject(DestroyRef);
 
   constructor(
     private route: ActivatedRoute,
@@ -29,7 +31,8 @@ export class EventDetailComponent implements OnInit {
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
-    this.apiService.getEvent(id).subscribe({
+    // A late response must not add this run's details to the next page.
+    this.apiService.getEvent(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: event => {
         this.event = event;
         this.pace = formatPace(event);

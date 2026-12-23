@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService } from '../../../services/api/api.service';
@@ -24,7 +24,7 @@ import { formatEventDate, formatEventDateTime } from '../../../utils/event-time'
   templateUrl: './eventPage.template.html',
   styleUrl: './eventPage.style.less'
 })
-export class EventPageComponent implements OnInit {
+export class EventPageComponent implements OnInit, OnDestroy {
   @Input({ required: true }) event!: Event;
   @Input({ required: true }) sport!: Sport;
   attendees: { name: string, avatar_url: string, option_text?: string }[] = [];
@@ -55,6 +55,10 @@ export class EventPageComponent implements OnInit {
     if (this.isLoggedIn) {
       this.loadAttendees(this.event.id, autoAttend);
     }
+  }
+
+  ngOnDestroy(): void {
+    this.seo.removeStructuredData();
   }
 
   toggleCreatorRatings(): void {
@@ -213,6 +217,14 @@ export class EventPageComponent implements OnInit {
 
   get formattedStartTime(): string {
     return formatEventDateTime(this.event);
+  }
+
+  /** The pin's address, or '' if its city isn't known. */
+  get formattedAddress(): string {
+    const address = this.event.address;
+    if (!address?.city) return '';
+    const country = address.country_code && new Intl.DisplayNames(['en'], { type: 'region' }).of(address.country_code);
+    return [address.street, `${address.postcode} ${address.city}`.trim(), address.region, country].filter(Boolean).join(', ');
   }
 
   get shareUrl(): string {

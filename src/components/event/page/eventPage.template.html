@@ -17,6 +17,8 @@
         <event-stat label="Distance" *ngIf="event.distance_km">{{ event.distance_km }} km</event-stat>
         <ng-content></ng-content>
       </div>
+      <!-- The addresses come from OpenStreetMap, which the map credits. -->
+      <p class="detail-address" *ngIf="formattedAddress">Near {{ formattedAddress }}</p>
 
       <div *ngIf="event.description">
         <h2 class="section-heading">Description</h2>

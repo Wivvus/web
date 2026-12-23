@@ -19,12 +19,55 @@ export class SeoService {
 
     this.title.setTitle(pageTitle);
     this.setTags({ title: event.name, description, url, image });
+    this.setStructuredData(event, url);
+  }
+
+  removeStructuredData(): void {
+    this.doc.head.querySelector('script[type="application/ld+json"]')?.remove();
   }
 
   setDefault(): void {
     const description = 'Find and join local runs and rides near you.';
     this.title.setTitle('Wivvus');
     this.setTags({ title: 'Wivvus', description, url: environment.appUrl });
+  }
+
+  // Search engines need an address to show an event, so nothing is added without one.
+  private setStructuredData(event: Event, url: string): void {
+    this.removeStructuredData();
+    const address = event.address;
+    if (!address?.city) return;
+    const data = {
+      '@context': 'https://schema.org',
+      '@type': 'Event',
+      name: event.name,
+      startDate: event.start_time, // already has the event's own UTC offset
+      description: event.description || undefined,
+      url,
+      eventStatus: 'https://schema.org/EventScheduled',
+      eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+      location: {
+        '@type': 'Place',
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: address.street || undefined,
+          postalCode: address.postcode || undefined,
+          addressLocality: address.city,
+          addressRegion: address.region || undefined,
+          addressCountry: address.country_code || undefined,
+        },
+        geo: {
+          '@type': 'GeoCoordinates',
+          latitude: event.location.lat,
+          longitude: event.location.long,
+        },
+      },
+    };
+    const script = this.doc.createElement('script');
+    script.setAttribute('type', 'application/ld+json');
+    // Names and descriptions are written by users: without "<" they can't close the element.
+    script.textContent = JSON.stringify(data).replace(/</g, '\\u003c');
+    this.doc.head.appendChild(script);
   }
 
   private buildStaticMapUrl(event: Event): string | undefined {

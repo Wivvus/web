@@ -16,6 +16,15 @@ export interface Location {
   long: number | null;
 }
 
+/** Approximate address of the event's pin. Unknown parts are empty. */
+export interface EventAddress {
+  street: string;
+  postcode: string;
+  city: string;
+  region: string;
+  country_code: string;
+}
+
 export class Event {
   constructor(
     public id: number = 0,
@@ -35,6 +44,7 @@ export class Event {
     public timezone: string = "",
     /** Wall-clock start ("YYYY-MM-DDTHH:MM") in the event's timezone; sent on create/edit. */
     public start_time_local: string = "",
+    public address: EventAddress | null = null,
   ) { }
 }
 

@@ -26,6 +26,8 @@
           <span class="stat-value">{{ event.all_paces ? 'All paces welcome' : event.pace_min_km + ' min/km' }}</span>
         </div>
       </div>
+      <!-- The addresses come from OpenStreetMap, which the map credits. -->
+      <p class="detail-address" *ngIf="formattedAddress">Near {{ formattedAddress }}</p>
 
       <div *ngIf="event.description">
         <h2 class="section-heading">Description</h2>

@@ -1,4 +1,5 @@
-import { Component, OnInit, PLATFORM_ID, inject } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, PLATFORM_ID, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -21,7 +22,7 @@ import { formatEventDate, formatEventDateTime } from '../../../utils/event-time'
   templateUrl: './eventDetail.template.html',
   styleUrl: './eventDetail.style.less'
 })
-export class EventDetailComponent implements OnInit {
+export class EventDetailComponent implements OnInit, OnDestroy {
   event?: Event;
   notFound = false;
   attendees: { name: string, avatar_url: string, option_text?: string }[] = [];
@@ -35,6 +36,7 @@ export class EventDetailComponent implements OnInit {
   creatorRatingsLoaded: boolean = false;
   private platformId = inject(PLATFORM_ID);
   private response = inject(SSR_RESPONSE, { optional: true });
+  private destroyRef = inject(DestroyRef);
 
   constructor(
     private route: ActivatedRoute,
@@ -49,7 +51,8 @@ export class EventDetailComponent implements OnInit {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     const autoAttend = this.route.snapshot.queryParamMap.get('attend') === 'true';
 
-    this.apiService.getEvent(id).subscribe({
+    // A late response must not add this run's details to the next page.
+    this.apiService.getEvent(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: event => {
         this.event = event;
         this.seo.setEvent(event);
@@ -71,6 +74,10 @@ export class EventDetailComponent implements OnInit {
         }
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    this.seo.removeStructuredData();
   }
 
   toggleCreatorRatings(): void {
@@ -236,6 +243,14 @@ export class EventDetailComponent implements OnInit {
 
   get formattedStartTime(): string {
     return this.event ? formatEventDateTime(this.event) : '';
+  }
+
+  /** The pin's address, or '' if its city isn't known. */
+  get formattedAddress(): string {
+    const address = this.event?.address;
+    if (!address?.city) return '';
+    const country = address.country_code && new Intl.DisplayNames(['en'], { type: 'region' }).of(address.country_code);
+    return [address.street, `${address.postcode} ${address.city}`.trim(), address.region, country].filter(Boolean).join(', ');
   }
 
   get shareUrl(): string {

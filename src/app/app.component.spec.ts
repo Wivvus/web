@@ -47,6 +47,14 @@ describe('AppComponent', () => {
     expect(auth.refresh).toHaveBeenCalledTimes(3);
   });
 
+  it('says when the browser does not store the login', () => {
+    const notice = () => fixture.nativeElement.querySelector('.login-unsaved')?.textContent;
+    expect(notice()).toBeUndefined();
+    (auth as any).loginUnsaved = true;
+    fixture.detectChanges();
+    expect(notice()).toContain('Your browser is blocking cookies');
+  });
+
   it('starts metrics once and records each page view, after redirects', async () => {
     await router.navigateByUrl('/login');
     await router.navigateByUrl('/events/5');

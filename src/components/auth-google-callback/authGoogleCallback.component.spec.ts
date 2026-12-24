@@ -14,7 +14,8 @@ describe('AuthGoogleCallbackComponent', () => {
   };
 
   beforeEach(() => {
-    auth = jasmine.createSpyObj('AuthService', ['finishGoogleLogin', 'loginWithGoogleCode', 'handleGoogleAuthResponse']);
+    auth = jasmine.createSpyObj('AuthService', ['finishGoogleLogin', 'loginWithGoogleCode', 'handleGoogleAuthResponse', 'returnAddress']);
+    auth.returnAddress.and.callFake(url => url);
     auth.finishGoogleLogin.withArgs('ours').and.returnValue('/run/7?attend=true');
     auth.finishGoogleLogin.withArgs(null).and.returnValue(null).withArgs('theirs').and.returnValue(null);
     auth.loginWithGoogleCode.and.returnValue(of({ token: 't', user: { id: 3 } }));

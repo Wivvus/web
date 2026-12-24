@@ -68,6 +68,7 @@ The login and account pages are only on wivvus.com: on a sport site, `mainSiteGu
 
 **Auth flow:**
 - The login is in a cookie that wivvus.com shares with the sport sites (`login-storage.ts`): the token, provider and picture. Everything else comes from the token. Elsewhere, such as on localhost, the cookie is only for that host. Logins from before are moved from `localStorage`.
+- If the browser blocks cookies, a new login is only kept in memory, with a notice in `AppComponent`. The sport sites don't know about it then, so go to a `returnUrl` through `AuthService.returnAddress`.
 - The web server gets the cookie too, but must not use, log or render it. During server rendering nobody is logged in, and `authGuard` leaves the page to the browser. The API must never accept the cookie; it only reads the `Authorization` header.
 - Open pages notice changes to the login when they get the focus (`AuthService.refresh`)
 - A `returnUrl` can come from anyone: always pass it through `safeReturnUrl`, and go there with `SiteService.open`

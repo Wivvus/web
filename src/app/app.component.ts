@@ -44,6 +44,10 @@ export class AppComponent implements OnInit {
     return this.authService.isAuthenticated();
   }
 
+  get loginUnsaved(): boolean {
+    return this.authService.loginUnsaved;
+  }
+
   get isLoginPage(): boolean {
     const url = this.router.url;
     return url.startsWith('/login') || url.startsWith('/register') || url.startsWith('/set-password');

@@ -44,6 +44,7 @@ export class LoginComponent implements OnInit {
   ngOnInit(): void {
     this.returnUrl = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
     if (this.authService.isAuthenticated()) {
+      this.returnUrl = this.authService.returnAddress(this.returnUrl);
       this.returnLoggedIn();
       return;
     }
@@ -67,7 +68,12 @@ export class LoginComponent implements OnInit {
 
   // Once logged in, going back must not lead to this page: it would return again, and could repeat a join.
   googleSignIn(): void {
-    this.site.leave(this.authService.startGoogleLogin(this.returnUrl), { replace: true });
+    const url = this.authService.startGoogleLogin(this.returnUrl);
+    if (url) {
+      this.site.leave(url, { replace: true });
+    } else {
+      this.message = "We can't sign you in with Google because your browser is blocking cookies and site data. Please allow them for this site, or continue with email.";
+    }
   }
 
   submitEmailLogin(): void {
@@ -76,7 +82,7 @@ export class LoginComponent implements OnInit {
     this.authService.loginWithEmail(this.email, this.password).subscribe({
       next: (res: any) => {
         this.authService.handleLocalAuthResponse(res.token, res.user);
-        this.site.open(this.returnUrl);
+        this.site.open(this.authService.returnAddress(this.returnUrl));
       },
       error: (err) => {
         this.loginError = err.error?.error || 'Invalid email or password';

@@ -6,8 +6,9 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment.development';
 import { MetricsService } from '../metrics/metrics.service';
 import { SiteService } from '../site/site.service';
-import { Login, UserInfo, loadLogin, now, readLogin, removeLogin, saveLogin } from './login-storage';
+import { Login, UserInfo, currentLogin, loadLogin, now, removeLogin, saveLogin } from './login-storage';
 import { safeReturnUrl } from '../../utils/return-url';
+import { mainUrlFor, sportOfHost } from '../../utils/sites';
 
 // Declare Google Identity Services global variable
 declare const google: any;
@@ -35,10 +36,16 @@ export class AuthService {
    * The return address stays in this browser. Google only gets a random state, which proves on
    * the way back that the sign-in was started here. This is in localStorage because in-app
    * browsers can lose sessionStorage while the person is in another app to confirm the sign-in.
+   *
+   * Returns null if the browser doesn't allow that.
    */
-  public startGoogleLogin(returnUrl: string): string {
+  public startGoogleLogin(returnUrl: string): string | null {
     const state = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
-    localStorage.setItem(GOOGLE_LOGIN_KEY, JSON.stringify({ state, returnUrl }));
+    try {
+      localStorage.setItem(GOOGLE_LOGIN_KEY, JSON.stringify({ state, returnUrl }));
+    } catch {
+      return null;
+    }
     const origin = isPlatformBrowser(this.platformId) ? window.location.origin : environment.apiUrl;
     const redirectUri = `${origin}/auth/google/callback`;
     const params = new URLSearchParams({
@@ -76,7 +83,7 @@ export class AuthService {
 
   public setPicture(picture: string): void {
     // Not if the person has logged out in another tab since.
-    const login = readLogin();
+    const login = currentLogin(this.login);
     if (login && login.user.sub === this.login?.user.sub) this.login = saveLogin({ token: login.token, provider: login.provider, picture });
   }
 
@@ -92,15 +99,31 @@ export class AuthService {
     if (!this.login) return false;
     if (this.login.expires > now()) return true;
     // Another tab may have logged in again since.
-    this.login = readLogin();
+    this.login = currentLogin(this.login);
     if (!this.login) this.logout();
     return !!this.login;
+  }
+
+  /** Whether the login ends with this page, as the browser doesn't store it. */
+  public get loginUnsaved(): boolean {
+    return this.login?.savedIn === null;
+  }
+
+  /**
+   * Where to go after logging in, for an address from safeReturnUrl. If the login isn't in the
+   * cookie, the sport sites don't know about it, so their pages open on the main site instead.
+   */
+  public returnAddress(returnUrl: string): string {
+    if (!this.login || this.login.savedIn === 'cookie' || returnUrl.startsWith('/')) return returnUrl;
+    const { hostname, pathname, search } = new URL(returnUrl);
+    const sport = sportOfHost(hostname);
+    return sport ? mainUrlFor(sport, pathname + search) : returnUrl;
   }
 
   /** Catches up with a login, logout or change of account in another tab or on another of our sites. */
   public refresh(): void {
     const before = this.login;
-    const after = readLogin();
+    const after = currentLogin(before);
     if (before?.token === after?.token && before?.user.picture === after?.user.picture) return;
     this.login = after;
     if (before?.user.sub === after?.user.sub) return;
@@ -135,7 +158,6 @@ export class AuthService {
   }
 
   public logout(returnUrl: string = '/'): void {
-    this.metrics.reset();
     if (isPlatformBrowser(this.platformId)) removeLogin();
     this.login = null;
 
@@ -144,5 +166,7 @@ export class AuthService {
     }
 
     this.router.navigateByUrl(returnUrl);
+    // Last, as PostHog throws an error if the browser blocks all storage.
+    this.metrics.reset();
   }
 }

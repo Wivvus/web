@@ -52,7 +52,7 @@ export class SetPasswordComponent implements OnInit {
     this.authService.setPassword(this.token, this.password).subscribe({
       next: (res: any) => {
         this.authService.handleLocalAuthResponse(res.token, res.user);
-        this.site.open(safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl')));
+        this.site.open(this.authService.returnAddress(safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'))));
       },
       error: (err) => {
         this.error = err.error?.error || 'Invalid or expired link. Please register again.';

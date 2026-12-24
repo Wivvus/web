@@ -12,6 +12,8 @@ export interface Login {
   /** In seconds, like the token's own expiry. */
   expires: number;
   user: UserInfo;
+  /** Null if the browser doesn't store it, so that it is only known to this page. */
+  savedIn: 'cookie' | 'localStorage' | null;
 }
 
 export interface UserInfo {
@@ -31,7 +33,7 @@ const MAX_LENGTH = 3000;
 /** Where the login was before there were sport sites. */
 const OLD_KEYS = ['id_token', 'user_info', 'auth_provider'];
 
-/** Reads the login when the page opens, moving it from localStorage if it is still there. */
+/** Reads the login when the page opens, moving it from localStorage if it is still there and the browser stores cookies. */
 export function loadLogin(): Login | null {
   const login = readLogin() ?? readOldLogin();
   if (!login) {
@@ -47,23 +49,39 @@ export function readLogin(): Login | null {
   const prefix = `${cookieName(location)}=`;
   const cookie = document.cookie.split('; ').find(cookie => cookie.startsWith(prefix));
   try {
-    return cookie ? parseLogin(JSON.parse(decodeURIComponent(cookie.slice(prefix.length)))) : null;
+    return cookie ? parseLogin(JSON.parse(decodeURIComponent(cookie.slice(prefix.length))), 'cookie') : null;
   } catch {
     return null;
   }
 }
 
-/** Returns the login as the browser stored it, or null if it didn't. */
+/** This page's login after any changes in other tabs and on our other sites, or null if it has ended. */
+export function currentLogin(login: Login | null): Login | null {
+  const saved = readLogin();
+  if (saved || !login || login.savedIn === 'cookie') return saved;
+  if (login.savedIn === 'localStorage') return readOldLogin();
+  return login.expires > now() ? login : null;
+}
+
+/** Returns the login also if the browser doesn't store it, or null if the token can't be used. */
 export function saveLogin(stored: StoredLogin): Login | null {
-  const login = parseLogin(stored);
+  const login = parseLogin(stored, null);
   if (!login) return null;
   let value = encodeURIComponent(JSON.stringify(stored));
   // The header shows an initial instead.
   if (value.length > MAX_LENGTH) value = encodeURIComponent(JSON.stringify({ ...stored, picture: '' }));
   document.cookie = loginCookie(value, login.expires - now(), location);
   const saved = readLogin();
-  if (saved) removeOldLogin();
-  return saved;
+  if (saved?.token === login.token) {
+    removeOldLogin();
+    return saved;
+  }
+  // The browser blocks cookies. Another account must not come back when the page is reloaded.
+  document.cookie = loginCookie('', 0, location);
+  const old = readOldLogin();
+  if (old?.token === login.token) return { ...login, savedIn: 'localStorage' };
+  if (old?.user.sub !== login.user.sub) removeOldLogin();
+  return login;
 }
 
 export function removeLogin(): void {
@@ -91,19 +109,31 @@ function readOldLogin(): Login | null {
     return parseLogin({
       token: localStorage.getItem('id_token'),
       provider: localStorage.getItem('auth_provider'),
-      picture: JSON.parse(localStorage.getItem('user_info') ?? '{}')?.picture,
-    });
+      picture: oldPicture(),
+    }, 'localStorage');
   } catch {
     return null;
   }
 }
 
+function oldPicture(): string {
+  try {
+    return JSON.parse(localStorage.getItem('user_info') ?? '{}')?.picture;
+  } catch {
+    return '';
+  }
+}
+
 function removeOldLogin(): void {
-  OLD_KEYS.forEach(key => localStorage.removeItem(key));
+  try {
+    OLD_KEYS.forEach(key => localStorage.removeItem(key));
+  } catch {
+    // Browsers that block all storage throw an error, and have no old login.
+  }
 }
 
 /** Only checks what the pages rely on. The API checks the token itself. */
-function parseLogin(stored: any): Login | null {
+function parseLogin(stored: any, savedIn: Login['savedIn']): Login | null {
   const token = stored?.token;
   if (typeof token !== 'string' || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token)) return null;
   const { sub, email, name, exp } = decodePayload(token) ?? {};
@@ -115,6 +145,7 @@ function parseLogin(stored: any): Login | null {
     provider: text(stored.provider) || 'google',
     expires: exp,
     user: { sub: String(id), db_id: id, email: text(email), name: text(name), picture: text(stored.picture) },
+    savedIn,
   };
 }
 

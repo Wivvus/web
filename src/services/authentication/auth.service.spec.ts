@@ -8,6 +8,7 @@ import { SiteService } from '../site/site.service';
 import { AuthService } from './auth.service';
 import { readLogin, saveLogin } from './login-storage';
 import { clearLoginStorage, testToken } from './login-storage.testing';
+import { useSites } from '../../utils/sites.testing';
 
 describe('AuthService signing in with Google', () => {
   let auth: AuthService;
@@ -26,7 +27,7 @@ describe('AuthService signing in with Google', () => {
   });
   afterEach(clearLoginStorage);
 
-  const start = (returnUrl: string) => new URL(auth.startGoogleLogin(returnUrl)).searchParams;
+  const start = (returnUrl: string) => new URL(auth.startGoogleLogin(returnUrl)!).searchParams;
 
   it('gives Google a new random state each time, and not the return address', () => {
     const first = start('/run/7?attend=true');
@@ -40,6 +41,11 @@ describe('AuthService signing in with Google', () => {
     const state = start('/run/7?attend=true').get('state');
     expect(auth.finishGoogleLogin(state)).toBe('/run/7?attend=true');
     expect(auth.finishGoogleLogin(state)).toBeNull();
+  });
+
+  it('does not start if the browser does not store the state', () => {
+    spyOn(Storage.prototype, 'setItem').and.throwError('blocked');
+    expect(auth.startGoogleLogin('/run/7')).toBeNull();
   });
 
   it('refuses a sign-in that this browser did not start', () => {
@@ -117,6 +123,15 @@ describe('AuthService login', () => {
     expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/run/7');
   });
 
+  it('logs out even if metrics fail', () => {
+    logInElsewhere();
+    const auth = open();
+    metrics.reset.and.throwError('blocked');
+    expect(() => auth.logout()).toThrow();
+    expect([auth.isAuthenticated(), readLogin()]).toEqual([false, null]);
+    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/');
+  });
+
   it('ignores the login on the server', () => {
     logInElsewhere();
     TestBed.overrideProvider(PLATFORM_ID, { useValue: 'server' });
@@ -156,6 +171,52 @@ describe('AuthService login', () => {
     logInElsewhere('4');
     auth.setPicture('https://p.example/new');
     expect(readLogin()!.user.picture).toBe('');
+  });
+
+  describe('when the browser blocks cookies', () => {
+    useSites('run');
+    const user = { id: 3, name: 'Zoe', email: 'zoe@example.com', avatar_url: '' };
+    beforeEach(() => spyOnProperty(document, 'cookie', 'set').and.stub());
+
+    it('stays logged in on this page until logging out', () => {
+      const auth = open();
+      auth.handleLocalAuthResponse(testToken(), user);
+      auth.refresh();
+      auth.setPicture('https://p.example/new');
+      auth.refresh();
+      expect([auth.isAuthenticated(), auth.loginUnsaved, auth.getUser()!.picture]).toEqual([true, true, 'https://p.example/new']);
+      expect(reload).not.toHaveBeenCalled();
+      expect(metrics.syncIdentity).not.toHaveBeenCalled();
+      auth.logout();
+      auth.refresh();
+      expect([auth.isAuthenticated(), auth.loginUnsaved]).toEqual([false, false]);
+    });
+
+    it('keeps an old login, and notices when another tab logs out', () => {
+      localStorage.setItem('id_token', testToken());
+      const auth = open();
+      auth.refresh();
+      expect([auth.isAuthenticated(), auth.loginUnsaved]).toEqual([true, false]);
+      expect(reload).not.toHaveBeenCalled();
+      localStorage.removeItem('id_token');
+      auth.refresh();
+      expect(auth.isAuthenticated()).toBeFalse();
+      expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('returns to the main site, as the sport sites do not know about the login', () => {
+      const auth = open();
+      auth.handleLocalAuthResponse(testToken(), user);
+      expect(auth.returnAddress('https://run.wivvus.com/run/7?attend=true')).toBe('https://wivvus.com/run/7?attend=true');
+      expect(auth.returnAddress('https://cycle.wivvus.com/7')).toBe('https://wivvus.com/ride/7');
+      expect(auth.returnAddress('https://wivvus.com/run/7')).toBe('https://wivvus.com/run/7');
+      expect(auth.returnAddress('/run/7')).toBe('/run/7');
+    });
+  });
+
+  it('returns to a sport site when the login is stored', () => {
+    logInElsewhere();
+    expect(open().returnAddress('https://run.wivvus.com/run/7?attend=true')).toBe('https://run.wivvus.com/run/7?attend=true');
   });
 
   describe('changing elsewhere', () => {

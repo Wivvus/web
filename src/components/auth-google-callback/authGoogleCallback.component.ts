@@ -47,7 +47,7 @@ export class AuthGoogleCallbackComponent implements OnInit {
     this.authService.loginWithGoogleCode(code, redirectUri).subscribe({
       next: (res: any) => {
         this.authService.handleGoogleAuthResponse(res.token, res.user);
-        this.site.open(returnUrl);
+        this.site.open(this.authService.returnAddress(returnUrl));
       },
       error: (err) => {
         const detail = err?.error?.error || err?.message || err?.status || 'unknown';

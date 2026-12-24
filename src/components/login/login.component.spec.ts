@@ -109,7 +109,8 @@ describe('LoginComponent return address', () => {
   let route: { snapshot: { queryParamMap: ParamMap } };
 
   beforeEach(() => {
-    auth = jasmine.createSpyObj('AuthService', ['isAuthenticated', 'loginWithEmail', 'handleLocalAuthResponse', 'startGoogleLogin']);
+    auth = jasmine.createSpyObj('AuthService', ['isAuthenticated', 'loginWithEmail', 'handleLocalAuthResponse', 'startGoogleLogin', 'returnAddress']);
+    auth.returnAddress.and.callFake(url => url);
     auth.isAuthenticated.and.returnValue(false);
     auth.loginWithEmail.and.returnValue(of({ token: 't', user: { id: 3 } }));
     route = { snapshot: { queryParamMap: convertToParamMap({}) } };
@@ -164,6 +165,26 @@ describe('LoginComponent return address', () => {
     open('/run/7?attend=true').componentInstance.googleSignIn();
     expect(auth.startGoogleLogin).toHaveBeenCalledOnceWith('/run/7?attend=true');
     expect(leave).toHaveBeenCalledOnceWith('https://accounts.google.com/x', { replace: true });
+  });
+
+  it('says why signing in with Google does not work', () => {
+    auth.startGoogleLogin.and.returnValue(null);
+    const fixture = open('/run/7');
+    fixture.nativeElement.querySelector('.btn-google').click();
+    fixture.detectChanges();
+    expect(leave).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('.login-message').textContent).toContain('your browser is blocking cookies');
+  });
+
+  it('is replaced when a sport site would not know about the login', () => {
+    auth.returnAddress.and.returnValue('https://wivvus.com/ride/7?attend=true');
+    const url = 'https://cycle.wivvus.com/ride/7?attend=true';
+    open(url).componentInstance.submitEmailLogin();
+    auth.isAuthenticated.and.returnValue(true);
+    open(url);
+    expect(auth.returnAddress.calls.allArgs()).toEqual([[url], [url]]);
+    expect(router.navigateByUrl.calls.allArgs().map(args => args[0])).toEqual(Array(2).fill('/ride/7?attend=true'));
+    expect(leave).not.toHaveBeenCalled();
   });
 
   it('can be on a sport site', () => {

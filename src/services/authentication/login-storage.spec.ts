@@ -1,5 +1,5 @@
 import { useSites } from '../../utils/sites.testing';
-import { loadLogin, loginCookie, now, readLogin, removeLogin, saveLogin } from './login-storage';
+import { currentLogin, loadLogin, loginCookie, now, readLogin, removeLogin, saveLogin } from './login-storage';
 import { clearLoginStorage, testToken } from './login-storage.testing';
 
 describe('Login storage', () => {
@@ -20,7 +20,7 @@ describe('Login storage', () => {
     const picture = 'https://pictures.example/a b?x=1;y="2"&ñ=🚲';
     const login = saveLogin({ token, provider: 'google', picture });
     expect(login).toEqual({
-      token, provider: 'google', expires: jasmine.any(Number),
+      token, provider: 'google', expires: jasmine.any(Number), savedIn: 'cookie',
       user: { sub: '3', db_id: 3, name: 'Zoë "Z"; Ñu 🏃', email: 'zoe@example.com', picture },
     } as any);
     expect(readLogin()).toEqual(login);
@@ -112,10 +112,11 @@ describe('Login storage', () => {
       expect(oldKeys()).toEqual([]);
     });
 
-    for (const user of [null, 'null', '{}']) {
+    for (const user of [null, 'null', '{}', '', '{"picture":', '{"picture":7}']) {
       it(`works with user info ${user}`, () => {
         storeOldLogin(testToken(), user, null);
-        expect(loadLogin()!.user.name).toBe('Zoe');
+        const login = loadLogin()!;
+        expect([login.user.name, login.user.picture, login.savedIn]).toEqual(['Zoe', '', 'cookie']);
         expect(loadLogin()!.provider).toBe('google');
       });
     }
@@ -133,11 +134,52 @@ describe('Login storage', () => {
       expect(oldKeys()).toEqual([]);
     });
 
-    it('waits if the browser does not store the cookie', () => {
-      storeOldLogin(testToken(), '{}');
-      spyOnProperty(document, 'cookie', 'set').and.stub();
+  });
+
+  describe('when the browser blocks cookies', () => {
+    beforeEach(() => spyOnProperty(document, 'cookie', 'set').and.stub());
+
+    it('keeps using an old login where it is, until it is removed', () => {
+      const token = testToken();
+      storeOldLogin(token, '{"picture":"https://p.example/z"}');
+      const login = loadLogin()!;
+      expect(login).toEqual(jasmine.objectContaining({ token, provider: 'local', savedIn: 'localStorage' }) as any);
+      expect(oldKeys().length).toBe(3);
+      expect(currentLogin(login)).toEqual(login);
+      removeLogin();
+      expect(currentLogin(login)).toBeNull();
       expect(loadLogin()).toBeNull();
-      expect(oldKeys()).toContain('id_token');
     });
+
+    it('returns a new login that is only known to the page', () => {
+      const login = saveLogin({ token: testToken(), provider: 'local', picture: '' })!;
+      expect(login.savedIn).toBeNull();
+      expect(currentLogin(login)).toBe(login);
+      expect(currentLogin({ ...login, expires: now() })).toBeNull();
+      expect(loadLogin()).toBeNull();
+    });
+
+    it('does not let another account come back after a new login', () => {
+      storeOldLogin(testToken({ sub: '4' }), '{}');
+      expect(saveLogin({ token: testToken(), provider: 'local', picture: '' })!.user.db_id).toBe(3);
+      expect(oldKeys()).toEqual([]);
+    });
+  });
+
+  it('replaces the cookie of another account even if the new one cannot be stored', () => {
+    saveLogin({ token: testToken({ sub: '4' }), provider: 'local', picture: '' });
+    const login = saveLogin({ token: testToken({ name: 'x'.repeat(5000) }), provider: 'local', picture: '' })!;
+    expect([login.user.db_id, login.savedIn]).toEqual([3, null]);
+    expect(currentLogin(login)).toBe(login);
+    expect(readLogin()).toBeNull();
+  });
+
+  it('works when the browser blocks all storage', () => {
+    spyOnProperty(document, 'cookie', 'set').and.stub();
+    const spies = (['getItem', 'removeItem'] as const).map(method => spyOn(Storage.prototype, method).and.throwError('blocked'));
+    expect(loadLogin()).toBeNull();
+    expect(saveLogin({ token: testToken(), provider: 'local', picture: '' })!.savedIn).toBeNull();
+    expect(() => removeLogin()).not.toThrow();
+    spies.forEach(spy => spy.and.callThrough());
   });
 });

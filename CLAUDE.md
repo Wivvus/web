@@ -62,7 +62,7 @@ make start-postgres
 **Auth flow:**
 - Tokens and user info stored in `localStorage` (`id_token`, `user_info`, `auth_provider`)
 - `AuthService` decodes JWTs client-side for expiry checks only; validation is server-side
-- Two auth paths: Google OAuth2 redirect flow (via `getGoogleOAuthUrl()` + callback component) and email/password
+- Two auth paths: Google OAuth2 redirect flow (via `startGoogleLogin()` + callback component, with a random `state` that is checked on return) and email/password
 - `X-Auth-Provider` header sent with requests so backend knows which token type to verify
 
 **Styling:** LESS with CSS custom properties defined globally (`--red`, `--yellow`, `--font`, `--radius-sm`, `--shadow-sm`, etc.). Component styles are scoped via Angular's view encapsulation.

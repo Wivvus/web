@@ -43,8 +43,6 @@ export class HeaderComponent {
   }
 
   goToLogin(): void {
-    // Forgets where an earlier, abandoned login would have gone.
-    this.authService.redirectAfterLogin = '/';
     this.router.navigate(['/login']);
   }
 

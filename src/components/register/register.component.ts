@@ -48,6 +48,6 @@ export class RegisterComponent implements OnDestroy {
   }
 
   goToLogin(): void {
-    this.router.navigate(['/login']);
+    this.router.navigate(['/login'], { queryParamsHandling: 'preserve' });
   }
 }

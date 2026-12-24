@@ -1,7 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/router';
+import { of } from 'rxjs';
 import { LoginComponent } from './login.component';
 import { AuthService } from '../../services/authentication/auth.service';
 import { MetricsService } from '../../services/metrics/metrics.service';
@@ -98,33 +99,70 @@ describe('LoginComponent password reset', () => {
 });
 
 describe('LoginComponent return address', () => {
-  const open = (loggedIn: boolean) => {
-    const auth = Object.assign(jasmine.createSpyObj('AuthService', { isAuthenticated: loggedIn }), { redirectAfterLogin: '/' });
-    const router = jasmine.createSpyObj('Router', ['navigate']);
+  let auth: jasmine.SpyObj<AuthService>;
+  let router: jasmine.SpyObj<Router>;
+  let route: { snapshot: { queryParamMap: ParamMap } };
+
+  beforeEach(() => {
+    auth = jasmine.createSpyObj('AuthService', ['isAuthenticated', 'loginWithEmail', 'handleLocalAuthResponse', 'startGoogleLogin']);
+    auth.isAuthenticated.and.returnValue(false);
+    auth.loginWithEmail.and.returnValue(of({ token: 't', user: { id: 3 } }));
+    route = { snapshot: { queryParamMap: convertToParamMap({}) } };
+    router = jasmine.createSpyObj('Router', ['navigate', 'navigateByUrl']);
     TestBed.configureTestingModule({
       imports: [LoginComponent],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: Router, useValue: router },
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ returnUrl: '/run/7?attend=true' }) } } },
+        { provide: ActivatedRoute, useValue: route },
         { provide: AuthService, useValue: auth },
         { provide: MetricsService, useValue: {} },
       ],
     });
-    TestBed.createComponent(LoginComponent).detectChanges();
-    return { auth, router };
-  };
-
-  it('is kept for the login', () => {
-    const { auth, router } = open(false);
-    expect(auth.redirectAfterLogin).toBe('/run/7?attend=true');
-    expect(router.navigate).not.toHaveBeenCalled();
   });
 
-  it('is not kept for a later login when already logged in', () => {
-    const { auth, router } = open(true);
-    expect(auth.redirectAfterLogin).toBe('/');
+  const open = (returnUrl?: string): ComponentFixture<LoginComponent> => {
+    route.snapshot.queryParamMap = convertToParamMap(returnUrl ? { returnUrl } : {});
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+    return fixture;
+  };
+
+  it('is used after logging in', () => {
+    open('/run/7?attend=true').componentInstance.submitEmailLogin();
+    expect(auth.handleLocalAuthResponse).toHaveBeenCalled();
+    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/run/7?attend=true');
+  });
+
+  it('is not used if it is on another site', () => {
+    open('//evil.example').componentInstance.submitEmailLogin();
+    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/');
+  });
+
+  it('is not remembered when the login is abandoned', () => {
+    open('/run/7?attend=true').destroy();
+    open().componentInstance.submitEmailLogin();
+    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/');
+  });
+
+  it('is kept while signing up', () => {
+    open('/run/7?attend=true').componentInstance.goToRegister();
+    expect(router.navigate).toHaveBeenCalledOnceWith(['/register'], { queryParamsHandling: 'preserve' });
+  });
+
+  it('says why signing in with Google does not work', () => {
+    auth.startGoogleLogin.and.returnValue(null);
+    const fixture = open('/run/7');
+    fixture.nativeElement.querySelector('.btn-google').click();
+    fixture.detectChanges();
+    expect(auth.startGoogleLogin).toHaveBeenCalledOnceWith('/run/7');
+    expect(fixture.nativeElement.querySelector('.login-message').textContent).toContain('your browser is blocking cookies');
+  });
+
+  it('is not used when already logged in', () => {
+    auth.isAuthenticated.and.returnValue(true);
+    open('/run/7?attend=true');
     expect(router.navigate).toHaveBeenCalledOnceWith(['/'], { replaceUrl: true });
   });
 });

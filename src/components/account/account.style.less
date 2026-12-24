@@ -323,6 +323,44 @@
   text-align: center;
 }
 
+.load-error {
+  padding: 1.25rem;
+  background: var(--white);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+
+.load-error-text {
+  // Keeps the space while the text is removed during a retry, so that a new failure is announced.
+  min-height: 1.5em;
+  margin: 0 0 0.75rem;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.btn-retry {
+  min-height: 44px;
+  padding: 0.4rem 1.25rem;
+  background: var(--yellow);
+  color: var(--black);
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: var(--font);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s;
+
+  &:hover { background: var(--yellow-dark); }
+
+  &:focus-visible {
+    outline: 2px solid var(--black);
+    outline-offset: 2px;
+  }
+}
+
 .events-list {
   display: flex;
   flex-direction: column;

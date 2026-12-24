@@ -74,9 +74,14 @@
       <ng-container *ngIf="activeSection === 'events'">
         <h1 class="page-title">My Events</h1>
 
-        <div *ngIf="eventsLoading" class="events-loading">Loading...</div>
+        <div *ngIf="eventsFailed" class="load-error">
+          <p class="load-error-text" role="alert"><ng-container *ngIf="!eventsLoading">Sorry, we couldn't load your events.</ng-container></p>
+          <button type="button" class="btn-retry" (click)="loadUserEvents()">{{ eventsLoading ? 'Loading...' : 'Try again' }}</button>
+        </div>
 
-        <div *ngIf="!eventsLoading && userEvents.length === 0" class="events-empty">
+        <div *ngIf="eventsLoading && !eventsFailed" class="events-loading">Loading...</div>
+
+        <div *ngIf="!eventsLoading && !eventsFailed && userEvents.length === 0" class="events-empty">
           You haven't created any events yet.
         </div>
 
@@ -120,9 +125,14 @@
       <ng-container *ngIf="activeSection === 'ratings'">
         <h1 class="page-title">My Ratings</h1>
 
-        <div *ngIf="ratingsLoading" class="events-loading">Loading...</div>
+        <div *ngIf="ratingsFailed" class="load-error">
+          <p class="load-error-text" role="alert"><ng-container *ngIf="!ratingsLoading">Sorry, we couldn't load your ratings.</ng-container></p>
+          <button type="button" class="btn-retry" (click)="loadMyRatings()">{{ ratingsLoading ? 'Loading...' : 'Try again' }}</button>
+        </div>
 
-        <ng-container *ngIf="!ratingsLoading">
+        <div *ngIf="ratingsLoading && !ratingsFailed" class="events-loading">Loading...</div>
+
+        <ng-container *ngIf="!ratingsLoading && !ratingsFailed">
           <div class="ratings-summary" *ngIf="myRatings.length > 0">
             <span class="ratings-avg-value">{{ myRatingsAverage | number:'1.1-1' }}</span>
             <span class="ratings-avg-star">★</span>

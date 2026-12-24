@@ -1,6 +1,7 @@
 import { Component, Input, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Observable, Subscription, tap } from 'rxjs';
 import { ApiService } from '../../../services/api/api.service';
 import { AuthService } from '../../../services/authentication/auth.service';
 import { Event, EventOption, RatingInfo, RatingInfoWithEvent, Sport } from '../../../models/event.model';
@@ -30,6 +31,10 @@ export class EventPageComponent implements OnInit, OnDestroy {
   attendees: { name: string, avatar_url: string, option_text?: string }[] = [];
   isAttending: boolean = false;
   myOptionId: number | null = null;
+  attendError = '';
+  deleteError = '';
+  changingAttendance = false;
+  private attendanceLoad?: Subscription;
   ratings: RatingInfo[] = [];
   ratingsAverage: number | null = null;
   creatorRatings: RatingInfoWithEvent[] = [];
@@ -53,7 +58,14 @@ export class EventPageComponent implements OnInit, OnDestroy {
     this.metrics.eventViewed(this.event.id, this.event.name, this.sport);
     this.loadRatings(this.event.id);
     if (this.isLoggedIn) {
-      this.loadAttendees(this.event.id, autoAttend);
+      this.attendanceLoad = this.loadAttendees().subscribe({
+        next: res => {
+          if (autoAttend && !res.is_attending) this.changeAttendance(true, this.apiService.attend(this.event.id, null, this.sport));
+        },
+        error: err => {
+          if (autoAttend) this.attendError = this.attendFailure(err);
+        }
+      });
     }
   }
 
@@ -95,20 +107,66 @@ export class EventPageComponent implements OnInit, OnDestroy {
     this.router.navigate([`/${this.sport}`, this.event.id, 'review']);
   }
 
-  private loadAttendees(id: number, autoAttend = false): void {
-    this.apiService.getAttendees(id, this.sport).subscribe({
-      next: res => {
-        this.attendees = res.attendees;
-        this.isAttending = res.is_attending;
-        this.myOptionId = res.my_option_id;
-        this.event.attendee_count = res.attendees.length;
-        if (autoAttend && !res.is_attending) {
-          this.apiService.attend(id, null, this.sport).subscribe({
-            next: () => this.loadAttendees(id)
-          });
-        }
+  private loadAttendees() {
+    return this.apiService.getAttendees(this.event.id, this.sport).pipe(tap(res => {
+      this.attendees = res.attendees;
+      this.isAttending = res.is_attending;
+      this.myOptionId = res.my_option_id;
+      this.event.attendee_count = res.attendees.length;
+    }));
+  }
+
+  /**
+   * Sends a request to attend or drop, then reloads the attendance. That also
+   * happens after a failure, as the API may have applied the request anyway.
+   */
+  private changeAttendance(attending: boolean, request: Observable<unknown>, optionId: number | null = null): void {
+    if (this.changingAttendance) return;
+    this.changingAttendance = true;
+    this.attendError = '';
+    // A load that started before this change could bring back the old attendance.
+    this.attendanceLoad?.unsubscribe();
+    const reload = (errorAfterReload: () => string, errorIfReloadFails: string) => {
+      this.attendanceLoad = this.loadAttendees().subscribe({
+        next: () => this.attendError = errorAfterReload(),
+        error: () => this.attendError = errorIfReloadFails
+      });
+    };
+
+    request.subscribe({
+      next: () => {
+        // Keeps the buttons right even if the reload fails.
+        this.isAttending = attending;
+        this.myOptionId = optionId;
+        // "Drop out" replaces "Join this run", so a double click must not use both.
+        setTimeout(() => this.changingAttendance = false, 500);
+        reload(() => '', `Your attendance was updated, but we couldn't refresh the list of ${this.attendeeWord}s.`);
+      },
+      error: err => {
+        this.changingAttendance = false;
+        const message = this.attendFailure(err);
+        const applied = () => this.isAttending === attending && (optionId === null || this.myOptionId === optionId);
+        reload(() => applied() ? '' : message, message);
       }
     });
+  }
+
+  private attendFailure(err: { status: number }): string {
+    return this.failureMessage(err, 'updating your attendance');
+  }
+
+  /** Doesn't say that the action had no effect, as a lost response looks like a failure. */
+  private failureMessage(err: { status: number }, action: string): string {
+    switch (err.status) {
+      case 401: return 'Your session has expired. Please log in again.';
+      case 403: return `This ${this.sport} has already taken place.`;
+      case 404: return `This ${this.sport} no longer exists.`;
+      default: return `Sorry, something went wrong while ${action}. Please try again.`;
+    }
+  }
+
+  get attendeeWord(): string {
+    return this.sport === 'run' ? 'runner' : 'rider';
   }
 
   get pin(): LatLng | undefined {
@@ -135,9 +193,7 @@ export class EventPageComponent implements OnInit, OnDestroy {
   }
 
   onAttend(optionId?: number | null): void {
-    this.apiService.attend(this.event.id, optionId, this.sport).subscribe({
-      next: () => this.loadAttendees(this.event.id)
-    });
+    this.changeAttendance(true, this.apiService.attend(this.event.id, optionId, this.sport), optionId);
   }
 
   selectOption(option: EventOption): void {
@@ -192,12 +248,8 @@ export class EventPageComponent implements OnInit, OnDestroy {
   }
 
   onDrop(): void {
-    this.apiService.dropAttendance(this.event.id, this.sport).subscribe({
-      next: () => {
-        this.metrics.eventDropped(this.event.id, this.sport);
-        this.loadAttendees(this.event.id);
-      }
-    });
+    this.changeAttendance(false, this.apiService.dropAttendance(this.event.id, this.sport)
+      .pipe(tap(() => this.metrics.eventDropped(this.event.id, this.sport))));
   }
 
   onEdit(): void {
@@ -206,12 +258,13 @@ export class EventPageComponent implements OnInit, OnDestroy {
 
   onDelete(): void {
     if (!confirm(`Delete "${this.event.name}"? This cannot be undone.`)) return;
+    this.deleteError = '';
     this.apiService.deleteEvent(this.event.id, this.sport).subscribe({
       next: () => {
         this.metrics.eventDeleted(this.event.id, this.sport);
         this.router.navigate(['/']);
       },
-      error: () => {}
+      error: err => this.deleteError = this.failureMessage(err, `deleting this ${this.sport}`)
     });
   }
 

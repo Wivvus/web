@@ -1,4 +1,4 @@
 <div class="load-error">
-  <p class="load-error-text" role="alert">Sorry, we couldn't load the events.</p>
+  <p class="load-error-text" role="alert">@if (!loading) {Sorry, we couldn't load {{ what }}.}</p>
   <button type="button" class="btn-retry" (click)="retry.emit()">{{ loading ? 'Loading…' : 'Try again' }}</button>
 </div>

@@ -74,9 +74,11 @@
       <ng-container *ngIf="activeSection === 'events'">
         <h1 class="page-title">My Events</h1>
 
-        <div *ngIf="eventsLoading" class="events-loading">Loading...</div>
+        <events-load-error *ngIf="eventsFailed" what="your events" [loading]="eventsLoading" (retry)="loadUserEvents()"></events-load-error>
 
-        <div *ngIf="!eventsLoading && userEvents.length === 0" class="events-empty">
+        <div *ngIf="eventsLoading && !eventsFailed" class="events-loading">Loading...</div>
+
+        <div *ngIf="!eventsLoading && !eventsFailed && userEvents.length === 0" class="events-empty">
           You haven't created any events yet.
         </div>
 
@@ -120,9 +122,11 @@
       <ng-container *ngIf="activeSection === 'ratings'">
         <h1 class="page-title">My Ratings</h1>
 
-        <div *ngIf="ratingsLoading" class="events-loading">Loading...</div>
+        <events-load-error *ngIf="ratingsFailed" what="your ratings" [loading]="ratingsLoading" (retry)="loadMyRatings()"></events-load-error>
 
-        <ng-container *ngIf="!ratingsLoading">
+        <div *ngIf="ratingsLoading && !ratingsFailed" class="events-loading">Loading...</div>
+
+        <ng-container *ngIf="!ratingsLoading && !ratingsFailed">
           <div class="ratings-summary" *ngIf="myRatings.length > 0">
             <span class="ratings-avg-value">{{ myRatingsAverage | number:'1.1-1' }}</span>
             <span class="ratings-avg-star">★</span>

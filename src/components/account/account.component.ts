@@ -8,12 +8,13 @@ import { ApiService } from '../../services/api/api.service';
 import { MetricsService } from '../../services/metrics/metrics.service';
 import { Event as RunEvent, RatingInfoWithEvent } from '../../models/event.model';
 import { SportIconComponent } from '../event/sportIcon/sportIcon.component';
+import { EventsLoadErrorComponent } from '../event/loadError/eventsLoadError.component';
 import { formatEventDate } from '../../utils/event-time';
 
 @Component({
   selector: 'app-account',
   standalone: true,
-  imports: [CommonModule, FormsModule, HeaderComponent, SportIconComponent],
+  imports: [CommonModule, FormsModule, HeaderComponent, SportIconComponent, EventsLoadErrorComponent],
   templateUrl: './account.template.html',
   styleUrl: './account.style.less'
 })
@@ -38,10 +39,12 @@ export class AccountComponent implements OnInit {
   myRatings: RatingInfoWithEvent[] = [];
   myRatingsAverage: number | null = null;
   ratingsLoading = false;
+  ratingsFailed = false;
 
   // Events
   userEvents: RunEvent[] = [];
   eventsLoading = false;
+  eventsFailed = false;
   expandedEventIds = new Set<number>();
   eventAttendees: Record<number, { name: string; avatar_url: string }[]> = {};
   attendeesLoading = new Set<number>();
@@ -66,15 +69,16 @@ export class AccountComponent implements OnInit {
 
   switchSection(section: 'settings' | 'events' | 'ratings'): void {
     this.activeSection = section;
-    if (section === 'events' && this.userEvents.length === 0 && !this.eventsLoading) {
+    if (section === 'events' && this.userEvents.length === 0) {
       this.loadUserEvents();
     }
-    if (section === 'ratings' && !this.ratingsLoading && this.myRatings.length === 0) {
+    if (section === 'ratings' && this.myRatings.length === 0) {
       this.loadMyRatings();
     }
   }
 
-  private loadMyRatings(): void {
+  loadMyRatings(): void {
+    if (this.ratingsLoading) return;
     const userId = this.authService.getUser()?.db_id;
     if (!userId) return;
     this.ratingsLoading = true;
@@ -83,19 +87,28 @@ export class AccountComponent implements OnInit {
         this.myRatings = res.ratings;
         this.myRatingsAverage = res.average;
         this.ratingsLoading = false;
+        this.ratingsFailed = false;
       },
-      error: () => { this.ratingsLoading = false; }
+      error: () => {
+        this.ratingsLoading = false;
+        this.ratingsFailed = true;
+      }
     });
   }
 
-  private loadUserEvents(): void {
+  loadUserEvents(): void {
+    if (this.eventsLoading) return;
     this.eventsLoading = true;
     this.apiService.getUserEvents().subscribe({
       next: events => {
         this.userEvents = events;
         this.eventsLoading = false;
+        this.eventsFailed = false;
       },
-      error: () => { this.eventsLoading = false; }
+      error: () => {
+        this.eventsLoading = false;
+        this.eventsFailed = true;
+      }
     });
   }
 

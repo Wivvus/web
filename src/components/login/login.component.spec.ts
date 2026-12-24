@@ -6,6 +6,8 @@ import { of } from 'rxjs';
 import { LoginComponent } from './login.component';
 import { AuthService } from '../../services/authentication/auth.service';
 import { MetricsService } from '../../services/metrics/metrics.service';
+import { SiteService } from '../../services/site/site.service';
+import { useSites } from '../../utils/sites.testing';
 
 describe('LoginComponent password reset', () => {
   let fixture: ComponentFixture<LoginComponent>;
@@ -99,12 +101,15 @@ describe('LoginComponent password reset', () => {
 });
 
 describe('LoginComponent return address', () => {
+  useSites('run', 'ride');
+
   let auth: jasmine.SpyObj<AuthService>;
   let router: jasmine.SpyObj<Router>;
+  let leave: jasmine.Spy;
   let route: { snapshot: { queryParamMap: ParamMap } };
 
   beforeEach(() => {
-    auth = jasmine.createSpyObj('AuthService', ['isAuthenticated', 'loginWithEmail', 'handleLocalAuthResponse']);
+    auth = jasmine.createSpyObj('AuthService', ['isAuthenticated', 'loginWithEmail', 'handleLocalAuthResponse', 'startGoogleLogin']);
     auth.isAuthenticated.and.returnValue(false);
     auth.loginWithEmail.and.returnValue(of({ token: 't', user: { id: 3 } }));
     route = { snapshot: { queryParamMap: convertToParamMap({}) } };
@@ -120,7 +125,10 @@ describe('LoginComponent return address', () => {
         { provide: MetricsService, useValue: {} },
       ],
     });
+    leave = spyOn(TestBed.inject(SiteService), 'leave');
+    sessionStorage.removeItem('login_returned_at');
   });
+  afterEach(() => sessionStorage.removeItem('login_returned_at'));
 
   const open = (returnUrl?: string): ComponentFixture<LoginComponent> => {
     route.snapshot.queryParamMap = convertToParamMap(returnUrl ? { returnUrl } : {});
@@ -132,18 +140,18 @@ describe('LoginComponent return address', () => {
   it('is used after logging in', () => {
     open('/run/7?attend=true').componentInstance.submitEmailLogin();
     expect(auth.handleLocalAuthResponse).toHaveBeenCalled();
-    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/run/7?attend=true');
+    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/run/7?attend=true', { replaceUrl: true });
   });
 
   it('is not used if it is on another site', () => {
     open('//evil.example').componentInstance.submitEmailLogin();
-    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/');
+    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/', { replaceUrl: true });
   });
 
   it('is not remembered when the login is abandoned', () => {
     open('/run/7?attend=true').destroy();
     open().componentInstance.submitEmailLogin();
-    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/');
+    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/', { replaceUrl: true });
   });
 
   it('is kept while signing up', () => {
@@ -151,9 +159,43 @@ describe('LoginComponent return address', () => {
     expect(router.navigate).toHaveBeenCalledOnceWith(['/register'], { queryParamsHandling: 'preserve' });
   });
 
-  it('is not used when already logged in', () => {
-    auth.isAuthenticated.and.returnValue(true);
-    open('/run/7?attend=true');
-    expect(router.navigate).toHaveBeenCalledOnceWith(['/'], { replaceUrl: true });
+  it('drops the login page from the history when signing in with Google', () => {
+    auth.startGoogleLogin.and.returnValue('https://accounts.google.com/x');
+    open('/run/7?attend=true').componentInstance.googleSignIn();
+    expect(auth.startGoogleLogin).toHaveBeenCalledOnceWith('/run/7?attend=true');
+    expect(leave).toHaveBeenCalledOnceWith('https://accounts.google.com/x', { replace: true });
+  });
+
+  it('can be on a sport site', () => {
+    open('https://cycle.wivvus.com/ride/7?attend=true').componentInstance.submitEmailLogin();
+    expect(leave).toHaveBeenCalledOnceWith('https://cycle.wivvus.com/ride/7?attend=true', { replace: true });
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  describe('when already logged in', () => {
+    beforeEach(() => auth.isAuthenticated.and.returnValue(true));
+
+    it('is used straight away', () => {
+      open('/run/7?attend=true');
+      expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/run/7?attend=true', { replaceUrl: true });
+    });
+
+    it('goes home without one', () => {
+      open();
+      expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/', { replaceUrl: true });
+    });
+
+    it('stops when a sport site sends the person straight back', () => {
+      const url = 'https://run.wivvus.com/run/create';
+      open(url).destroy();
+      expect(leave).toHaveBeenCalledOnceWith(url, { replace: true });
+      open(url).destroy();
+      expect(leave).toHaveBeenCalledTimes(1);
+      expect(router.navigate).toHaveBeenCalledOnceWith(['/'], { replaceUrl: true, state: { message: jasmine.stringContaining("You're logged in here") } });
+
+      sessionStorage.setItem('login_returned_at', String(Date.now() - 31_000));
+      open(url);
+      expect(leave).toHaveBeenCalledTimes(2);
+    });
   });
 });

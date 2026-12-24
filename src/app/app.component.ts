@@ -1,5 +1,5 @@
-import { Component, OnInit, inject, PLATFORM_ID } from '@angular/core';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { Component, HostListener, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { RouterOutlet, Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../services/authentication/auth.service';
@@ -15,7 +15,6 @@ import { SAME_PAGE } from '../utils/same-page';
 })
 export class AppComponent implements OnInit {
   title = 'my-app';
-  private platformId = inject(PLATFORM_ID);
 
   constructor(
     private authService: AuthService,
@@ -24,18 +23,21 @@ export class AppComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    if (isPlatformBrowser(this.platformId) && window.location.hostname === 'run.wivvus.com') {
-      const id = window.location.pathname.replace(/^\//, '');
-      window.location.replace(`https://wivvus.com/run/${id}`);
-      return;
-    }
-
     this.metrics.init();
+    this.metrics.syncIdentity(this.authService.getUser());
     this.router.events.pipe(
       filter(e => e instanceof NavigationEnd && this.router.getCurrentNavigation()?.extras.info !== SAME_PAGE)
     ).subscribe(e => {
       this.metrics.pageViewed((e as NavigationEnd).urlAfterRedirects);
     });
+  }
+
+  /** "pageshow" is for going back to a page that the browser kept. */
+  @HostListener('window:focus')
+  @HostListener('window:pageshow')
+  @HostListener('document:visibilitychange')
+  onReturn(): void {
+    this.authService.refresh();
   }
 
   get isLoggedIn(): boolean {

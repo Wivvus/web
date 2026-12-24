@@ -6,6 +6,7 @@ import { ApiService } from '../../../services/api/api.service';
 import { AuthService } from '../../../services/authentication/auth.service';
 import { MetricsService } from '../../../services/metrics/metrics.service';
 import { Event, Sport } from '../../../models/event.model';
+import { useSites, visit } from '../../../utils/sites.testing';
 import { EventsListComponent } from './eventsList.component';
 
 describe('EventsListComponent', () => {
@@ -142,4 +143,33 @@ describe('EventsListComponent', () => {
     expect(texts('.event-name')).toEqual(['run 1', 'ride 2']);
     expect(texts('.load-error-text')).toEqual([]);
   });
+
+  it('offers to create both on the main site', async () => {
+    await open('/?sport=ride');
+    expect(texts('.btn-create')).toEqual(['+ Run', '+ Ride']);
+  });
+
+  for (const [host, sport, other, create] of [['run.wivvus.com', 'run', 'ride', '+ Run'], ['cycle.wivvus.com', 'ride', 'run', '+ Ride']] as const) {
+    describe(`on ${host}`, () => {
+      useSites('run', 'ride');
+      beforeEach(() => visit(host));
+
+      it(`only has ${sport}s, whatever the address says`, async () => {
+        await open(`/?sport=${other}`);
+        expect(api.getEvents).toHaveBeenCalledOnceWith(undefined, {}, sport);
+        expect(page.sport).toBe(sport);
+        page.onFiltersChange({ maxPace: 6, minSpeed: 20 });
+        expect(api.getEvents.calls.mostRecent().args.slice(1)).toEqual([sport === 'run' ? { maxPace: 6 } : { minSpeed: 20 }, sport]);
+        await harness.navigateByUrl('/');
+        expect(page.sport).toBe(sport);
+        expect(texts('.btn-create')).toEqual([create]);
+      });
+
+      it('has a link to the main site instead of tabs', async () => {
+        await open('/');
+        expect(texts('.sport-tabs a')).toEqual(['See all events on wivvus.com']);
+        expect(harness.routeNativeElement!.querySelector<HTMLAnchorElement>('.sport-tabs a')!.href).toBe('https://wivvus.com/');
+      });
+    });
+  }
 });

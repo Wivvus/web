@@ -14,6 +14,8 @@ import { SportIconComponent } from '../sportIcon/sportIcon.component';
 import { HeaderComponent } from '../../header/header.component';
 import { MetricsService } from '../../../services/metrics/metrics.service';
 import { SeoService } from '../../../services/seo/seo.service';
+import { SiteService } from '../../../services/site/site.service';
+import { environment } from '../../../environments/environment.development';
 import { eventsOfSport, filtersForSport, parseSportFilter } from '../../../utils/sport-filter';
 
 @Component({
@@ -26,7 +28,7 @@ import { eventsOfSport, filtersForSport, parseSportFilter } from '../../../utils
 export class EventsListComponent implements OnInit {
     events: Event[] = [];
     view: 'list' | 'map' = 'list';
-    /** The selected tab. The URL decides it; everything else on the page follows. */
+    /** The selected tab. The URL or the site decides it; everything else on the page follows. */
     sport: SportFilter = 'all';
     /** Every value chosen, including those that only apply to another tab. */
     filters: EventFilters = {};
@@ -35,13 +37,15 @@ export class EventsListComponent implements OnInit {
     loading = false;
     loadFailed = false;
     flashMessage: string | null = null;
+    readonly site = inject(SiteService);
+    readonly mainSite = { url: environment.appUrl, name: new URL(environment.appUrl).hostname };
     private platformId = inject(PLATFORM_ID);
     private request?: Subscription;
 
   constructor(private apiService: ApiService, private router: Router, private route: ActivatedRoute, private metrics: MetricsService, private seo: SeoService) {}
 
     ngOnInit(): void {
-        this.seo.setDefault();
+        this.seo.setDefault(this.site.sport);
         const nav = this.router.getCurrentNavigation();
         const historyMessage = isPlatformBrowser(this.platformId) ? history.state?.message : null;
         this.flashMessage = nav?.extras?.state?.['message'] ?? historyMessage ?? null;
@@ -49,7 +53,7 @@ export class EventsListComponent implements OnInit {
           setTimeout(() => this.flashMessage = null, 5000);
         }
         this.route.queryParamMap.pipe(
-            map(params => parseSportFilter(params.get('sport'))),
+            map(params => this.site.sport ?? parseSportFilter(params.get('sport'))),
             distinctUntilChanged()
         ).subscribe(sport => {
             this.sport = sport;

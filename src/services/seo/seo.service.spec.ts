@@ -7,6 +7,17 @@ import { environment } from '../../environments/environment.development';
 describe('SeoService', () => {
   const content = (selector: string) => document.querySelector(selector)?.getAttribute('content');
 
+  for (const [sport, title, events] of [[null, 'Wivvus', 'runs and rides'], ['run', 'Runs | Wivvus', 'runs'], ['ride', 'Rides | Wivvus', 'rides']] as const) {
+    it(`describes the home page for ${events}, always as the page of the main site`, () => {
+      TestBed.inject(SeoService).setDefault(sport);
+      expect(document.title).toBe(title);
+      expect(content('meta[property="og:title"]')).toBe(title);
+      expect(content('meta[name="description"]')).toBe(`Find and join local ${events} near you.`);
+      expect(content('meta[property="og:url"]')).toBe(environment.appUrl);
+      expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(environment.appUrl);
+    });
+  }
+
   it('describes a run', () => {
     TestBed.inject(SeoService).setEvent({ ...new Event(), id: 7, sport: 'run', name: 'Park run', distance_km: 10, pace_min_km: 6 });
     expect(content('meta[property="og:url"]')).toBe(`${environment.appUrl}/run/7`);

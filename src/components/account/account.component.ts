@@ -2,14 +2,16 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HeaderComponent } from '../header/header.component';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../services/authentication/auth.service';
 import { ApiService } from '../../services/api/api.service';
+import { SiteService } from '../../services/site/site.service';
 import { MetricsService } from '../../services/metrics/metrics.service';
 import { Event as RunEvent, RatingInfoWithEvent } from '../../models/event.model';
 import { SportIconComponent } from '../event/sportIcon/sportIcon.component';
 import { EventsLoadErrorComponent } from '../event/loadError/eventsLoadError.component';
 import { formatEventDate } from '../../utils/event-time';
+import { safeReturnUrl } from '../../utils/return-url';
 
 @Component({
   selector: 'app-account',
@@ -53,7 +55,9 @@ export class AccountComponent implements OnInit {
     private authService: AuthService,
     private apiService: ApiService,
     private router: Router,
-    private metrics: MetricsService
+    private route: ActivatedRoute,
+    private metrics: MetricsService,
+    private site: SiteService
   ) {}
 
   ngOnInit(): void {
@@ -200,11 +204,7 @@ export class AccountComponent implements OnInit {
     this.apiService.uploadAvatar(file).subscribe({
       next: res => {
         this.avatarUrl = res.avatar_url;
-        const user = this.authService.getUser();
-        if (user) {
-          user.picture = res.avatar_url;
-          this.authService.setUser(user);
-        }
+        this.authService.setPicture(res.avatar_url);
         this.avatarLoading = false;
       },
       error: (err) => {
@@ -230,7 +230,10 @@ export class AccountComponent implements OnInit {
     this.router.navigate(['/run', rating.event_id]);
   }
 
+  /** Sport sites send people here with a returnUrl. */
   goBack(): void {
-    this.router.navigate(['/']);
+    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    if (returnUrl) this.site.open(safeReturnUrl(returnUrl));
+    else this.router.navigate(['/']);
   }
 }

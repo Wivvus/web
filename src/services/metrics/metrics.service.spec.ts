@@ -41,6 +41,25 @@ describe('MetricsService', () => {
     expect(posthog.capture).toHaveBeenCalledOnceWith('filter_used', { filters: { rideType: 'road' }, sport: 'ride' });
   });
 
+  describe('catching up with logins on other sites', () => {
+    const user = { sub: '3', email: 'zoe@example.com', name: 'Zoe' };
+    for (const [name, known, id, now, expected] of [
+      ['a login', 'anonymous', 'random', user, ['identify']],
+      ['a logout', 'identified', '3', null, ['reset']],
+      ['another account', 'identified', '4', user, ['reset', 'identify']],
+      ['no change', 'identified', '3', user, []],
+      ['nobody logged in', 'anonymous', 'random', null, []],
+    ] as const) {
+      it(`notices ${name}`, () => {
+        spyOn(posthog, 'get_property').and.returnValue(known);
+        spyOn(posthog, 'get_distinct_id').and.returnValue(id);
+        TestBed.inject(MetricsService).syncIdentity(now);
+        expect(calls.map(call => call.method)).toEqual([...expected]);
+        if (now && expected.length) expect(posthog.identify).toHaveBeenCalledOnceWith('3', { email: 'zoe@example.com', name: 'Zoe' });
+      });
+    }
+  });
+
   it('does nothing on the server', () => {
     TestBed.overrideProvider(PLATFORM_ID, { useValue: 'server' });
     useEverything();

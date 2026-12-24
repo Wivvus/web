@@ -1,10 +1,14 @@
 import { Injectable, inject } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { Meta, Title } from '@angular/platform-browser';
-import { Event } from '../../models/event.model';
+import { Event, Sport } from '../../models/event.model';
 import { environment } from '../../environments/environment.development';
 import { formatRideType, formatSpeed } from '../../utils/event-stats';
 import { formatEventDate } from '../../utils/event-time';
+
+export function homeTitle(sport: Sport | null): string {
+  return sport ? `${sport === 'run' ? 'Runs' : 'Rides'} | Wivvus` : 'Wivvus';
+}
 
 @Injectable({ providedIn: 'root' })
 export class SeoService {
@@ -26,10 +30,12 @@ export class SeoService {
     this.doc.head.querySelector('script[type="application/ld+json"]')?.remove();
   }
 
-  setDefault(): void {
-    const description = 'Find and join local runs and rides near you.';
-    this.title.setTitle('Wivvus');
-    this.setTags({ title: 'Wivvus', description, url: environment.appUrl });
+  /** For the home page, which has the same address for search engines on every site. */
+  setDefault(sport: Sport | null = null): void {
+    const events = sport ? `${sport}s` : 'runs and rides';
+    const title = homeTitle(sport);
+    this.title.setTitle(title);
+    this.setTags({ title, description: `Find and join local ${events} near you.`, url: environment.appUrl });
   }
 
   // Search engines need an address to show an event, so nothing is added without one.

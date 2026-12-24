@@ -8,10 +8,14 @@ import { ApiService } from '../../../services/api/api.service';
 import { AuthService } from '../../../services/authentication/auth.service';
 import { MetricsService } from '../../../services/metrics/metrics.service';
 import { SeoService } from '../../../services/seo/seo.service';
+import { environment } from '../../../environments/environment.development';
 import { Event, Sport } from '../../../models/event.model';
+import { useSites } from '../../../utils/sites.testing';
 import { EventPageComponent } from './eventPage.component';
 
 describe('EventPageComponent', () => {
+  useSites();
+
   let api: jasmine.SpyObj<ApiService>;
   let router: jasmine.SpyObj<Router>;
   let metrics: jasmine.SpyObj<MetricsService>;
@@ -95,6 +99,13 @@ describe('EventPageComponent', () => {
         expect(page.shareText).toContain(page.shareUrl);
         expect(page.shareText).not.toMatch(sport === 'run' ? /\bride\b/i : /\brun\b/i);
         expect(new URL(page.googleCalendarUrl!).searchParams.get('details')).toBe(`https://wivvus.com/${sport}/7`);
+      });
+
+      it("shares the address on the sport's site when it is on", () => {
+        environment.sportSites[sport].enabled = true;
+        open(sport);
+        expect(fixture.componentInstance.shareUrl).toBe(`https://${sport === 'run' ? 'run' : 'cycle'}.wivvus.com/7`);
+        expect(new URL(fixture.componentInstance.googleCalendarUrl!).searchParams.get('details')).toBe(`https://wivvus.com/${sport}/7`);
       });
 
       it('escapes the name in the calendar file', async () => {

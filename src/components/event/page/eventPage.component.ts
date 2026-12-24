@@ -14,6 +14,8 @@ import { LinkifyPipe } from '../../../pipes/linkify.pipe';
 import { escapeIcs } from '../../../utils/escape-ics';
 import { formatEventDate, formatEventDateTime } from '../../../utils/event-time';
 import { SAME_PAGE } from '../../../utils/same-page';
+import { shareUrl } from '../../../utils/sites';
+import { environment } from '../../../environments/environment.development';
 
 /**
  * The detail page shared by all sports. Stats for a particular sport are passed
@@ -240,7 +242,7 @@ export class EventPageComponent implements OnInit, OnDestroy {
       action: 'TEMPLATE',
       text: `wivvus.com - ${this.event.name}`,
       dates: `${fmt(start)}/${fmt(end)}`,
-      details: `https://wivvus.com/${this.sport}/${this.event.id}`,
+      details: `${environment.appUrl}/${this.sport}/${this.event.id}`,
       location
     });
     return `https://calendar.google.com/calendar/render?${params.toString()}`;
@@ -261,7 +263,7 @@ export class EventPageComponent implements OnInit, OnDestroy {
       `DTSTART:${fmt(start)}`,
       `DTEND:${fmt(end)}`,
       `SUMMARY:wivvus.com - ${escapeIcs(this.event.name)}`,
-      `DESCRIPTION:https://wivvus.com/${this.sport}/${this.event.id}`,
+      `DESCRIPTION:${environment.appUrl}/${this.sport}/${this.event.id}`,
       location ? `LOCATION:${escapeIcs(location)}` : '',
       'END:VEVENT',
       'END:VCALENDAR'
@@ -310,9 +312,7 @@ export class EventPageComponent implements OnInit, OnDestroy {
   }
 
   get shareUrl(): string {
-    return this.sport === 'run'
-      ? `https://run.wivvus.com/${this.event.id}`
-      : `https://wivvus.com/${this.sport}/${this.event.id}`;
+    return shareUrl(this.sport, this.event.id);
   }
 
   get shareText(): string {

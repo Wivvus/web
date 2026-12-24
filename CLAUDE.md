@@ -50,8 +50,11 @@ make start-postgres
 - `src/environments/` — `environment.development.ts` is used in source imports; Angular's `fileReplacements` in `angular.json` swaps it for `environment.ts` during production builds. **Do not change the import path.**
 - `src/guards/auth/` — `authGuard` for route protection
 
+**Sites:** wivvus.com has all sports. run.wivvus.com and cycle.wivvus.com have one each, and are switched on in `src/environments` (see [docs/sport-sites.md](docs/sport-sites.md)). `src/utils/sites.ts` maps exact hostnames to sports; never use the Host header itself. `SiteService` says which site this is and goes to the others. While a sport site is off, `server.ts` redirects everything on it to wivvus.com. Canonical URLs, the sitemap and links in emails always use wivvus.com.
+
 **Routing** (`src/app/app.routes.ts`):
-- `/` — EventsListComponent (map + list); `?sport=run` or `?sport=ride` selects a tab, otherwise all sports are shown
+- `/` — EventsListComponent (map + list); `?sport=run` or `?sport=ride` selects a tab, otherwise all sports are shown. A sport site has no tabs and only its own sport.
+- `/:id` — short link to an event, only on the sport sites
 - `/run/:id`, `/ride/:id` — EventDetailComponent and RideDetailComponent, both built on EventPageComponent; an event of the other sport redirects to its own page
 - `/run/:id/review`, `/ride/:id/review` — EventReviewComponent (auth-guarded)
 - `/run/create`, `/run/:id/edit` — create/edit forms (auth-guarded)
@@ -61,10 +64,15 @@ make start-postgres
 - `/login`, `/register`, `/set-password` — auth flows
 - `/auth/google/callback` — OAuth2 code exchange
 
+The login and account pages are only on wivvus.com: on a sport site, `mainSiteGuard` goes there with a `returnUrl`. Likewise `sportGuard` sends the other sport's pages to their own site.
+
 **Auth flow:**
-- Tokens and user info stored in `localStorage` (`id_token`, `user_info`, `auth_provider`)
+- The login is in a cookie that wivvus.com shares with the sport sites (`login-storage.ts`): the token, provider and picture. Everything else comes from the token. Elsewhere, such as on localhost, the cookie is only for that host. Logins from before are moved from `localStorage`.
+- The web server gets the cookie too, but must not use, log or render it. During server rendering nobody is logged in, and `authGuard` leaves the page to the browser. The API must never accept the cookie; it only reads the `Authorization` header.
+- Open pages notice changes to the login when they get the focus (`AuthService.refresh`)
+- A `returnUrl` can come from anyone: always pass it through `safeReturnUrl`, and go there with `SiteService.open`
 - `AuthService` decodes JWTs client-side for expiry checks only; validation is server-side
-- Two auth paths: Google OAuth2 redirect flow (via `getGoogleOAuthUrl()` + callback component) and email/password
+- Two auth paths: Google OAuth2 redirect flow (via `startGoogleLogin()` + callback component, with a random `state` that is checked on return) and email/password
 - `X-Auth-Provider` header sent with requests so backend knows which token type to verify
 
 **Styling:** LESS with CSS custom properties defined globally (`--red`, `--yellow`, `--font`, `--radius-sm`, `--shadow-sm`, etc.). Component styles are scoped via Angular's view encapsulation.

@@ -3,14 +3,20 @@
 
   <div class="flash-message" *ngIf="flashMessage">{{ flashMessage }}</div>
 
-  <nav class="sport-tabs" aria-label="Sport">
-    <a class="sport-tab" [routerLink]="[]" [queryParams]="{ sport: null }" queryParamsHandling="merge"
-      [attr.aria-current]="sport === 'all' ? 'page' : null">All</a>
-    <a class="sport-tab" [routerLink]="[]" [queryParams]="{ sport: 'run' }" queryParamsHandling="merge"
-      [attr.aria-current]="sport === 'run' ? 'page' : null"><sport-icon sport="run" decorative></sport-icon> Runs</a>
-    <a class="sport-tab" [routerLink]="[]" [queryParams]="{ sport: 'ride' }" queryParamsHandling="merge"
-      [attr.aria-current]="sport === 'ride' ? 'page' : null"><sport-icon sport="ride" decorative></sport-icon> Rides</a>
-  </nav>
+  @if (site.sport) {
+    <nav class="sport-tabs" aria-label="Other events">
+      <a class="sport-tab" [href]="mainSite.url">See all events on {{ mainSite.name }}</a>
+    </nav>
+  } @else {
+    <nav class="sport-tabs" aria-label="Sport">
+      <a class="sport-tab" [routerLink]="[]" [queryParams]="{ sport: null }" queryParamsHandling="merge"
+        [attr.aria-current]="sport === 'all' ? 'page' : null">All</a>
+      <a class="sport-tab" [routerLink]="[]" [queryParams]="{ sport: 'run' }" queryParamsHandling="merge"
+        [attr.aria-current]="sport === 'run' ? 'page' : null"><sport-icon sport="run" decorative></sport-icon> Runs</a>
+      <a class="sport-tab" [routerLink]="[]" [queryParams]="{ sport: 'ride' }" queryParamsHandling="merge"
+        [attr.aria-current]="sport === 'ride' ? 'page' : null"><sport-icon sport="ride" decorative></sport-icon> Rides</a>
+    </nav>
+  }
 
   <div class="view-tabs">
     <button class="tab-btn" [class.active]="view === 'list'" (click)="switchView('list')">List</button>

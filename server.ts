@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import bootstrap from './src/main.server';
 import { SSR_RESPONSE } from './src/tokens/ssr.tokens';
+import { environment } from './src/environments/environment.development';
+import { mainUrlFor, siteUrlFor, sportOfHost } from './src/utils/sites';
 
 const SITEMAP_TTL_MS = 60 * 60 * 1000;
 let sitemapCache: { xml: string; at: number } | null = null;
@@ -40,13 +42,14 @@ export function app(): express.Express {
   server.set('view engine', 'html');
   server.set('views', browserDistFolder);
 
-  // Short URLs: {event-type}.wivvus.com/:id → wivvus.com/:event-type/:id
-  // Only fires on subdomains (e.g. run.wivvus.com), not on the canonical domain itself.
-  server.get(/^\/(\d+)$/, (req, res, next) => {
-    const host = req.hostname;
-    const match = host.match(/^([a-z]+)\.wivvus\.com$/);
-    if (match) {
-      res.redirect(301, `https://wivvus.com/${match[1]}${req.path}`);
+  // Everything on a sport site that is off goes to the main site. Browsers remember permanent
+  // redirects, which would get in the way once the site is on.
+  server.use((req, res, next) => {
+    const sport = sportOfHost(req.hostname);
+    if (sport && !environment.sportSites[sport].enabled) {
+      res.redirect(302, mainUrlFor(sport, req.originalUrl));
+    } else if (sport && req.path === '/sitemap.xml') {
+      res.redirect(302, `${environment.appUrl}/sitemap.xml`);
     } else {
       next();
     }
@@ -77,13 +80,15 @@ export function app(): express.Express {
 
   // All regular routes use the Angular engine
   server.get('*', (req, res, next) => {
-    const { protocol, originalUrl, baseUrl, headers } = req;
+    const { originalUrl, baseUrl, hostname } = req;
+    const sport = sportOfHost(hostname);
 
     commonEngine
       .render({
         bootstrap,
         documentFilePath: indexHtml,
-        url: `${protocol}://${headers.host}${originalUrl}`,
+        // Never the Host header itself, which can be anything.
+        url: (sport ? siteUrlFor(sport) : environment.appUrl) + (originalUrl.startsWith('/') ? originalUrl : '/'),
         publicPath: browserDistFolder,
         providers: [
           { provide: APP_BASE_HREF, useValue: baseUrl },

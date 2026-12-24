@@ -2,22 +2,15 @@ import { Injectable, inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient, HttpBackend } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment.development';
 import { MetricsService } from '../metrics/metrics.service';
+import { SiteService } from '../site/site.service';
+import { Login, UserInfo, loadLogin, now, readLogin, removeLogin, saveLogin } from './login-storage';
 import { safeReturnUrl } from '../../utils/return-url';
 
 // Declare Google Identity Services global variable
 declare const google: any;
-
-export interface UserInfo {
-  email: string;
-  name: string;
-  picture: string;
-  sub: string;
-  db_id?: number;
-  provider?: 'google' | 'local';
-}
 
 /** Where a sign-in with Google that is under way will return to, and the state that identifies it. */
 const GOOGLE_LOGIN_KEY = 'google_login';
@@ -27,21 +20,12 @@ const GOOGLE_LOGIN_KEY = 'google_login';
 })
 export class AuthService {
   private platformId = inject(PLATFORM_ID);
-  private tokenSubject!: BehaviorSubject<string | null>;
-  private userSubject!: BehaviorSubject<UserInfo | null>;
-
-  public token$!: Observable<string | null>;
-  public user$!: Observable<UserInfo | null>;
-
+  /** Always null on the server, which doesn't know who is logged in. */
+  private login: Login | null = isPlatformBrowser(this.platformId) ? loadLogin() : null;
   private http: HttpClient;
 
-  constructor(private router: Router, httpBackend: HttpBackend, private metrics: MetricsService) {
+  constructor(private router: Router, httpBackend: HttpBackend, private metrics: MetricsService, private site: SiteService) {
     this.http = new HttpClient(httpBackend);
-    const isBrowser = isPlatformBrowser(this.platformId);
-    this.tokenSubject = new BehaviorSubject<string | null>(isBrowser ? this.getStoredToken() : null);
-    this.userSubject = new BehaviorSubject<UserInfo | null>(isBrowser ? this.getStoredUser() : null);
-    this.token$ = this.tokenSubject.asObservable();
-    this.user$ = this.userSubject.asObservable();
   }
 
   /**
@@ -87,71 +71,43 @@ export class AuthService {
   }
 
   public handleGoogleAuthResponse(token: string, user: { id: number, name: string, email: string, avatar_url: string }): void {
-    this.handleLocalAuthResponse(token, user);
-    this.setProvider('google');
+    this.handleLocalAuthResponse(token, user, 'google');
   }
 
-  /**
-   * Decode JWT token (client-side only - validation happens on backend)
-   */
-  private decodeJWT(token: string): any {
-    try {
-      const base64Url = token.split('.')[1];
-      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-      const jsonPayload = decodeURIComponent(
-        atob(base64)
-          .split('')
-          .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-          .join('')
-      );
-      return JSON.parse(jsonPayload);
-    } catch (error) {
-      console.error('Error decoding JWT:', error);
-      return {};
-    }
-  }
-
-  private setToken(token: string): void {
-    if (isPlatformBrowser(this.platformId)) localStorage.setItem('id_token', token);
-    this.tokenSubject.next(token);
-  }
-
-  public setUser(user: UserInfo): void {
-    if (isPlatformBrowser(this.platformId)) localStorage.setItem('user_info', JSON.stringify(user));
-    this.userSubject.next(user);
-  }
-
-  private getStoredToken(): string | null {
-    return localStorage.getItem('id_token');
-  }
-
-  private getStoredUser(): UserInfo | null {
-    const userStr = localStorage.getItem('user_info');
-    return userStr ? JSON.parse(userStr) : null;
+  public setPicture(picture: string): void {
+    // Not if the person has logged out in another tab since.
+    const login = readLogin();
+    if (login && login.user.sub === this.login?.user.sub) this.login = saveLogin({ token: login.token, provider: login.provider, picture });
   }
 
   public getToken(): string | null {
-    return this.tokenSubject.value;
+    return this.login?.token ?? null;
   }
 
   public getUser(): UserInfo | null {
-    return this.userSubject.value;
+    return this.login?.user ?? null;
   }
 
   public isAuthenticated(): boolean {
-    const token = this.tokenSubject.value;
-    if (!token) return false;
-    try {
-      const payload = this.decodeJWT(token);
-      const expired = payload.exp && payload.exp < Math.floor(Date.now() / 1000);
-      if (expired) {
-        this.logout();
-        return false;
-      }
-    } catch {
-      return false;
-    }
-    return true;
+    if (!this.login) return false;
+    if (this.login.expires > now()) return true;
+    // Another tab may have logged in again since.
+    this.login = readLogin();
+    if (!this.login) this.logout();
+    return !!this.login;
+  }
+
+  /** Catches up with a login, logout or change of account in another tab or on another of our sites. */
+  public refresh(): void {
+    const before = this.login;
+    const after = readLogin();
+    if (before?.token === after?.token && before?.user.picture === after?.user.picture) return;
+    this.login = after;
+    if (before?.user.sub === after?.user.sub) return;
+    this.metrics.syncIdentity(this.getUser());
+    // The page was loaded for someone else. Forms are left alone, to not lose what was typed;
+    // the API still checks who sends them.
+    if (!/\/(create|edit|review)\b/.test(this.router.url)) this.site.reload();
   }
 
   public registerWithEmail(email: string, name: string): Observable<any> {
@@ -168,40 +124,20 @@ export class AuthService {
     );
   }
 
-  public handleLocalAuthResponse(token: string, user: { id: number, name: string, email: string, avatar_url: string }): void {
-    const userInfo: UserInfo = {
-      email: user.email,
-      name: user.name,
-      picture: user.avatar_url || '',
-      sub: String(user.id),
-      db_id: user.id,
-      provider: 'local'
-    };
-    this.setToken(token);
-    this.setProvider('local');
-    this.setUser(userInfo);
+  public handleLocalAuthResponse(token: string, user: { id: number, name: string, email: string, avatar_url: string }, provider = 'local'): void {
+    this.login = saveLogin({ token, provider, picture: user.avatar_url || '' });
     this.metrics.identify(String(user.id), { email: user.email, name: user.name });
     this.metrics.loginCompleted('email');
   }
 
   public getProvider(): string {
-    if (!isPlatformBrowser(this.platformId)) return 'google';
-    return localStorage.getItem('auth_provider') || 'google';
-  }
-
-  private setProvider(provider: string): void {
-    if (isPlatformBrowser(this.platformId)) localStorage.setItem('auth_provider', provider);
+    return this.login?.provider ?? 'google';
   }
 
   public logout(returnUrl: string = '/'): void {
     this.metrics.reset();
-    if (isPlatformBrowser(this.platformId)) {
-      localStorage.removeItem('id_token');
-      localStorage.removeItem('user_info');
-      localStorage.removeItem('auth_provider');
-    }
-    this.tokenSubject.next(null);
-    this.userSubject.next(null);
+    if (isPlatformBrowser(this.platformId)) removeLogin();
+    this.login = null;
 
     if (typeof google !== 'undefined') {
       google.accounts.id.disableAutoSelect();

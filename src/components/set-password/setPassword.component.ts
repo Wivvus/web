@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../services/authentication/auth.service';
+import { SiteService } from '../../services/site/site.service';
+import { safeReturnUrl } from '../../utils/return-url';
 
 @Component({
   selector: 'app-set-password',
@@ -22,7 +24,8 @@ export class SetPasswordComponent implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    private authService: AuthService
+    private authService: AuthService,
+    private site: SiteService
   ) {}
 
   ngOnInit(): void {
@@ -49,7 +52,7 @@ export class SetPasswordComponent implements OnInit {
     this.authService.setPassword(this.token, this.password).subscribe({
       next: (res: any) => {
         this.authService.handleLocalAuthResponse(res.token, res.user);
-        this.router.navigate(['/']);
+        this.site.open(safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl')));
       },
       error: (err) => {
         this.error = err.error?.error || 'Invalid or expired link. Please register again.';

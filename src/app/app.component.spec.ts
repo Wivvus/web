@@ -16,8 +16,8 @@ describe('AppComponent', () => {
   let metrics: jasmine.SpyObj<MetricsService>;
 
   beforeEach(() => {
-    auth = jasmine.createSpyObj('AuthService', ['isAuthenticated', 'logout']);
-    metrics = jasmine.createSpyObj('MetricsService', ['init', 'pageViewed']);
+    auth = jasmine.createSpyObj('AuthService', ['isAuthenticated', 'logout', 'getUser', 'refresh']);
+    metrics = jasmine.createSpyObj('MetricsService', ['init', 'pageViewed', 'syncIdentity']);
     TestBed.configureTestingModule({
       imports: [AppComponent],
       providers: [
@@ -38,6 +38,13 @@ describe('AppComponent', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Stub page');
     await router.navigateByUrl('/run/5');
     expect(fixture.nativeElement.textContent).toContain('Stub page');
+  });
+
+  it('catches up with logins on other tabs and sites when returning to the page', () => {
+    expect(metrics.syncIdentity).toHaveBeenCalledTimes(1);
+    for (const event of [new FocusEvent('focus'), new PageTransitionEvent('pageshow')]) window.dispatchEvent(event);
+    document.dispatchEvent(new CustomEvent('visibilitychange'));
+    expect(auth.refresh).toHaveBeenCalledTimes(3);
   });
 
   it('starts metrics once and records each page view, after redirects', async () => {

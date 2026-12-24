@@ -5,7 +5,11 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../services/authentication/auth.service';
 import { ApiService } from '../../services/api/api.service';
 import { MetricsService } from '../../services/metrics/metrics.service';
+import { SiteService } from '../../services/site/site.service';
 import { safeReturnUrl } from '../../utils/return-url';
+
+/** When someone who was logged in already was last returned to another site. */
+const RETURNED_KEY = 'login_returned_at';
 
 @Component({
   selector: 'app-login',
@@ -33,21 +37,37 @@ export class LoginComponent implements OnInit {
     private apiService: ApiService,
     private router: Router,
     private route: ActivatedRoute,
-    private metrics: MetricsService
+    private metrics: MetricsService,
+    private site: SiteService
   ) {}
 
   ngOnInit(): void {
+    this.returnUrl = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
     if (this.authService.isAuthenticated()) {
-      // Going back to this page after logging in must not break "forward".
-      this.router.navigate(['/'], { replaceUrl: true });
+      this.returnLoggedIn();
       return;
     }
     this.message = this.route.snapshot.queryParamMap.get('message');
-    this.returnUrl = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
   }
 
+  /** For people who are logged in already, for example since before their login was shared with the sport sites. */
+  private returnLoggedIn(): void {
+    if (!this.returnUrl.startsWith('/')) {
+      // A site that can't read the login, such as when its cookies are blocked, may send people straight back here.
+      const justReturned = Date.now() - Number(sessionStorage.getItem(RETURNED_KEY)) < 30_000;
+      sessionStorage.setItem(RETURNED_KEY, String(Date.now()));
+      if (justReturned) {
+        const message = "You're logged in here, but not on the page you came from. Please check that your browser allows its cookies.";
+        this.router.navigate(['/'], { replaceUrl: true, state: { message } });
+        return;
+      }
+    }
+    this.site.open(this.returnUrl);
+  }
+
+  // Once logged in, going back must not lead to this page: it would return again, and could repeat a join.
   googleSignIn(): void {
-    window.location.href = this.authService.startGoogleLogin(this.returnUrl);
+    this.site.leave(this.authService.startGoogleLogin(this.returnUrl), { replace: true });
   }
 
   submitEmailLogin(): void {
@@ -56,7 +76,7 @@ export class LoginComponent implements OnInit {
     this.authService.loginWithEmail(this.email, this.password).subscribe({
       next: (res: any) => {
         this.authService.handleLocalAuthResponse(res.token, res.user);
-        this.router.navigateByUrl(this.returnUrl);
+        this.site.open(this.returnUrl);
       },
       error: (err) => {
         this.loginError = err.error?.error || 'Invalid email or password';

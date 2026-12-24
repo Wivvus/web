@@ -35,6 +35,20 @@ export class MetricsService {
     this.send(posthog => posthog.reset());
   }
 
+  /**
+   * Catches up with a login or logout on another of our sites. PostHog shares its cookie
+   * between them, but prefers what it remembers for each site.
+   */
+  syncIdentity(user: { sub: string; email: string; name: string } | null): void {
+    if (!environment.posthogKey) return;
+    this.send(posthog => {
+      const known = posthog.get_property('$user_state') === 'identified';
+      if (user && known && posthog.get_distinct_id() === user.sub) return;
+      if (known) posthog.reset();
+      if (user) posthog.identify(user.sub, { email: user.email, name: user.name });
+    });
+  }
+
   pageViewed(path: string): void {
     this.send(posthog => posthog.capture('$pageview', { path }));
   }

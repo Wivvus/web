@@ -86,7 +86,8 @@ https://wivvus-web-xxxx.ondigitalocean.app
 ## 5. Add a Custom Domain
 
 1. In the App settings, go to **Domains → Add Domain**.
-2. Enter your domain (e.g. `run.wivvus.com`).
+2. Enter your domain (e.g. `wivvus.com`).
+   For run.wivvus.com and cycle.wivvus.com, follow [sport-sites.md](sport-sites.md) as well.
 3. Add a CNAME record in your DNS provider pointing to the App Platform URL.
 4. App Platform provisions a Let's Encrypt certificate automatically.
 
@@ -97,7 +98,7 @@ https://wivvus-web-xxxx.ondigitalocean.app
 Add the production frontend URL to `ALLOWED_ORIGINS` on the API App:
 
 ```
-https://run.wivvus.com
+https://wivvus.com
 ```
 
 In the API app's settings go to **Environment Variables → ALLOWED_ORIGINS** and update it, then save. This triggers a redeploy.
@@ -112,7 +113,7 @@ In the [Google Cloud Console](https://console.cloud.google.com):
 2. Edit your OAuth 2.0 Client ID.
 3. Under **Authorised JavaScript origins**, add:
    ```
-   https://run.wivvus.com
+   https://wivvus.com
    ```
 
 ---

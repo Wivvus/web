@@ -2,9 +2,7 @@
   <event-stat label="Avg speed" *ngIf="speed">{{ speed }}</event-stat>
   <event-stat label="Ride type" *ngIf="rideType">{{ rideType }}</event-stat>
   <event-stat label="Elevation gain" *ngIf="event.ride?.elevation_gain_m">{{ event.ride?.elevation_gain_m }} m</event-stat>
-  <event-stat label="Route" *ngIf="route">
-    <a class="route-link" [href]="route.url" target="_blank" rel="noopener noreferrer nofollow">{{ route.site }}</a>
-  </event-stat>
+  <ride-route section *ngIf="routeLink || event.ride?.route_polyline" [event]="event" [link]="routeLink"></ride-route>
 </event-page>
 
 <app-not-found sport="ride" *ngIf="notFound"></app-not-found>

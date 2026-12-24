@@ -50,12 +50,22 @@ describe('RideDetailComponent', () => {
     const { When, ...others } = stats();
     expect(When).toMatch(/0?9:30/);
     expect(others).toEqual({
-      'Distance': '62.5 km', 'Avg speed': '25 km/h', 'Ride type': 'Mountain bike', 'Elevation gain': '850 m', 'Route': 'strava.com',
+      'Distance': '62.5 km', 'Avg speed': '25 km/h', 'Ride type': 'Mountain bike', 'Elevation gain': '850 m',
     });
     const link = fixture.nativeElement.querySelector('.route-link');
     expect(link.href).toBe('https://www.strava.com/routes/1');
     expect(link.target).toBe('_blank');
     expect(link.rel).toBe('noopener noreferrer nofollow');
+  });
+
+  it('has a route section after the description if there is a route', () => {
+    const section = () => fixture.nativeElement.querySelector('.detail-main ride-route');
+    open(details);
+    expect(section().textContent).toContain('Open the route on strava.com');
+    open({ ...details, route_url: '', route_polyline: [] });
+    expect(section().querySelector('route-map')).not.toBeNull();
+    open({ ...details, route_url: '' });
+    expect(section()).toBeNull();
   });
 
   it('says when all speeds are welcome', () => {

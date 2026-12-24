@@ -25,6 +25,8 @@
         <div class="detail-description" [innerHTML]="event.description | linkify"></div>
       </div>
 
+      <ng-content select="[section]"></ng-content>
+
       <div class="owner-actions-panel" *ngIf="isOwner" [attr.title]="isInPast ? 'This ' + sport + ' has already taken place' : null">
         <button class="btn-edit" (click)="onEdit()" [disabled]="isInPast">Edit this {{ sport }}</button>
         <button class="btn-delete" (click)="onDelete()" [disabled]="isInPast">Delete this {{ sport }}</button>

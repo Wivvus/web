@@ -7,6 +7,17 @@ export interface LatLng {
   lng: number;
 }
 
+/** Options for Leaflet's icon of an event's meeting point. */
+export const PIN_ICON = {
+  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+  shadowSize: [41, 41]
+};
+
 @Component({
   selector: 'app-map',
   standalone: true,
@@ -35,15 +46,7 @@ export class MapComponent implements AfterViewInit, OnDestroy {
 
     import('leaflet').then(mod => {
       const L = (mod as any).default ?? mod;
-      const defaultIcon = L.icon({
-        iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-        iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-        shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-        iconSize: [25, 41],
-        iconAnchor: [12, 41],
-        popupAnchor: [1, -34],
-        shadowSize: [41, 41]
-      });
+      const defaultIcon = L.icon(PIN_ICON);
 
       setTimeout(() => {
         this.map = L.map(this.mapEl.nativeElement, {

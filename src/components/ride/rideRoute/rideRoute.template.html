@@ -1,0 +1,21 @@
+<h2 class="section-heading">Route</h2>
+<div class="route-parts">
+  @if (route) {
+    <route-map [route]="route" label="Map of the route" [meetingPoint]="meetingPoint"></route-map>
+  }
+  @if (removeError) {
+    <p class="remove-error" role="alert">{{ removeError }}</p>
+  }
+  @if (canRemove) {
+    <div class="route-actions">
+      <button type="button" class="btn-remove-route" [attr.aria-disabled]="removing || null" (click)="removeRoute()">{{ removing ? 'Removing…' : removeError ? 'Try again' : 'Remove route' }}</button>
+      @if (loginExpired) {
+        <button type="button" class="btn-remove-route" (click)="logIn()">Log in</button>
+      }
+    </div>
+  }
+  <p class="remove-status" role="status" tabindex="-1" #statusElement>{{ removed ? 'The uploaded route was removed.' : '' }}</p>
+  @if (link) {
+    <route-link [link]="link"></route-link>
+  }
+</div>

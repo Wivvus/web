@@ -113,6 +113,29 @@ describe('RideFormComponent', () => {
       expect(api.createEvent).not.toHaveBeenCalled();
     });
 
+    it('says what the ride page will show for the link, without blocking it', async () => {
+      await fixture.whenStable();
+      api.createEvent.and.returnValue(of({ event: { id: 9 } }));
+      const hint = () => fixture.nativeElement.querySelector('#route_url_hint').textContent;
+      const type = (link: string): void => {
+        const input = fixture.nativeElement.querySelector('#route_url');
+        input.value = link;
+        input.dispatchEvent(new CustomEvent('input'));
+        fixture.detectChanges();
+      };
+      expect(hint()).toBe('');
+      type('https://www.komoot.com/de-de/tour/1');
+      expect(hint()).toContain('offer to show its map from Komoot');
+      type('https:/');
+      expect(hint()).toBe('');
+      type('https://strava.app.link/abc');
+      expect(hint()).toContain('will show this link without a map');
+
+      fillRequired();
+      component.onSubmit();
+      expect(api.createEvent.calls.mostRecent().args[0].ride?.route_url).toBe('https://strava.app.link/abc');
+    });
+
     it('sends one request when submitted twice before the response', () => {
       api.createEvent.and.returnValue(new Subject());
       fillRequired();

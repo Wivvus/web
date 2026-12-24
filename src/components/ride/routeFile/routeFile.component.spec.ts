@@ -1,7 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { of, Subject, throwError } from 'rxjs';
 import { ApiService } from '../../../services/api/api.service';
-import { Event, GpxSummary } from '../../../models/event.model';
+import { Event, GpxSummary, RouteLines } from '../../../models/event.model';
+import { RouteMapComponent } from '../routeMap/routeMap.component';
 import { RouteFileComponent } from './routeFile.component';
 
 describe('RouteFileComponent', () => {
@@ -10,6 +12,8 @@ describe('RouteFileComponent', () => {
   let component: RouteFileComponent;
 
   const summary: GpxSummary = { distance_km: 42.3, elevation_gain_m: 510, polyline: [] };
+  // Without points no map is loaded.
+  const storedRoute: RouteLines = [[]];
   const good = new File(['<gpx/>'], 'loop.gpx');
   const bad = new File(['hello'], 'bad.gpx');
 
@@ -32,12 +36,14 @@ describe('RouteFileComponent', () => {
     fixture.detectChanges();
   }
 
+  const map = () => fixture.debugElement.query(By.directive(RouteMapComponent))?.componentInstance as RouteMapComponent | undefined;
+
   function open(stored = false): void {
     fixture = TestBed.createComponent(RouteFileComponent);
     component = fixture.componentInstance;
     component.event = new Event();
     component.ride = { avg_speed_kmh: null, all_speeds: false, ride_type: '', elevation_gain_m: null, route_url: '' };
-    component.stored = stored;
+    component.stored = stored ? storedRoute : undefined;
     fixture.detectChanges();
   }
 
@@ -160,5 +166,35 @@ describe('RouteFileComponent', () => {
     expect(component.change).toBe('remove');
     press('Keep current route');
     expect(component.change).toBeNull();
+  });
+
+  it('draws the route that the ride will have', () => {
+    open();
+    expect(map()).toBeUndefined();
+    open(true);
+    expect(map()!.route).toBe(storedRoute);
+    expect(map()!.label).toBe('Map of the uploaded route');
+    choose(good);
+    expect(map()!.route).toBe(summary.polyline);
+    expect(map()!.label).toBe('Map of the route in loop.gpx');
+    choose(bad);
+    expect(map()!.route).toBe(summary.polyline);
+    press('Keep current route');
+    expect(map()!.route).toBe(storedRoute);
+    press('Remove route');
+    expect(map()).toBeUndefined();
+    press('Keep current route');
+    expect(map()!.route).toBe(storedRoute);
+  });
+
+  it('does not draw the saved route when it is not known what is stored', () => {
+    open(true);
+    fixture.componentRef.setInput('unknown', true);
+    fixture.detectChanges();
+    expect(map()).toBeUndefined();
+    choose(good);
+    expect(map()!.label).toBe('Map of the route in loop.gpx');
+    press('Remove any uploaded route');
+    expect(map()).toBeUndefined();
   });
 });

@@ -1,0 +1,8 @@
+@if (lines.length) {
+  <div #mapEl class="route-map" role="region" [attr.aria-label]="label" aria-describedby="route_map_description"></div>
+}
+<p class="route-map-description" id="route_map_description">
+  {{ description }}
+  @if (lines.length && meetingPoint) { The pin is the meeting point. }
+  @if (touch) { Use two fingers to move the map. }
+</p>

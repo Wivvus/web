@@ -1,0 +1,50 @@
+:host {
+  display: block;
+  padding: 1rem 1.25rem;
+  background: var(--white);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.route-link {
+  display: block;
+  font-weight: 600;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.btn-embed {
+  min-height: 44px;
+  margin-top: 0.75rem;
+  padding: 0.4rem 1.25rem;
+  background: var(--yellow);
+  color: var(--black);
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: var(--font);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover { background: var(--yellow-dark); }
+
+  &:focus-visible {
+    outline: 2px solid var(--black);
+    outline-offset: 2px;
+  }
+}
+
+.route-link-note {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.route-embed {
+  display: block;
+  width: 100%;
+  max-width: 600px;
+  // Always leaves some of the page to scroll by, as the site's map may use every touch.
+  height: min(650px, 75vh);
+  margin: 0.75rem auto 0;
+  border: none;
+}

@@ -6,10 +6,11 @@ import { Observable } from 'rxjs';
 import { ApiService } from '../../../services/api/api.service';
 import { AuthService } from '../../../services/authentication/auth.service';
 import { MetricsService } from '../../../services/metrics/metrics.service';
-import { Event, RIDE_TYPES, RideDetails } from '../../../models/event.model';
+import { Event, RIDE_TYPES, RideDetails, RouteLines } from '../../../models/event.model';
 import { EventFormFieldsComponent } from '../../event/form/eventFormFields.component';
 import { HeaderComponent } from '../../header/header.component';
-import { gpxError, RouteFileComponent } from '../routeFile/routeFile.component';
+import { parseRouteLink } from '../../../utils/route-link';
+import { gpxError, gpxUnchanged, RouteFileComponent } from '../routeFile/routeFile.component';
 
 /** Creates a ride, or edits an existing one if the route has an ID. */
 @Component({
@@ -25,8 +26,8 @@ export class RideFormComponent implements OnInit, OnDestroy {
   id: number | null = null;
   event?: Event;
   ride: RideDetails = { avg_speed_kmh: null, all_speeds: false, ride_type: '', elevation_gain_m: null, route_url: '' };
-  /** Whether the ride had a GPX file when it was loaded. */
-  hasRoute = false;
+  /** The route from the ride's GPX file, if it had one when it was loaded. */
+  storedRoute?: RouteLines;
   /** Set if an upload or removal may or may not have worked. Only a successful one, which leaves the form, settles it. */
   routeUnknown = false;
   detailsMissing = false;
@@ -87,7 +88,7 @@ export class RideFormComponent implements OnInit, OnDestroy {
         this.detailsMissing = !event.ride;
         if (!event.ride) return;
         const { route_polyline, ...details } = event.ride;
-        this.hasRoute = !!route_polyline;
+        this.storedRoute = route_polyline;
         // The server uses 0 for values that weren't given.
         this.ride = {
           ...details,
@@ -145,9 +146,18 @@ export class RideFormComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** What the ride page will show for the link. */
+  get routeLinkHint(): string {
+    const link = parseRouteLink(this.ride.route_url);
+    if (!link) return '';
+    return link.embed
+      ? `The ride page will link to this route and offer to show its map from ${link.embed.site}, which only works if the route is public.`
+      : 'The ride page will show this link without a map. We can only show maps for links to public Strava routes, RideWithGPS routes and Komoot tours.';
+  }
+
   get skipLabel(): string | null {
     if (this.routeUnknown) return this.routeError?.change === 'remove' ? null : 'Remove any uploaded route';
-    return this.hasRoute ? 'Continue without changing the route' : 'Continue without the file';
+    return this.storedRoute ? 'Continue without changing the route' : 'Continue without the file';
   }
 
   /**
@@ -204,10 +214,7 @@ export class RideFormComponent implements OnInit, OnDestroy {
       this.id = id;
       this.location.replaceState(`/ride/${id}/edit`);
     }
-    // Only these responses from the API itself mean that nothing was changed. After other
-    // errors, such as a lost connection to its database, the change may have been made.
-    const unchanged = typeof err.error?.error === 'string' && (err.status < 500 || err.status === 503);
-    this.routeUnknown ||= !unchanged;
+    this.routeUnknown ||= !gpxUnchanged(err);
     const removing = change === 'remove';
     let problem = removing ? 'the route was not removed' : 'the route was not uploaded';
     if (this.routeUnknown) problem = removing ? 'a route may still be public' : "we don't know if the route was uploaded";

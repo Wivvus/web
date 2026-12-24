@@ -46,10 +46,11 @@
         <div class="form-group">
           <label class="form-label" for="route_url">Route Link <span class="form-label-hint">(optional — Strava, RideWithGPS or Komoot)</span></label>
           <input class="form-input" type="url" id="route_url" name="route_url"
-            [(ngModel)]="ride.route_url" placeholder="https://www.strava.com/routes/…">
+            [(ngModel)]="ride.route_url" placeholder="https://www.strava.com/routes/…" aria-describedby="route_url_hint">
+          <p class="route-link-hint" id="route_url_hint" role="status">{{ routeLinkHint }}</p>
         </div>
 
-        <route-file [event]="event" [ride]="ride" [stored]="hasRoute" [unknown]="routeUnknown" [disabled]="loading" (logIn)="logInAgain()"></route-file>
+        <route-file [event]="event" [ride]="ride" [stored]="storedRoute" [unknown]="routeUnknown" [disabled]="loading" (logIn)="logInAgain()"></route-file>
       </event-form-fields>
 
       <p *ngIf="error" class="form-error" role="alert">{{ error }}</p>
@@ -59,7 +60,7 @@
         <div class="route-error-actions">
           <button type="button" class="btn-secondary" (click)="onSubmit()">Try again</button>
           <button type="button" class="btn-secondary" *ngIf="skipLabel" (click)="skipRoute()">{{ skipLabel }}</button>
-          <button type="button" class="btn-secondary" *ngIf="routeUnknown && hasRoute" (click)="onSubmit(true)">Leave it and open the ride</button>
+          <button type="button" class="btn-secondary" *ngIf="routeUnknown && storedRoute" (click)="onSubmit(true)">Leave it and open the ride</button>
         </div>
       </div>
       <p class="route-progress" role="status">{{ savingRoute ? 'Your ride is saved. Updating its route…' : '' }}</p>

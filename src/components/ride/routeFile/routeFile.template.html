@@ -15,4 +15,6 @@
     <button type="button" class="btn-route-file" *ngIf="unusedNumbers && !checking" [disabled]="disabled" (click)="useNumbers()">Use {{ unusedNumbers }} from the file</button>
     <button type="button" class="btn-route-file" *ngIf="discardLabel" [disabled]="disabled" (click)="discard()">{{ discardLabel }}</button>
   </div>
+
+  <route-map *ngIf="preview" [route]="preview" [label]="choice ? 'Map of the route in ' + choice.file.name : 'Map of the uploaded route'"></route-map>
 </div>

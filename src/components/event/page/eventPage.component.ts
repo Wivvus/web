@@ -16,7 +16,8 @@ import { formatEventDate, formatEventDateTime } from '../../../utils/event-time'
 
 /**
  * The detail page shared by all sports. Stats for a particular sport are passed
- * as content, as <event-stat> elements, and shown after the start time.
+ * as content, as <event-stat> elements, and shown after the start time. Content with a
+ * "section" attribute is shown after the description.
  */
 @Component({
   selector: 'event-page',

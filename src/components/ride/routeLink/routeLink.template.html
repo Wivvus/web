@@ -1,0 +1,16 @@
+<a class="route-link" [href]="link.url" target="_blank" rel="noopener noreferrer nofollow">Open the route on {{ link.host }}</a>
+@if (link.embed; as embed) {
+  <button type="button" class="btn-embed" (click)="toggleMap()">{{ embedUrl ? 'Hide' : 'Show' }} map from {{ embed.site }}</button>
+  <p class="route-link-note" role="status">
+    @if (embedUrl) {
+      If you can't see a map below, the route may be private or no longer exist. You can still try the link above.
+    } @else {
+      This loads content from {{ embed.site }}, which may set cookies. It only works for public routes.
+    }
+  </p>
+  @if (embedUrl) {
+    <!-- These sites need scripts and their own storage to show a map. Everything else, such as opening windows, stays blocked. -->
+    <iframe class="route-embed" [title]="'Route map from ' + embed.site" loading="lazy" referrerpolicy="no-referrer"
+      sandbox="allow-scripts allow-same-origin" [src]="embedUrl"></iframe>
+  }
+}

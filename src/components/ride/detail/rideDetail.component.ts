@@ -6,14 +6,16 @@ import { ApiService } from '../../../services/api/api.service';
 import { EventLoadErrorService } from '../../../services/event-load-error/event-load-error.service';
 import { Event } from '../../../models/event.model';
 import { formatRideType, formatSpeed } from '../../../utils/event-stats';
+import { parseRouteLink, RouteLink } from '../../../utils/route-link';
 import { EventPageComponent } from '../../event/page/eventPage.component';
 import { EventStatComponent } from '../../event/stat/eventStat.component';
 import { NotFoundComponent } from '../../not-found/notFound.component';
+import { RideRouteComponent } from '../rideRoute/rideRoute.component';
 
 @Component({
   selector: 'ride-detail',
   standalone: true,
-  imports: [CommonModule, EventPageComponent, EventStatComponent, NotFoundComponent],
+  imports: [CommonModule, EventPageComponent, EventStatComponent, NotFoundComponent, RideRouteComponent],
   templateUrl: './rideDetail.template.html',
   styleUrl: './rideDetail.style.less'
 })
@@ -22,7 +24,7 @@ export class RideDetailComponent implements OnInit {
   notFound = false;
   speed = '';
   rideType = '';
-  route: { url: string, site: string } | null = null;
+  routeLink: RouteLink | null = null;
   private destroyRef = inject(DestroyRef);
 
   constructor(
@@ -39,20 +41,9 @@ export class RideDetailComponent implements OnInit {
         this.event = event;
         this.speed = formatSpeed(event);
         this.rideType = formatRideType(event);
-        this.route = this.parseRoute(event.ride?.route_url);
+        this.routeLink = parseRouteLink(event.ride?.route_url);
       },
       error: err => this.notFound = this.loadError.handle(err)
     });
-  }
-
-  /** The link comes from the creator, so only accept web addresses and show where it really goes. */
-  private parseRoute(link?: string): { url: string, site: string } | null {
-    try {
-      const url = new URL(link ?? '');
-      if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
-      return { url: url.href, site: url.hostname.replace(/^www\./, '') };
-    } catch {
-      return null;
-    }
   }
 }

@@ -2,7 +2,8 @@ import { Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewChil
 import { CommonModule } from '@angular/common';
 import { Subscription } from 'rxjs';
 import { ApiService } from '../../../services/api/api.service';
-import { Event, GpxSummary, RideDetails } from '../../../models/event.model';
+import { Event, GpxSummary, RideDetails, RouteLines } from '../../../models/event.model';
+import { RouteMapComponent } from '../routeMap/routeMap.component';
 
 /** The API's limit. */
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
@@ -16,7 +17,7 @@ const UNKNOWN = "We don't know which route this ride has now, if any.";
 @Component({
   selector: 'route-file',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouteMapComponent],
   templateUrl: './routeFile.template.html',
   styleUrls: ['../../event/form/eventForm.style.less', './routeFile.style.less']
 })
@@ -25,8 +26,8 @@ export class RouteFileComponent implements OnDestroy {
   @Input({ required: true }) event!: Event;
   /** The elevation is filled in from the file. */
   @Input({ required: true }) ride!: RideDetails;
-  /** Whether the saved ride already has a file. */
-  @Input() stored = false;
+  /** The route from the saved ride's file, if it already has one. */
+  @Input() stored?: RouteLines;
   /**
    * Whether an upload or removal may or may not have worked. From then on, a file is
    * either uploaded or removed when saving, so that no route stays public unnoticed.
@@ -54,6 +55,11 @@ export class RouteFileComponent implements OnDestroy {
   /** What to do once the ride has been saved: upload this file, remove the saved one, or nothing. */
   get change(): File | 'remove' | null {
     return this.choice?.file ?? (this.removing || this.unknown ? 'remove' : null);
+  }
+
+  /** The route that the ride will have after saving, if that is known. */
+  get preview(): RouteLines | undefined {
+    return this.choice?.summary.polyline ?? (this.change ? undefined : this.stored);
   }
 
   get status(): string {
@@ -185,6 +191,15 @@ export function gpxError(err: any, sentFile = true): string {
   // Browsers also report 0 if the file has changed since it was chosen.
   if (err.status === 0) return `please check your connection and try again${sentFile ? ', or choose the file again' : ''}`;
   return err.error?.error || (err.status === 413 ? TOO_LARGE : 'something went wrong, please try again');
+}
+
+/**
+ * Whether a failed upload or removal left the ride's route as it was. Only these responses
+ * from the API itself mean that. After other errors, such as a lost connection to its
+ * database, the change may have been made.
+ */
+export function gpxUnchanged(err: any): boolean {
+  return typeof err.error?.error === 'string' && (err.status < 500 || err.status === 503);
 }
 
 function isEmpty(value: number | null): boolean {

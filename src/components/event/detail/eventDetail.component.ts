@@ -42,6 +42,7 @@ export class EventDetailComponent implements OnInit, OnDestroy {
   private platformId = inject(PLATFORM_ID);
   private response = inject(SSR_RESPONSE, { optional: true });
   private destroyRef = inject(DestroyRef);
+  private destroyed = false;
 
   constructor(
     private route: ActivatedRoute,
@@ -89,6 +90,7 @@ export class EventDetailComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.seo.removeStructuredData();
   }
 
@@ -282,6 +284,7 @@ export class EventDetailComponent implements OnInit, OnDestroy {
     this.apiService.deleteEvent(this.event.id).subscribe({
       next: () => {
         this.metrics.eventDeleted(this.event!.id);
+        if (this.destroyed) return;
         this.router.navigate(['/']);
       },
       error: err => this.deleteError = this.failureMessage(err, 'deleting this run')

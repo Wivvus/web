@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -17,13 +18,15 @@ import { eventLocalParts } from '../../../utils/event-time';
   templateUrl: './editEvent.template.html',
   styleUrl: './editEvent.style.less'
 })
-export class EditEventComponent implements OnInit {
+export class EditEventComponent implements OnInit, OnDestroy {
   event?: Event;
   startDate: string = "";
   startTime: string = "";
   error: string | null = null;
   loading = false;
   optionTexts: string[] = [];
+  private destroyRef = inject(DestroyRef);
+  private destroyed = false;
 
   constructor(
     private route: ActivatedRoute,
@@ -35,7 +38,8 @@ export class EditEventComponent implements OnInit {
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
-    this.apiService.getEvent(id).subscribe({
+    // A late response must not navigate away from the next page.
+    this.apiService.getEvent(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: event => {
         if (event.start_time && new Date(event.start_time) < new Date()) {
           this.router.navigate(['/run', event.id]);
@@ -57,6 +61,10 @@ export class EditEventComponent implements OnInit {
       },
       error: () => this.router.navigate(['/'])
     });
+  }
+
+  ngOnDestroy(): void {
+    this.destroyed = true;
   }
 
   get pin(): LatLng | undefined {
@@ -104,9 +112,11 @@ export class EditEventComponent implements OnInit {
     this.apiService.updateEvent(this.event.id, this.event, options).subscribe({
       next: () => {
         this.metrics.eventEdited(this.event!.id);
+        if (this.destroyed) return;
         this.router.navigate(['/run', this.event!.id]);
       },
       error: (err) => {
+        if (this.destroyed) return;
         this.loading = false;
         if (err.status === 401) {
           this.router.navigate(['/login']);

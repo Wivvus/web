@@ -24,6 +24,7 @@
   --radius-md:     10px;
   --radius-lg:     16px;
   --header-height: 56px;
+  --footer-height: calc(44px + env(safe-area-inset-bottom, 0px));
   --font:          'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -37,6 +38,9 @@
 html {
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
+
+  // Keeps what gets the keyboard focus out from behind the cookie notice.
+  &:has(app-cookie-notice section) { scroll-padding-bottom: 11rem; }
 }
 
 body {
@@ -70,7 +74,7 @@ a {
 
 /* ---------- Shared Utility Classes ---------- */
 .page {
-  min-height: 100vh;
+  min-height: calc(100vh - var(--footer-height));
   background-color: var(--bg);
 }
 

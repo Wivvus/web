@@ -10,9 +10,6 @@ import { Login, UserInfo, currentLogin, loadLogin, now, removeLogin, saveLogin }
 import { safeReturnUrl } from '../../utils/return-url';
 import { mainUrlFor, sportOfHost } from '../../utils/sites';
 
-// Declare Google Identity Services global variable
-declare const google: any;
-
 /** Where a sign-in with Google that is under way will return to, and the state that identifies it. */
 const GOOGLE_LOGIN_KEY = 'google_login';
 
@@ -160,10 +157,6 @@ export class AuthService {
   public logout(returnUrl: string = '/'): void {
     if (isPlatformBrowser(this.platformId)) removeLogin();
     this.login = null;
-
-    if (typeof google !== 'undefined') {
-      google.accounts.id.disableAutoSelect();
-    }
 
     this.router.navigateByUrl(returnUrl);
     // Last, as PostHog throws an error if the browser blocks all storage.

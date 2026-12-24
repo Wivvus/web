@@ -1,0 +1,51 @@
+// Stays at the bottom of the screen while scrolling, and has its own place below
+// the footer, so everything can be scrolled out from behind it.
+:host {
+  position: sticky;
+  bottom: 0;
+  z-index: 1500; // above the map's panels, below the header and its menu
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+  padding: 0.5rem 1rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+  background: var(--white);
+  border-top: 3px solid var(--yellow);
+  box-shadow: 0 -2px 8px rgba(0,0,0,0.18);
+}
+
+.notice-text {
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--text);
+
+  a {
+    font-weight: 600;
+    text-decoration: underline;
+  }
+}
+
+.notice-buttons {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 24rem;
+
+  button {
+    flex: 1 1 0;
+    padding: 0.5rem;
+
+    &:focus-visible {
+      outline: 3px solid var(--black);
+      outline-offset: 2px;
+    }
+  }
+}
+
+@media (min-width: 1100px) {
+  .notice-buttons { width: 20rem; }
+}

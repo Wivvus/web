@@ -4,6 +4,7 @@ import { Title } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { AccountComponent } from '../components/account/account.component';
 import { AuthGoogleCallbackComponent } from '../components/auth-google-callback/authGoogleCallback.component';
+import { CookiesComponent } from '../components/cookies/cookies.component';
 import { CreateEventComponent } from '../components/event/create/createEvent.component';
 import { EditEventComponent } from '../components/event/edit/editEvent.component';
 import { EventDetailComponent } from '../components/event/detail/eventDetail.component';
@@ -70,6 +71,17 @@ describe('Routes', () => {
     ['/ride/create', RideFormComponent], ['/ride/7/edit', RideFormComponent], ['/ride/7/review', EventReviewComponent], ['/ride/7', RideDetailComponent],
     ['/events/create', CreateEventComponent], ['/events/7/edit', EditEventComponent], ['/events/7', EventDetailComponent],
   ];
+
+  describe('to the cookie page', () => {
+    useSites('run', 'ride');
+    for (const host of ['wivvus.com', 'run.wivvus.com', 'cycle.wivvus.com']) {
+      it(`work on ${host}`, async () => {
+        start(host);
+        expect(await open('/cookies')).toBe(CookiesComponent);
+        expect(leave).not.toHaveBeenCalled();
+      });
+    }
+  });
 
   for (const [name, hosts, on] of [
     ['with the sport sites off', ['wivvus.com', 'run.wivvus.com', 'evil.example', 'localhost'], []],

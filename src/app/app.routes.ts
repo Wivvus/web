@@ -14,6 +14,7 @@ import { EventDetailComponent } from '../components/event/detail/eventDetail.com
 import { EditEventComponent } from '../components/event/edit/editEvent.component';
 import { AccountComponent } from '../components/account/account.component';
 import { NotFoundComponent } from '../components/not-found/notFound.component';
+import { CookiesComponent } from '../components/cookies/cookies.component';
 import { EventReviewComponent } from '../components/event/review/eventReview.component';
 import { RideDetailComponent } from '../components/ride/detail/rideDetail.component';
 import { RideFormComponent } from '../components/ride/form/rideForm.component';
@@ -112,6 +113,9 @@ export const routes: Routes = [
       }
     ]
   },
+
+  // On every site
+  { path: 'cookies', component: CookiesComponent },
 
   // Short links, only on the sport sites
   { path: ':id', component: EventDetailComponent, title: 'Event', canMatch: [shortLink('run')] },

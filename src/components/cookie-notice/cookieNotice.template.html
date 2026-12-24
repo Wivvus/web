@@ -1,0 +1,12 @@
+@if (isBrowser && (cookieChoice.choice$ | async) === null) {
+  <section class="notice" aria-label="Cookies">
+    <p class="notice-text">
+      Can we use optional cookies to see how you use Wivvus? If you log in, we link this to your account.
+      <a routerLink="/cookies">About cookies</a>
+    </p>
+    <div class="notice-buttons">
+      <button type="button" class="btn-primary" (click)="cookieChoice.choose('accepted')">Accept</button>
+      <button type="button" class="btn-primary" (click)="cookieChoice.choose('rejected')">Reject optional</button>
+    </div>
+  </section>
+}

@@ -1,8 +1,10 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { AppComponent } from './app.component';
 import { AuthService } from '../services/authentication/auth.service';
+import { CookieChoice, CookieChoiceService } from '../services/cookie-choice/cookie-choice.service';
 import { MetricsService } from '../services/metrics/metrics.service';
 import { SAME_PAGE } from '../utils/same-page';
 
@@ -14,10 +16,14 @@ describe('AppComponent', () => {
   let router: Router;
   let auth: jasmine.SpyObj<AuthService>;
   let metrics: jasmine.SpyObj<MetricsService>;
+  let choice$: BehaviorSubject<CookieChoice>;
+  const user = { sub: '3', db_id: 3, email: 'ana@example.test', name: 'Ana', picture: '' };
 
   beforeEach(() => {
     auth = jasmine.createSpyObj('AuthService', ['isAuthenticated', 'logout', 'getUser', 'refresh']);
-    metrics = jasmine.createSpyObj('MetricsService', ['init', 'pageViewed', 'syncIdentity']);
+    auth.getUser.and.returnValue(user);
+    choice$ = new BehaviorSubject<CookieChoice>(null);
+    metrics = jasmine.createSpyObj('MetricsService', ['consentGiven', 'consentMissing', 'pageViewed']);
     TestBed.configureTestingModule({
       imports: [AppComponent],
       providers: [
@@ -27,6 +33,7 @@ describe('AppComponent', () => {
         ]),
         { provide: AuthService, useValue: auth },
         { provide: MetricsService, useValue: metrics },
+        { provide: CookieChoiceService, useValue: { choice$ } },
       ],
     });
     router = TestBed.inject(Router);
@@ -41,7 +48,6 @@ describe('AppComponent', () => {
   });
 
   it('catches up with logins on other tabs and sites when returning to the page', () => {
-    expect(metrics.syncIdentity).toHaveBeenCalledTimes(1);
     for (const event of [new FocusEvent('focus'), new PageTransitionEvent('pageshow')]) window.dispatchEvent(event);
     document.dispatchEvent(new CustomEvent('visibilitychange'));
     expect(auth.refresh).toHaveBeenCalledTimes(3);
@@ -55,10 +61,38 @@ describe('AppComponent', () => {
     expect(notice()).toContain('Your browser is blocking cookies');
   });
 
-  it('starts metrics once and records each page view, after redirects', async () => {
+  it('has a link to the cookies page on every page', async () => {
+    const link = () => fixture.nativeElement.querySelector('footer a').getAttribute('href');
+    expect(link()).toBe('/cookies');
+    await router.navigateByUrl('/login');
+    expect(link()).toBe('/cookies');
+  });
+
+  it('starts metrics only after consent, and then counts the open page', async () => {
+    await router.navigateByUrl('/run/5');
+    expect(metrics.consentMissing).toHaveBeenCalledTimes(1);
+    expect(metrics.consentGiven).not.toHaveBeenCalled();
+    metrics.pageViewed.calls.reset();
+
+    choice$.next('accepted');
+    expect(metrics.consentGiven).toHaveBeenCalledOnceWith(user);
+    expect(metrics.pageViewed.calls.allArgs()).toEqual([['/run/5']]);
+
+    choice$.next('rejected');
+    expect(metrics.consentMissing).toHaveBeenCalledTimes(2);
+    expect(metrics.pageViewed).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the first page view to the navigation when consent was given earlier', async () => {
+    choice$.next('accepted');
+    expect(metrics.pageViewed).not.toHaveBeenCalled();
+    await router.navigateByUrl('/run/5');
+    expect(metrics.pageViewed.calls.allArgs()).toEqual([['/run/5']]);
+  });
+
+  it('records each page view, after redirects', async () => {
     await router.navigateByUrl('/login');
     await router.navigateByUrl('/events/5');
-    expect(metrics.init).toHaveBeenCalledTimes(1);
     expect(metrics.pageViewed.calls.allArgs()).toEqual([['/login'], ['/run/5']]);
   });
 

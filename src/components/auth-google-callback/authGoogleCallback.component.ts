@@ -10,7 +10,7 @@ import { SiteService } from '../../services/site/site.service';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div style="display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:system-ui,sans-serif;color:#555;">
+    <div style="display:flex;align-items:center;justify-content:center;min-height:calc(100vh - var(--footer-height));font-family:system-ui,sans-serif;color:#555;">
       <p>{{ message }}</p>
     </div>
   `

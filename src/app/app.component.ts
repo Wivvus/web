@@ -1,15 +1,17 @@
 import { Component, HostListener, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterOutlet, Router, NavigationEnd } from '@angular/router';
+import { RouterLink, RouterOutlet, Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../services/authentication/auth.service';
 import { MetricsService } from '../services/metrics/metrics.service';
+import { CookieChoiceService } from '../services/cookie-choice/cookie-choice.service';
+import { CookieNoticeComponent } from '../components/cookie-notice/cookieNotice.component';
 import { SAME_PAGE } from '../utils/same-page';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, CommonModule],
+  imports: [RouterOutlet, RouterLink, CommonModule, CookieNoticeComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.less'
 })
@@ -19,12 +21,20 @@ export class AppComponent implements OnInit {
   constructor(
     private authService: AuthService,
     private router: Router,
-    private metrics: MetricsService
+    private metrics: MetricsService,
+    private cookieChoice: CookieChoiceService
   ) {}
 
   ngOnInit(): void {
-    this.metrics.init();
-    this.metrics.syncIdentity(this.authService.getUser());
+    this.cookieChoice.choice$.subscribe(choice => {
+      if (choice !== 'accepted') {
+        this.metrics.consentMissing();
+        return;
+      }
+      this.metrics.consentGiven(this.authService.getUser());
+      // Counts the page that was already open. When a page loads, the navigation below does.
+      if (this.router.navigated) this.metrics.pageViewed(this.router.url);
+    });
     this.router.events.pipe(
       filter(e => e instanceof NavigationEnd && this.router.getCurrentNavigation()?.extras.info !== SAME_PAGE)
     ).subscribe(e => {

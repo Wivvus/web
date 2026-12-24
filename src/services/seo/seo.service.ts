@@ -38,6 +38,11 @@ export class SeoService {
     this.setTags({ title, description: `Find and join local ${events} near you.`, url: environment.appUrl });
   }
 
+  setPage(title: string, description: string, path: string): void {
+    this.title.setTitle(`${title} | Wivvus`);
+    this.setTags({ title, description, url: `${environment.appUrl}${path}` });
+  }
+
   // Search engines need an address to show an event, so nothing is added without one.
   private setStructuredData(event: Event, url: string): void {
     this.removeStructuredData();

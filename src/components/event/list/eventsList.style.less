@@ -1,6 +1,6 @@
 .events-page {
   --sport-tabs-height: 56px;
-  min-height: 100vh;
+  min-height: calc(100vh - var(--footer-height));
   background: var(--bg);
 }
 
@@ -126,6 +126,16 @@
 .map-view {
   position: relative;
   height: calc(100vh - var(--header-height) - var(--sport-tabs-height) - 44px);
+
+  // Leaves room for the footer, except on short screens, where the panels need it.
+  @media (min-height: 616px) {
+    height: calc(100vh - var(--header-height) - var(--sport-tabs-height) - 44px - var(--footer-height));
+  }
+
+  // The filters start open at this width, and need this height.
+  @media (min-width: 768px) {
+    min-height: 26rem;
+  }
 }
 
 .map-sidebar {

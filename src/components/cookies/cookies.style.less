@@ -1,0 +1,67 @@
+:host {
+  display: block;
+}
+
+.cookies-content {
+  overflow-wrap: anywhere;
+
+  h1 { margin: 0.75rem 0 0.5rem; }
+  h2 { margin: 2rem 0 0.5rem; }
+  h3 { margin: 1.25rem 0 0.35rem; }
+
+  p, dd, li { color: var(--text); }
+  p + p { margin-top: 0.75rem; }
+
+  ul {
+    margin: 0.5rem 0;
+    padding-left: 1.25rem;
+  }
+
+  ul + p { margin-top: 0.75rem; }
+}
+
+dl {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  gap: 0.25rem 0.75rem;
+  font-size: 0.95rem;
+}
+
+dt {
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.choice {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+
+  h2 { margin: 0; }
+}
+
+// Has its height before the browser knows the choice, so nothing moves.
+.choice-state {
+  min-height: 3em;
+  margin: 0.25rem 0 0.75rem;
+
+  @media (min-width: 768px) { min-height: 1.5em; }
+}
+
+.choice-buttons {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 24rem;
+
+  button {
+    flex: 1 1 0;
+    padding: 0.5rem;
+
+    &[aria-pressed="true"] {
+      background: var(--yellow);
+
+      &::before { content: '✓'; }
+    }
+  }
+}

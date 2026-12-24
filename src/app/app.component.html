@@ -1,2 +1,7 @@
+<!-- First, so that the keyboard reaches it before the page. It's shown at the bottom. -->
+<app-cookie-notice></app-cookie-notice>
 <p *ngIf="loginUnsaved" class="login-unsaved" role="status">Your browser is blocking cookies, so you'll be logged out when you close or reload this page.</p>
 <router-outlet></router-outlet>
+<footer class="site-footer">
+  <a routerLink="/cookies">Cookies</a>
+</footer>

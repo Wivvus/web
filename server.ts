@@ -17,6 +17,7 @@ async function buildSitemap(): Promise<string> {
 
   const staticUrls = [
     `<url><loc>${siteUrl}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>`,
+    `<url><loc>${siteUrl}/cookies</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>`,
   ];
 
   const res = await fetch(`${apiUrl}/events`);

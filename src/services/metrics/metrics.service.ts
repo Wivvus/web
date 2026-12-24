@@ -1,30 +1,96 @@
 import { Injectable, NgZone, inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import posthog, { PostHog } from 'posthog-js';
+import posthog, { PostHog, PostHogConfig } from 'posthog-js';
 import { EventFilters, Sport, SportFilter } from '../../models/event.model';
 import { environment } from '../../environments/environment.development';
+import { stripQueries } from '../../utils/strip-queries';
+import type { UserInfo } from '../authentication/login-storage';
+import { removePostHogStorage } from './posthog-storage';
+
+/**
+ * The cookie page lists what is collected, so it may not depend on the settings
+ * of the PostHog project. Anything switched on here must be added to that page
+ * too, and VERSION increased in cookie-choice.service.ts to ask everyone again.
+ *
+ * The version of posthog-js is pinned in package.json, because consent and the
+ * cookie page depend on how it works. Check both when updating it.
+ */
+const CONFIG: Partial<PostHogConfig> = {
+  api_host: environment.posthogHost,
+  capture_pageview: false,
+  capture_pageleave: true,
+  autocapture: true,
+  advanced_disable_flags: true, // also stops it from loading the project's settings
+  disable_external_dependency_loading: true,
+  disable_session_recording: true,
+  disable_surveys: true,
+  disable_product_tours: true,
+  disable_conversations: true,
+  disable_web_experiments: true,
+  opt_in_site_apps: false,
+  capture_heatmaps: false,
+  capture_performance: false,
+  capture_dead_clicks: false,
+  capture_exceptions: false,
+  // Both kinds of console log capture. The first skips before_send.
+  logs: { captureConsoleLogs: false },
+  enable_recording_console_log: false,
+  before_send: event => {
+    try {
+      // Page addresses can hold things that aren't for statistics.
+      return stripQueries(event);
+    } catch {
+      return null;
+    }
+  },
+  // before_send cleans only what is sent. This leaves these values, and advertising IDs, out of the address that PostHog stores.
+  mask_personal_data_properties: true,
+  custom_personal_data_properties: ['token', 'code', 'state'],
+  // Compressed parts of recordings can't be cleaned, and trying to would damage them. Requests are still compressed as a whole.
+  session_recording: { compress_events: false },
+  // We don't use them, and their requests hold page addresses but skip before_send.
+  advanced_disable_feature_flags: true,
+};
 
 @Injectable({ providedIn: 'root' })
 export class MetricsService {
   private platformId = inject(PLATFORM_ID);
   private zone = inject(NgZone);
+  /** Only set while there is consent. */
+  private posthog: PostHog | null = null;
+  private instances = 0;
 
   /**
-   * All PostHog calls must go through here. Its timers would otherwise stop the
-   * app from ever becoming stable, and until then Angular keeps answering
-   * requests from the server-rendered responses, so pages show old data.
+   * All PostHog calls must go through here, as nothing may be stored or sent
+   * without consent. Its timers would also stop the app from ever becoming
+   * stable, and until then Angular keeps answering requests from the
+   * server-rendered responses, so pages show old data.
    */
   private send(call: (posthog: PostHog) => void): void {
-    if (isPlatformBrowser(this.platformId)) this.zone.runOutsideAngular(() => call(posthog));
+    const instance = this.posthog;
+    if (instance) this.zone.runOutsideAngular(() => call(instance));
   }
 
-  init(): void {
-    if (!environment.posthogKey) return;
-    this.send(posthog => posthog.init(environment.posthogKey, {
-      api_host: environment.posthogHost,
-      capture_pageview: false,
-      capture_pageleave: true,
-    }));
+  /** Consent was given, now or on an earlier visit: starts PostHog. */
+  consentGiven(user: UserInfo | null): void {
+    if (this.posthog || !environment.posthogKey || !isPlatformBrowser(this.platformId)) return;
+    // Each time a new instance, as the old one may still have events waiting.
+    const name = `consent-${++this.instances}`;
+    this.posthog = this.zone.runOutsideAngular(() => posthog.init(environment.posthogKey, { ...CONFIG }, name));
+    this.syncIdentity(user);
+  }
+
+  /** There is no consent, or not any more: stops PostHog and removes what it stored. */
+  consentMissing(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    this.send(posthog => {
+      posthog.set_config({ disable_persistence: true });
+      // Opting out would still send the events that are waiting. Without this
+      // flag, this instance never captures or sends anything again.
+      posthog.__loaded = false;
+    });
+    this.posthog = null;
+    removePostHogStorage();
   }
 
   identify(userId: string, properties: { email?: string; name?: string }): void {
@@ -36,11 +102,10 @@ export class MetricsService {
   }
 
   /**
-   * Catches up with a login or logout on another of our sites. PostHog shares its cookie
-   * between them, but prefers what it remembers for each site.
+   * Catches up with who is logged in. PostHog remembers people between visits, and shares its
+   * cookie between our sites, but prefers what it remembers for each site.
    */
-  syncIdentity(user: { sub: string; email: string; name: string } | null): void {
-    if (!environment.posthogKey) return;
+  syncIdentity(user: UserInfo | null): void {
     this.send(posthog => {
       const known = posthog.get_property('$user_state') === 'identified';
       if (user && known && posthog.get_distinct_id() === user.sub) return;

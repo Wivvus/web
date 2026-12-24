@@ -1,10 +1,11 @@
-import { Injectable, NgZone, inject, PLATFORM_ID } from '@angular/core';
+import { Injectable, inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient, HttpBackend } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { environment } from '../../environments/environment.development';
 import { MetricsService } from '../metrics/metrics.service';
+import { safeReturnUrl } from '../../utils/return-url';
 
 // Declare Google Identity Services global variable
 declare const google: any;
@@ -18,6 +19,9 @@ export interface UserInfo {
   provider?: 'google' | 'local';
 }
 
+/** Where a sign-in with Google that is under way will return to, and the state that identifies it. */
+const GOOGLE_LOGIN_KEY = 'google_login';
+
 @Injectable({
   providedIn: 'root'
 })
@@ -26,14 +30,12 @@ export class AuthService {
   private tokenSubject!: BehaviorSubject<string | null>;
   private userSubject!: BehaviorSubject<UserInfo | null>;
 
-  public redirectAfterLogin: string = '/';
-
   public token$!: Observable<string | null>;
   public user$!: Observable<UserInfo | null>;
 
   private http: HttpClient;
 
-  constructor(private router: Router, httpBackend: HttpBackend, private ngZone: NgZone, private metrics: MetricsService) {
+  constructor(private router: Router, httpBackend: HttpBackend, private metrics: MetricsService) {
     this.http = new HttpClient(httpBackend);
     const isBrowser = isPlatformBrowser(this.platformId);
     this.tokenSubject = new BehaviorSubject<string | null>(isBrowser ? this.getStoredToken() : null);
@@ -43,10 +45,16 @@ export class AuthService {
   }
 
   /**
-   * Build the Google OAuth2 redirect URL (authorization code flow).
+   * Start signing in with Google and return its OAuth2 redirect URL (authorization code flow).
    * Works in all browsers including Telegram's in-app WebView.
+   *
+   * The return address stays in this browser. Google only gets a random state, which proves on
+   * the way back that the sign-in was started here. This is in localStorage because in-app
+   * browsers can lose sessionStorage while the person is in another app to confirm the sign-in.
    */
-  public getGoogleOAuthUrl(): string {
+  public startGoogleLogin(returnUrl: string): string {
+    const state = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem(GOOGLE_LOGIN_KEY, JSON.stringify({ state, returnUrl }));
     const origin = isPlatformBrowser(this.platformId) ? window.location.origin : environment.apiUrl;
     const redirectUri = `${origin}/auth/google/callback`;
     const params = new URLSearchParams({
@@ -54,8 +62,21 @@ export class AuthService {
       redirect_uri: redirectUri,
       response_type: 'code',
       scope: 'openid email profile',
+      state,
     });
     return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
+  }
+
+  /** Where to go after signing in with Google, or null if this browser didn't start this sign-in. Works once. */
+  public finishGoogleLogin(state: string | null): string | null {
+    try {
+      const started = JSON.parse(localStorage.getItem(GOOGLE_LOGIN_KEY) ?? 'null');
+      if (!state || started?.state !== state) return null;
+      localStorage.removeItem(GOOGLE_LOGIN_KEY);
+      return safeReturnUrl(started.returnUrl);
+    } catch {
+      return null;
+    }
   }
 
   public loginWithGoogleCode(code: string, redirectUri: string): Observable<any> {
@@ -68,55 +89,6 @@ export class AuthService {
   public handleGoogleAuthResponse(token: string, user: { id: number, name: string, email: string, avatar_url: string }): void {
     this.handleLocalAuthResponse(token, user);
     this.setProvider('google');
-  }
-
-  /**
-   * Initialize and render Google Sign-In button
-   */
-  public initializeGoogleSignIn(element: HTMLElement): void {
-    if (typeof google === 'undefined') {
-      console.error('Google Identity Services library not loaded');
-      return;
-    }
-
-    google.accounts.id.initialize({
-      client_id: environment.googleClientId,
-      callback: this.handleCredentialResponse.bind(this),
-      auto_select: false,
-      cancel_on_tap_outside: true,
-    });
-
-    google.accounts.id.renderButton(
-      element,
-      {
-        theme: 'outline',
-        size: 'large',
-        text: 'signin_with',
-        shape: 'rectangular',
-        width: 250,
-      }
-    );
-  }
-
-  /**
-   * Handle the credential response from Google
-   */
-  private handleCredentialResponse(response: any): void {
-    const googleIdToken = response.credential;
-
-    this.http.post<{ token: string, user: { id: number, name: string, email: string, avatar_url: string } }>(
-      `${environment.apiUrl}/auth/google`, { id_token: googleIdToken }
-    ).subscribe({
-      next: res => {
-        this.handleLocalAuthResponse(res.token, res.user);
-        this.setProvider('google');
-        this.ngZone.run(() => {
-          this.router.navigateByUrl(this.redirectAfterLogin);
-          this.redirectAfterLogin = '/';
-        });
-      },
-      error: () => {}
-    });
   }
 
   /**

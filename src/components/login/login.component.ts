@@ -5,6 +5,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../services/authentication/auth.service';
 import { ApiService } from '../../services/api/api.service';
 import { MetricsService } from '../../services/metrics/metrics.service';
+import { safeReturnUrl } from '../../utils/return-url';
 
 @Component({
   selector: 'app-login',
@@ -25,6 +26,7 @@ export class LoginComponent implements OnInit {
   forgotEmail = '';
   forgotSent = false;
   forgotError: string | null = null;
+  private returnUrl = '/';
 
   constructor(
     private authService: AuthService,
@@ -36,20 +38,16 @@ export class LoginComponent implements OnInit {
 
   ngOnInit(): void {
     if (this.authService.isAuthenticated()) {
-      // Going back to this page after logging in must not break "forward", or
-      // leave a returnUrl behind for a later login.
+      // Going back to this page after logging in must not break "forward".
       this.router.navigate(['/'], { replaceUrl: true });
       return;
     }
     this.message = this.route.snapshot.queryParamMap.get('message');
-    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-    if (returnUrl) {
-      this.authService.redirectAfterLogin = returnUrl;
-    }
+    this.returnUrl = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
   }
 
   googleSignIn(): void {
-    window.location.href = this.authService.getGoogleOAuthUrl();
+    window.location.href = this.authService.startGoogleLogin(this.returnUrl);
   }
 
   submitEmailLogin(): void {
@@ -58,8 +56,7 @@ export class LoginComponent implements OnInit {
     this.authService.loginWithEmail(this.email, this.password).subscribe({
       next: (res: any) => {
         this.authService.handleLocalAuthResponse(res.token, res.user);
-        this.router.navigateByUrl(this.authService.redirectAfterLogin);
-        this.authService.redirectAfterLogin = '/';
+        this.router.navigateByUrl(this.returnUrl);
       },
       error: (err) => {
         this.loginError = err.error?.error || 'Invalid email or password';
@@ -69,7 +66,7 @@ export class LoginComponent implements OnInit {
   }
 
   goToRegister(): void {
-    this.router.navigate(['/register']);
+    this.router.navigate(['/register'], { queryParamsHandling: 'preserve' });
   }
 
   openForgotPassword(): void {

@@ -27,11 +27,17 @@ export class AuthGoogleCallbackComponent implements OnInit {
   ngOnInit(): void {
     if (!isPlatformBrowser(this.platformId)) return;
 
-    const code = this.route.snapshot.queryParamMap.get('code');
-    const error = this.route.snapshot.queryParamMap.get('error');
+    const params = this.route.snapshot.queryParamMap;
+    const code = params.get('code');
+    const returnUrl = this.authService.finishGoogleLogin(params.get('state'));
 
-    if (error || !code) {
-      this.router.navigate(['/login']);
+    if (returnUrl === null) {
+      // Someone else's sign-in, an old one, or one that was started in another browser.
+      this.router.navigate(['/login'], { queryParams: { message: 'Please sign in again.' }, replaceUrl: true });
+      return;
+    }
+    if (params.has('error') || !code) {
+      this.router.navigate(['/login'], { queryParams: { returnUrl }, replaceUrl: true });
       return;
     }
 
@@ -39,13 +45,12 @@ export class AuthGoogleCallbackComponent implements OnInit {
     this.authService.loginWithGoogleCode(code, redirectUri).subscribe({
       next: (res: any) => {
         this.authService.handleGoogleAuthResponse(res.token, res.user);
-        this.router.navigateByUrl(this.authService.redirectAfterLogin);
-        this.authService.redirectAfterLogin = '/';
+        this.router.navigateByUrl(returnUrl, { replaceUrl: true });
       },
       error: (err) => {
         const detail = err?.error?.error || err?.message || err?.status || 'unknown';
         this.message = `Sign-in failed (${detail}). Redirecting…`;
-        setTimeout(() => this.router.navigate(['/login']), 3000);
+        setTimeout(() => this.router.navigate(['/login'], { queryParams: { returnUrl }, replaceUrl: true }), 3000);
       }
     });
   }

@@ -4,8 +4,8 @@ import { HeaderComponent } from './header.component';
 import { AuthService } from '../../services/authentication/auth.service';
 
 describe('HeaderComponent', () => {
-  it('forgets the return address of an abandoned login', () => {
-    const auth = { isAuthenticated: () => false, redirectAfterLogin: '/run/7?attend=true' };
+  it('opens the login page without the return address of an earlier login', () => {
+    const auth = { isAuthenticated: () => false };
     const router = jasmine.createSpyObj('Router', ['navigate']);
     TestBed.configureTestingModule({
       imports: [HeaderComponent],
@@ -14,7 +14,6 @@ describe('HeaderComponent', () => {
     const fixture = TestBed.createComponent(HeaderComponent);
     fixture.detectChanges();
     fixture.nativeElement.querySelector('.btn-login').click();
-    expect(auth.redirectAfterLogin).toBe('/');
     expect(router.navigate).toHaveBeenCalledOnceWith(['/login']);
   });
 });

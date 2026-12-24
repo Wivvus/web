@@ -2,6 +2,7 @@ import { Injectable, NgZone, inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import posthog, { PostHog } from 'posthog-js';
 import { environment } from '../../environments/environment.development';
+import { stripQueries } from '../../utils/strip-queries';
 
 @Injectable({ providedIn: 'root' })
 export class MetricsService {
@@ -23,6 +24,18 @@ export class MetricsService {
       api_host: environment.posthogHost,
       capture_pageview: false,
       capture_pageleave: true,
+      before_send: event => {
+        try {
+          // Page addresses can hold things that aren't for statistics.
+          return stripQueries(event);
+        } catch {
+          return null;
+        }
+      },
+      // Compressed parts of recordings can't be cleaned, and trying to would damage them. Requests are still compressed as a whole.
+      session_recording: { compress_events: false },
+      // We don't use them, and their requests hold page addresses but skip before_send.
+      advanced_disable_feature_flags: true,
     }));
   }
 

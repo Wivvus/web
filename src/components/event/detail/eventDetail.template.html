@@ -38,6 +38,7 @@
         <button class="btn-edit" (click)="onEdit()" [disabled]="isInPast">Edit this run</button>
         <button class="btn-delete" (click)="onDelete()" [disabled]="isInPast">Delete this run</button>
       </div>
+      <p class="action-error" role="alert" *ngIf="deleteError">{{ deleteError }}</p>
     </div>
 
     <h2 class="section-heading">Attend</h2>
@@ -51,15 +52,16 @@
               class="btn-option"
               [class.btn-option-selected]="isAttending && myOptionId === opt.id"
               [disabled]="isInPast"
+              [attr.aria-disabled]="changingAttendance || null"
               (click)="selectOption(opt)"
             >{{ opt.text }}</button>
           </div>
-          <button class="btn-drop" *ngIf="isAttending" [disabled]="isInPast" (click)="onDrop()">Drop out</button>
+          <button class="btn-drop" *ngIf="isAttending" [disabled]="isInPast" [attr.aria-disabled]="changingAttendance || null" (click)="onDrop()">Drop out</button>
         </ng-container>
         <!-- Default single join button -->
         <ng-template #defaultJoin>
-          <button class="btn-attend" *ngIf="!isAttending" [disabled]="isInPast" (click)="onAttend()">Join this run</button>
-          <button class="btn-drop" *ngIf="isAttending" [disabled]="isInPast" (click)="onDrop()">Drop out</button>
+          <button class="btn-attend" *ngIf="!isAttending" [disabled]="isInPast" [attr.aria-disabled]="changingAttendance || null" (click)="onAttend()">Join this run</button>
+          <button class="btn-drop" *ngIf="isAttending" [disabled]="isInPast" [attr.aria-disabled]="changingAttendance || null" (click)="onDrop()">Drop out</button>
         </ng-template>
       </ng-container>
       <ng-template #notLoggedIn>
@@ -72,6 +74,7 @@
           <button class="btn-attend" [disabled]="isInPast" (click)="joinRun()">Join this run</button>
         </ng-template>
       </ng-template>
+      <p class="action-error" role="alert" *ngIf="attendError">{{ attendError }}</p>
     </div>
 
     <div class="creator-panel">

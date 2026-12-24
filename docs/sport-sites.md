@@ -73,7 +73,8 @@ Then in a browser:
 1. Open cycle.wivvus.com. It lists only rides, has no All/Runs/Rides tabs, and links to all events on wivvus.com.
 2. Log out, open a ride and press "Join this ride". Log in on wivvus.com, once by email and once with Google. Each time you should come back to the ride and have joined it.
 3. Open wivvus.com and run.wivvus.com in other tabs. You should be logged in there too. Log out in one, and the others follow when you go back to them.
-4. Open a run on cycle.wivvus.com, such as `cycle.wivvus.com/run/` and its number. It opens on the runs site if that is on, or else on wivvus.com.
+4. Delete the browser's data for wivvus.com and its sites, then open wivvus.com, run.wivvus.com and cycle.wivvus.com. Each asks about optional cookies. Accept on one, and the others stop asking when you go back to them. Reject on the Cookies page of another, and the first one's Cookies page says so too.
+5. Open a run on cycle.wivvus.com, such as `cycle.wivvus.com/run/` and its number. It opens on the runs site if that is on, or else on wivvus.com.
 
 ---
 
@@ -88,5 +89,6 @@ Leave the DNS record, the domain and `ALLOWED_ORIGINS` as they are, because link
 ## Good to know
 
 - **The login is a cookie for wivvus.com and everything under it.** Each server with an address that ends in `.wivvus.com` gets it from logged-in visitors, and scripts on those pages can read it. Don't point such an address at a service that other people control, and delete DNS records that are no longer used.
+- **The choice about optional cookies is shared too**, in a cookie that works the same way. Accepting or rejecting on one site counts for all of them, and for 12 months. Pages that are already open follow at once in browsers that report cookie changes, and otherwise when someone goes back to them or before they send anything. Someone who chose on wivvus.com before this cookie existed is asked again on a sport site if they go there first. If a browser blocks cookies, each site asks for itself.
 - **Old redirects.** Before the sport sites, `run.wivvus.com/7` was a permanent redirect, which browsers remember. Someone who opened a short link then may still go to wivvus.com for that link. That works, and clears up when their browser forgets it.
 - **Trying it out locally.** The login isn't shared between `localhost` addresses. To test the sites together, use made-up names with HTTPS, such as `wivvus.test` and `run.wivvus.test`, and set them in a copy of the environment file.

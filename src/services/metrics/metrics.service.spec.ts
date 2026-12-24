@@ -2,7 +2,9 @@ import { NgZone, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import posthog from 'posthog-js';
 import { environment } from '../../environments/environment.development';
+import { CookieChoice, CookieChoiceService } from '../cookie-choice/cookie-choice.service';
 import { MetricsService } from './metrics.service';
+import { removePostHogStorage } from './posthog-storage';
 
 describe('MetricsService', () => {
   const key = environment.posthogKey;
@@ -12,6 +14,7 @@ describe('MetricsService', () => {
   let distinctId: string;
   let userState: string;
   let init: jasmine.Spy;
+  let choice: CookieChoice;
 
   /** Like PostHog, an instance does nothing unless it's loaded. */
   function fakeInstance(): any {
@@ -35,6 +38,8 @@ describe('MetricsService', () => {
       return fakeInstance();
     });
     environment.posthogKey = 'test-key';
+    choice = 'accepted';
+    TestBed.configureTestingModule({ providers: [{ provide: CookieChoiceService, useValue: { readAgain: () => choice } }] });
   });
 
   afterEach(() => { environment.posthogKey = key; });
@@ -68,7 +73,7 @@ describe('MetricsService', () => {
   it('does nothing on the server', () => {
     TestBed.overrideProvider(PLATFORM_ID, { useValue: 'server' });
     useEverything();
-    TestBed.inject(MetricsService).consentMissing();
+    TestBed.inject(MetricsService).consentMissing(true);
     expect(calls).toEqual([]);
   });
 
@@ -137,9 +142,20 @@ describe('MetricsService', () => {
     expect(config.before_send(event)).toBeNull();
   });
 
+  it('stops PostHog if consent turns out to be withdrawn, and for good once we stop it', () => {
+    const service = TestBed.inject(MetricsService);
+    service.consentGiven(null);
+    const instance = init.calls.mostRecent().returnValue;
+    expect(instance.__loaded).toBeTrue();
+    for (choice of ['rejected', null] as const) expect(instance.__loaded).toBeFalse();
+    choice = 'accepted';
+    service.consentMissing(true);
+    expect(instance.__loaded).toBeFalse();
+  });
+
   it('does nothing without consent', () => {
     useEverything(false);
-    TestBed.inject(MetricsService).consentMissing();
+    TestBed.inject(MetricsService).consentMissing(true);
     useEverything(false);
     expect(calls).toEqual([]);
   });
@@ -191,7 +207,7 @@ describe('MetricsService', () => {
         metrics.syncIdentity(now);
         expect(names()).toEqual(['init', ...expected, ...expected]);
 
-        metrics.consentMissing();
+        metrics.consentMissing(true);
         calls = [];
         metrics.syncIdentity(now);
         expect(calls).toEqual([]);
@@ -203,7 +219,7 @@ describe('MetricsService', () => {
     const metrics = TestBed.inject(MetricsService);
     metrics.consentGiven(null);
     metrics.consentGiven(null);
-    metrics.consentMissing();
+    metrics.consentMissing(true);
     expect(names()).toEqual(['init', 'set_config']);
     expect(instances[0].set_config).toHaveBeenCalledOnceWith({ disable_persistence: true });
     // PostHog's own listeners and timers check this before they capture or send.
@@ -219,6 +235,17 @@ describe('MetricsService', () => {
     expect(instances[1].capture).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves the cookies that other sites use when asked to', () => {
+    const doc = { cookie: 'ph_a=1', location: { hostname: 'run.wivvus.com' } };
+    const written: string[] = [];
+    Object.defineProperty(doc, 'cookie', { get: () => 'ph_a=1; other=1', set: value => written.push(value) });
+    removePostHogStorage(false, doc as any);
+    expect(written).toEqual(['ph_a=; max-age=0; path=/']);
+    written.length = 0;
+    removePostHogStorage(true, doc as any);
+    expect(written).toEqual(['', '; domain=.run.wivvus.com', '; domain=.wivvus.com', '; domain=.com'].map(domain => `ph_a=; max-age=0; path=/${domain}`));
+  });
+
   it('removes what PostHog stored on an earlier visit, and nothing else', () => {
     for (const storage of [localStorage, sessionStorage]) {
       storage.setItem('ph_old_posthog', '{}');
@@ -227,7 +254,7 @@ describe('MetricsService', () => {
     }
     document.cookie = 'ph_old_posthog=1; path=/';
     document.cookie = 'graph_ph_mine=1; path=/';
-    TestBed.inject(MetricsService).consentMissing();
+    TestBed.inject(MetricsService).consentMissing(true);
     for (const storage of [localStorage, sessionStorage]) {
       expect(storage.getItem('ph_old_posthog')).toBeNull();
       expect(storage.getItem('__ph_opt_in_out_old')).toBeNull();

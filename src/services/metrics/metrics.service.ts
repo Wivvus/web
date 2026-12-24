@@ -4,6 +4,7 @@ import posthog, { PostHog, PostHogConfig } from 'posthog-js';
 import { EventFilters, Sport, SportFilter } from '../../models/event.model';
 import { environment } from '../../environments/environment.development';
 import { stripQueries } from '../../utils/strip-queries';
+import { CookieChoiceService } from '../cookie-choice/cookie-choice.service';
 import type { UserInfo } from '../authentication/login-storage';
 import { removePostHogStorage } from './posthog-storage';
 
@@ -56,6 +57,7 @@ const CONFIG: Partial<PostHogConfig> = {
 export class MetricsService {
   private platformId = inject(PLATFORM_ID);
   private zone = inject(NgZone);
+  private cookieChoice = inject(CookieChoiceService);
   /** Only set while there is consent. */
   private posthog: PostHog | null = null;
   private instances = 0;
@@ -76,21 +78,27 @@ export class MetricsService {
     if (this.posthog || !environment.posthogKey || !isPlatformBrowser(this.platformId)) return;
     // Each time a new instance, as the old one may still have events waiting.
     const name = `consent-${++this.instances}`;
-    this.posthog = this.zone.runOutsideAngular(() => posthog.init(environment.posthogKey, { ...CONFIG }, name));
+    const instance = this.zone.runOutsideAngular(() => posthog.init(environment.posthogKey, { ...CONFIG }, name));
+    this.posthog = instance;
+    // PostHog checks this flag before it captures anything, and before it sends events that were
+    // waiting, which skip before_send. Consent can have been withdrawn on another of our sites
+    // since, which not all browsers tell us. Once stopped, this instance never starts again.
+    Object.defineProperty(instance, '__loaded', {
+      get: () => this.posthog === instance && this.cookieChoice.readAgain() === 'accepted',
+    });
     this.syncIdentity(user);
   }
 
-  /** There is no consent, or not any more: stops PostHog and removes what it stored. */
-  consentMissing(): void {
+  /**
+   * There is no consent, or not any more: stops PostHog and removes what it stored. Our other
+   * sites share its cookie, so that is only removed if there is no consent on any of them.
+   */
+  consentMissing(onAllSites: boolean): void {
     if (!isPlatformBrowser(this.platformId)) return;
-    this.send(posthog => {
-      posthog.set_config({ disable_persistence: true });
-      // Opting out would still send the events that are waiting. Without this
-      // flag, this instance never captures or sends anything again.
-      posthog.__loaded = false;
-    });
+    this.send(posthog => posthog.set_config({ disable_persistence: true }));
+    // Opting out would still send the events that are waiting. This stops them too, see above.
     this.posthog = null;
-    removePostHogStorage();
+    removePostHogStorage(onAllSites);
   }
 
   identify(userId: string, properties: { email?: string; name?: string }): void {

@@ -1,5 +1,4 @@
-import { useSites } from '../../utils/sites.testing';
-import { currentLogin, loadLogin, loginCookie, now, readLogin, removeLogin, saveLogin } from './login-storage';
+import { currentLogin, loadLogin, now, readLogin, removeLogin, saveLogin } from './login-storage';
 import { clearLoginStorage, testToken } from './login-storage.testing';
 
 describe('Login storage', () => {
@@ -46,23 +45,6 @@ describe('Login storage', () => {
     expect(cookieValue()).toBeUndefined();
     expect(oldKeys()).toEqual([]);
     expect(loadLogin()).toBeNull();
-  });
-
-  describe('the cookie', () => {
-    useSites();
-
-    for (const hostname of ['wivvus.com', 'run.wivvus.com', 'cycle.wivvus.com']) {
-      it(`is shared by our sites when set on ${hostname}`, () => {
-        expect(loginCookie('v', 60, { protocol: 'https:', hostname }))
-          .toBe('__Secure-wivvus_login=v; Path=/; Max-Age=60; SameSite=Lax; Domain=wivvus.com; Secure');
-      });
-    }
-
-    it('is only for the host itself elsewhere', () => {
-      expect(loginCookie('v', 60, { protocol: 'http:', hostname: 'localhost' })).toBe('wivvus_login=v; Path=/; Max-Age=60; SameSite=Lax');
-      expect(loginCookie('v', 60, { protocol: 'https:', hostname: 'wivvus-web.example.app' })).toBe('__Secure-wivvus_login=v; Path=/; Max-Age=60; SameSite=Lax; Secure');
-      expect(loginCookie('v', 60, { protocol: 'https:', hostname: 'wivvus.com.evil.example' })).not.toContain('Domain');
-    });
   });
 
   it('lives as long as the token', () => {

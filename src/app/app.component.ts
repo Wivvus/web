@@ -6,6 +6,7 @@ import { AuthService } from '../services/authentication/auth.service';
 import { MetricsService } from '../services/metrics/metrics.service';
 import { CookieChoiceService } from '../services/cookie-choice/cookie-choice.service';
 import { CookieNoticeComponent } from '../components/cookie-notice/cookieNotice.component';
+import { SiteService } from '../services/site/site.service';
 import { SAME_PAGE } from '../utils/same-page';
 
 @Component({
@@ -22,13 +23,15 @@ export class AppComponent implements OnInit {
     private authService: AuthService,
     private router: Router,
     private metrics: MetricsService,
-    private cookieChoice: CookieChoiceService
+    private cookieChoice: CookieChoiceService,
+    private site: SiteService
   ) {}
 
   ngOnInit(): void {
     this.cookieChoice.choice$.subscribe(choice => {
       if (choice !== 'accepted') {
-        this.metrics.consentMissing();
+        // Without a choice, a sport site can't tell if there is an older one that wivvus.com still has to share.
+        this.metrics.consentMissing(choice === 'rejected' || !this.site.sport);
         return;
       }
       this.metrics.consentGiven(this.authService.getUser());

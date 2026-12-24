@@ -2,17 +2,18 @@ import { PLATFORM_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { CookieNoticeComponent } from './cookieNotice.component';
+import { clearCookieChoice } from '../../services/cookie-choice/cookie-choice.testing';
+import { readSharedCookie } from '../../utils/shared-cookie';
 
 describe('CookieNoticeComponent', () => {
-  const KEY = 'cookie_choice';
   let fixture: ComponentFixture<CookieNoticeComponent>;
 
   beforeEach(() => {
-    localStorage.removeItem(KEY);
+    clearCookieChoice();
     TestBed.configureTestingModule({ imports: [CookieNoticeComponent], providers: [provideRouter([])] });
   });
 
-  afterEach(() => localStorage.removeItem(KEY));
+  afterEach(clearCookieChoice);
 
   const show = (): HTMLElement => {
     fixture = TestBed.createComponent(CookieNoticeComponent);
@@ -33,7 +34,7 @@ describe('CookieNoticeComponent', () => {
       el.querySelectorAll('button')[i].click();
       fixture.detectChanges();
       expect(el.querySelector('section')).toBeNull();
-      expect(JSON.parse(localStorage.getItem(KEY)!).choice).toBe(choice);
+      expect(JSON.parse(readSharedCookie('cookie_choice')!).choice).toBe(choice);
       expect(show().querySelector('section')).toBeNull();
     });
   });

@@ -1,5 +1,4 @@
-import { environment } from '../../environments/environment.development';
-import { sportOfHost } from '../../utils/sites';
+import { readSharedCookie, removeSharedCookie, writeSharedCookie } from '../../utils/shared-cookie';
 
 /**
  * Keeps the login in a cookie that wivvus.com shares with its sport sites. Only for the browser:
@@ -46,10 +45,9 @@ export function loadLogin(): Login | null {
 
 /** The login in the cookie, or null if there is none, it has expired or it can't be read. */
 export function readLogin(): Login | null {
-  const prefix = `${cookieName(location)}=`;
-  const cookie = document.cookie.split('; ').find(cookie => cookie.startsWith(prefix));
+  const cookie = readSharedCookie(COOKIE);
   try {
-    return cookie ? parseLogin(JSON.parse(decodeURIComponent(cookie.slice(prefix.length))), 'cookie') : null;
+    return cookie ? parseLogin(JSON.parse(cookie), 'cookie') : null;
   } catch {
     return null;
   }
@@ -67,17 +65,17 @@ export function currentLogin(login: Login | null): Login | null {
 export function saveLogin(stored: StoredLogin): Login | null {
   const login = parseLogin(stored, null);
   if (!login) return null;
-  let value = encodeURIComponent(JSON.stringify(stored));
+  let value = JSON.stringify(stored);
   // The header shows an initial instead.
-  if (value.length > MAX_LENGTH) value = encodeURIComponent(JSON.stringify({ ...stored, picture: '' }));
-  document.cookie = loginCookie(value, login.expires - now(), location);
+  if (encodeURIComponent(value).length > MAX_LENGTH) value = JSON.stringify({ ...stored, picture: '' });
+  writeSharedCookie(COOKIE, value, login.expires - now());
   const saved = readLogin();
   if (saved?.token === login.token) {
     removeOldLogin();
     return saved;
   }
   // The browser blocks cookies. Another account must not come back when the page is reloaded.
-  document.cookie = loginCookie('', 0, location);
+  removeSharedCookie(COOKIE);
   const old = readOldLogin();
   if (old?.token === login.token) return { ...login, savedIn: 'localStorage' };
   if (old?.user.sub !== login.user.sub) removeOldLogin();
@@ -85,23 +83,8 @@ export function saveLogin(stored: StoredLogin): Login | null {
 }
 
 export function removeLogin(): void {
-  document.cookie = loginCookie('', 0, location);
+  removeSharedCookie(COOKIE);
   removeOldLogin();
-}
-
-/** The cookie to set on a page. Other hosts, such as localhost, don't share it. */
-export function loginCookie(value: string, maxAge: number, page: Pick<Location, 'protocol' | 'hostname'>): string {
-  const main = new URL(environment.appUrl).hostname;
-  // Browsers don't accept a domain without a dot.
-  const shared = main.includes('.') && (page.hostname === main || sportOfHost(page.hostname) !== null);
-  return `${cookieName(page)}=${value}; Path=/; Max-Age=${maxAge}; SameSite=Lax`
-    + (shared ? `; Domain=${main}` : '')
-    + (page.protocol === 'https:' ? '; Secure' : '');
-}
-
-/** With this prefix, browsers don't let a page without HTTPS plant a login of its own. */
-function cookieName(page: Pick<Location, 'protocol'>): string {
-  return page.protocol === 'https:' ? `__Secure-${COOKIE}` : COOKIE;
 }
 
 function readOldLogin(): Login | null {

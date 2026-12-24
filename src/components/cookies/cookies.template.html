@@ -64,14 +64,14 @@
       <dd>Until you close the tab.</dd>
     </dl>
 
-    <h3><code>cookie_choice</code></h3>
+    <h3><code>__Secure-cookie_choice</code></h3>
     <dl>
       <dt>What for</dt>
-      <dd>To remember your choice about the optional cookies.</dd>
+      <dd>To remember your choice about the optional cookies. It holds what you chose and when.</dd>
       <dt>Set by</dt>
-      <dd>Wivvus, in local storage, when you choose.</dd>
+      <dd>Wivvus, when you choose, as a cookie that all wivvus.com sites share, so that your choice counts on each of them. If your browser blocks cookies, it's in local storage as <code>cookie_choice</code>, and counts only on the site where you chose. We also kept it there before we used the cookie, and move it when you next open wivvus.com.</dd>
       <dt>How long</dt>
-      <dd>Until you delete the site's data in your browser. We ask again if the optional cookies change.</dd>
+      <dd>12 months after you chose. Then we ask again, and also if the optional cookies change. Safari removes the cookie after 7 days if you don't visit us.</dd>
     </dl>
 
     <h3><code>__cf_bm</code></h3>
@@ -98,7 +98,7 @@
     </dl>
 
     <h2>Optional: statistics</h2>
-    <p>If you accept, we use PostHog to see how people use Wivvus, so that we can improve it. If you reject or change your mind, your browser stops sending statistics and we remove what PostHog stored in it. Statistics that were already sent are not deleted.</p>
+    <p>If you accept, we use PostHog to see how people use Wivvus, so that we can improve it. If you reject or change your mind, your browser stops sending statistics and we remove what PostHog stored in it. This counts for all wivvus.com sites. What PostHog stored for another of them outside its cookie is removed when you next open that site. Statistics that were already sent are not deleted.</p>
 
     <h3><code>ph_…_posthog</code></h3>
     <dl>

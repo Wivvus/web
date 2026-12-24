@@ -6,6 +6,7 @@ import { AppComponent } from './app.component';
 import { AuthService } from '../services/authentication/auth.service';
 import { CookieChoice, CookieChoiceService } from '../services/cookie-choice/cookie-choice.service';
 import { MetricsService } from '../services/metrics/metrics.service';
+import { SiteService } from '../services/site/site.service';
 import { SAME_PAGE } from '../utils/same-page';
 
 @Component({ standalone: true, template: 'Stub page' })
@@ -19,7 +20,7 @@ describe('AppComponent', () => {
   let choice$: BehaviorSubject<CookieChoice>;
   const user = { sub: '3', db_id: 3, email: 'ana@example.test', name: 'Ana', picture: '' };
 
-  beforeEach(() => {
+  const configure = (sport: 'ride' | null) => {
     auth = jasmine.createSpyObj('AuthService', ['isAuthenticated', 'logout', 'getUser', 'refresh']);
     auth.getUser.and.returnValue(user);
     choice$ = new BehaviorSubject<CookieChoice>(null);
@@ -34,12 +35,14 @@ describe('AppComponent', () => {
         { provide: AuthService, useValue: auth },
         { provide: MetricsService, useValue: metrics },
         { provide: CookieChoiceService, useValue: { choice$ } },
+        { provide: SiteService, useValue: { sport } },
       ],
     });
     router = TestBed.inject(Router);
     fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
-  });
+  };
+  beforeEach(() => configure(null));
 
   it('shows the page for the current route', async () => {
     expect(fixture.nativeElement.textContent).not.toContain('Stub page');
@@ -70,7 +73,7 @@ describe('AppComponent', () => {
 
   it('starts metrics only after consent, and then counts the open page', async () => {
     await router.navigateByUrl('/run/5');
-    expect(metrics.consentMissing).toHaveBeenCalledTimes(1);
+    expect(metrics.consentMissing).toHaveBeenCalledOnceWith(true);
     expect(metrics.consentGiven).not.toHaveBeenCalled();
     metrics.pageViewed.calls.reset();
 
@@ -81,6 +84,15 @@ describe('AppComponent', () => {
     choice$.next('rejected');
     expect(metrics.consentMissing).toHaveBeenCalledTimes(2);
     expect(metrics.pageViewed).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the cookies of other sites alone while a sport site has no choice', () => {
+    metrics.consentMissing.calls.reset();
+    TestBed.resetTestingModule();
+    configure('ride');
+    choice$.next('rejected');
+    choice$.next(null);
+    expect(metrics.consentMissing.calls.allArgs()).toEqual([[false], [true], [false]]);
   });
 
   it('leaves the first page view to the navigation when consent was given earlier', async () => {

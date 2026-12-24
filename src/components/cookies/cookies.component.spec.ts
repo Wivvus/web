@@ -4,12 +4,11 @@ import { provideRouter } from '@angular/router';
 import { CookiesComponent } from './cookies.component';
 import { AuthService } from '../../services/authentication/auth.service';
 import { SeoService } from '../../services/seo/seo.service';
+import { clearCookieChoice } from '../../services/cookie-choice/cookie-choice.testing';
 
 describe('CookiesComponent', () => {
-  const KEY = 'cookie_choice';
-
-  beforeEach(() => localStorage.removeItem(KEY));
-  afterEach(() => localStorage.removeItem(KEY));
+  beforeEach(clearCookieChoice);
+  afterEach(clearCookieChoice);
 
   it('shows the current choice and changes it', () => {
     const seo = jasmine.createSpyObj('SeoService', ['setPage']);

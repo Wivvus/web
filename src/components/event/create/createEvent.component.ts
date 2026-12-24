@@ -7,6 +7,7 @@ import { Router } from '@angular/router';
 import { MapComponent, LatLng } from '../../map/map.component';
 import { HeaderComponent } from '../../header/header.component';
 import { MetricsService } from '../../../services/metrics/metrics.service';
+import { newCreationKey } from '../../../utils/creation-key';
 
 @Component({
   selector: 'create-event',
@@ -23,6 +24,8 @@ export class CreateEventComponent implements OnDestroy {
     loading = false;
     optionTexts: string[] = [];
     private submitted = false;
+    /** Set on the first try and kept for the next ones, as a try that seems to fail may have created the event. */
+    private creationKey?: string;
 
     constructor(
         private apiService: ApiService,
@@ -74,7 +77,8 @@ export class CreateEventComponent implements OnDestroy {
         if (!this.event.start_time_local) { this.error = 'Start date and time are required.'; return; }
         const options = this.optionTexts.map(t => t.trim()).filter(t => t.length > 0);
         this.loading = true;
-        this.apiService.createEvent(this.event, options).subscribe({
+        this.creationKey ??= newCreationKey();
+        this.apiService.createEvent(this.event, options, this.creationKey).subscribe({
             next: (created: any) => {
                 this.submitted = true;
                 this.metrics.eventCreated(created.event.id);

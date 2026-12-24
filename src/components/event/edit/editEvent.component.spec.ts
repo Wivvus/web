@@ -77,6 +77,7 @@ describe('EditEventComponent', () => {
     const { body } = http.expectOne({ method: 'PUT' }).request;
     expect(body.start_time_local).toBe('2099-06-02T10:30');
     expect('start_time' in body).toBeFalse();
+    expect('creation_key' in body).toBeFalse();
   });
 
   it('asks for the start date again after it is cleared', () => {

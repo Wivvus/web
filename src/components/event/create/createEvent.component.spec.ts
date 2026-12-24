@@ -96,4 +96,35 @@ describe('CreateEventComponent', () => {
     });
     expect(metrics.eventCreated).toHaveBeenCalledOnceWith(42);
   });
+
+  it('keeps its creation key when trying again, also with changes', () => {
+    fill('start_date', '2099-06-01');
+    fill('start_time', '09:00');
+    submit();
+    const first = http.expectOne({ method: 'POST' });
+    const key = first.request.body.creation_key;
+    expect(key).toMatch(/^[A-Za-z0-9_-]{16,64}$/);
+    first.error(new ProgressEvent('error'));
+    fixture.detectChanges();
+    expect(error()).toBe('Failed to create event. Please try again.');
+
+    fill('name', 'Longer hill reps');
+    submit();
+    const { body } = http.expectOne({ method: 'POST' }).request;
+    expect(body.name).toBe('Longer hill reps');
+    expect(body.creation_key).toBe(key);
+  });
+
+  it('uses a new creation key each time the form is opened', () => {
+    const keyOf = (form: CreateEventComponent) => {
+      form.event.name = 'Hill reps';
+      form.onLocationPicked({ lat: 51.5, lng: -0.1 });
+      form.event.start_time_local = '2099-06-01T09:00';
+      form.onSubmit();
+      return http.expectOne({ method: 'POST' }).request.body.creation_key;
+    };
+    const key = keyOf(fixture.componentInstance);
+    expect(key).toBeTruthy();
+    expect(keyOf(TestBed.createComponent(CreateEventComponent).componentInstance)).not.toBe(key);
+  });
 });

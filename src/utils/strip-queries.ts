@@ -1,5 +1,8 @@
-/** An address or path with parameters or a fragment, anywhere in a text. */
-const WITH_PARAMETERS = /((?:\bhttps?:\/\/|(?:^|[\s"'(=])\/)[^\s"'<>?#]*)[?#][^\s"<>]*/gi;
+/**
+ * An address or path with parameters or a fragment, anywhere in a text. It ends
+ * at < or >, except in the "<masked>" that PostHog puts in place of some values.
+ */
+const WITH_PARAMETERS = /((?:\bhttps?:\/\/|(?:^|[\s"'(=])\/)[^\s"'<>?#]*)[?#][^\s"<>]*(?:<masked>[^\s"<>]*)*/gi;
 
 /** Copies a value without the parameters and fragments of the addresses in it, however deep they are. */
 export function stripQueries<T>(value: T): T;

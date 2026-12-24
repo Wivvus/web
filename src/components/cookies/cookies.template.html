@@ -1,0 +1,130 @@
+<div class="page">
+  <app-header [showBack]="true"></app-header>
+
+  <main class="page-content cookies-content">
+    <h1>Cookies</h1>
+    <p>Wivvus stores some things in your browser, as cookies or in the browser's own storage. Some are needed for the site to work. Your location is stored only if you share it. The statistics are optional, and stay off unless you accept them.</p>
+
+    <section class="choice" aria-labelledby="choice-title">
+      <h2 id="choice-title">Your choice</h2>
+      <p class="choice-state" role="status">
+        @if (isBrowser) {
+          @switch (cookieChoice.choice$ | async) {
+            @case ('accepted') { You accepted the optional cookies. Statistics are on. }
+            @case ('rejected') { You rejected the optional cookies. Statistics are off. }
+            @default { You haven't chosen yet, so statistics are off. }
+          }
+        }
+      </p>
+      <div class="choice-buttons">
+        <button type="button" class="btn-secondary" [attr.aria-pressed]="(cookieChoice.choice$ | async) === 'accepted'" (click)="cookieChoice.choose('accepted')">Accept</button>
+        <button type="button" class="btn-secondary" [attr.aria-pressed]="(cookieChoice.choice$ | async) === 'rejected'" (click)="cookieChoice.choose('rejected')">Reject optional</button>
+      </div>
+    </section>
+
+    <h2>Needed for the site to work</h2>
+
+    <h3><code>id_token</code>, <code>user_info</code> and <code>auth_provider</code></h3>
+    <dl>
+      <dt>What for</dt>
+      <dd>To keep you logged in. They hold your login token, your name, email address, user ID and picture address, and how you logged in.</dd>
+      <dt>Set by</dt>
+      <dd>Wivvus, in local storage, when you log in.</dd>
+      <dt>How long</dt>
+      <dd>Until you log out. A login stops working after 30 days, and these are removed when you next open the list of runs, a run or your account.</dd>
+    </dl>
+
+    <h3><code>cookie_choice</code></h3>
+    <dl>
+      <dt>What for</dt>
+      <dd>To remember your choice about the optional cookies.</dd>
+      <dt>Set by</dt>
+      <dd>Wivvus, in local storage, when you choose.</dd>
+      <dt>How long</dt>
+      <dd>Until you delete the site's data in your browser. We ask again if the optional cookies change.</dd>
+    </dl>
+
+    <h3><code>__cf_bm</code></h3>
+    <dl>
+      <dt>What for</dt>
+      <dd>To tell people from bots, which protects the site.</dd>
+      <dt>Set by</dt>
+      <dd>Cloudflare, which delivers our site, as a cookie.</dd>
+      <dt>How long</dt>
+      <dd>30 minutes.</dd>
+    </dl>
+
+    <h2>Only if you share your location</h2>
+    <p>The site works without this. Your choice about statistics doesn't affect it.</p>
+
+    <h3><code>user_location</code></h3>
+    <dl>
+      <dt>What for</dt>
+      <dd>To centre the map on where you are. It holds your exact position, and is stored only if you let your browser share your location with Wivvus.</dd>
+      <dt>Set by</dt>
+      <dd>Wivvus, in local storage.</dd>
+      <dt>How long</dt>
+      <dd>Until you remove it. Logging out doesn't. In your browser's settings for this site, block the location and then delete the site's data. That also logs you out and forgets your choice about cookies.</dd>
+    </dl>
+
+    <h2>Optional: statistics</h2>
+    <p>If you accept, we use PostHog to see how people use Wivvus, so that we can improve it. If you reject or change your mind, your browser stops sending statistics and we remove what PostHog stored in it. Statistics that were already sent are not deleted.</p>
+
+    <h3><code>ph_…_posthog</code></h3>
+    <dl>
+      <dt>What for</dt>
+      <dd>To recognise your browser between visits. It holds random IDs, how you first reached the site and, if you log in, your user ID, name and email address.</dd>
+      <dt>Set by</dt>
+      <dd>PostHog, as a cookie that all wivvus.com sites share, in local storage and in session storage.</dd>
+      <dt>How long</dt>
+      <dd>The cookie lasts 365 days from the last time it was updated. The copy in local storage has no end date, and the one in session storage goes when you close the tab.</dd>
+    </dl>
+
+    <h3><code>ph_…_window_id</code> and <code>ph_…_primary_window_exists</code></h3>
+    <dl>
+      <dt>What for</dt>
+      <dd>To tell your open tabs apart.</dd>
+      <dt>Set by</dt>
+      <dd>PostHog, in session storage.</dd>
+      <dt>How long</dt>
+      <dd>Until you close the tab.</dd>
+    </dl>
+
+    <h3><code>dmn_chk_…</code></h3>
+    <dl>
+      <dt>What for</dt>
+      <dd>To find out which address the PostHog cookie can use.</dd>
+      <dt>Set by</dt>
+      <dd>PostHog, as a cookie.</dd>
+      <dt>How long</dt>
+      <dd>It's removed at once, or after 3 seconds at most.</dd>
+    </dl>
+
+    <h3>What your browser sends to PostHog if you accept</h3>
+    <ul>
+      <li>the pages you open, how long you stay and how far you scroll</li>
+      <li>what you click, including the text of buttons and links, and when you change or send a form, but not what you type in it</li>
+      <li>what you do here, such as logging in, opening, creating, joining or leaving a run, and the filters you use</li>
+      <li>how quickly our server answers, and whether it fails</li>
+      <li>your browser, operating system, device type, screen size, language, time zone, IP address, the site you came from, and the campaign named in the link you followed</li>
+      <li>your user ID, name and email address, if you're logged in</li>
+    </ul>
+
+    <h2>What our server sends, whatever you choose</h2>
+    <p>Our server also sends two events to PostHog itself. They don't use cookies, and <strong>your choice on this page doesn't stop them</strong>:</p>
+    <ul>
+      <li>when you set a password, for a new account or because you forgot the old one: your user ID and email address</li>
+      <li>when you create a run: your user ID and the run's ID</li>
+    </ul>
+
+    <h2>Other services</h2>
+    <p>Your browser gets some parts of the site directly from other companies, which can see your IP address when it does. We don't control what they store.</p>
+    <ul>
+      <li>Google, for the font on every page</li>
+      <li>OpenStreetMap, for the maps</li>
+      <li>unpkg, for the pins on the maps</li>
+      <li>DigitalOcean, and sometimes Google, for profile pictures</li>
+    </ul>
+    <p>If you choose "Sign in with Google", you go to Google's own site to log in, and Google may set its own cookies there.</p>
+  </main>
+</div>

@@ -10,6 +10,7 @@ import { EventDetailComponent } from '../components/event/detail/eventDetail.com
 import { EditEventComponent } from '../components/event/edit/editEvent.component';
 import { AccountComponent } from '../components/account/account.component';
 import { NotFoundComponent } from '../components/not-found/notFound.component';
+import { CookiesComponent } from '../components/cookies/cookies.component';
 import { EventReviewComponent } from '../components/event/review/eventReview.component';
 
 export const routes: Routes = [
@@ -50,6 +51,8 @@ export const routes: Routes = [
     component: EventDetailComponent,
     title: 'Event'
   },
+
+  { path: 'cookies', component: CookiesComponent },
 
   // Legacy redirects
   { path: 'events/create', redirectTo: 'run/create', pathMatch: 'full' },

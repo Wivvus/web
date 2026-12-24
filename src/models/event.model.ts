@@ -24,6 +24,16 @@ export interface RideDetails {
   ride_type: RideType | '';
   elevation_gain_m: number | null;
   route_url: string;
+  /** The lines of the uploaded GPX file, as [lat, lng] points. Set by the server; missing if there is no file. */
+  route_polyline?: [number, number][][];
+}
+
+/** What the API found in a GPX file. */
+export interface GpxSummary {
+  distance_km: number;
+  /** 0 if the file has no elevations. */
+  elevation_gain_m: number;
+  polyline: [number, number][][];
 }
 
 export interface EventFilters {

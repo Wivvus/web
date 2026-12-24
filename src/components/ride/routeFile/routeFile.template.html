@@ -1,0 +1,18 @@
+<div class="form-group" role="group" aria-labelledby="route_file_label" aria-describedby="route_file_privacy">
+  <span class="form-label" id="route_file_label">Route File <span class="form-label-hint">(optional — GPX, up to 5 MB)</span></span>
+  <p class="route-file-privacy" id="route_file_privacy">Everyone can see the whole route, including where it starts and ends.</p>
+
+  <p class="route-file-status" role="status" tabindex="-1" #statusElement>{{ status }}</p>
+  <div *ngIf="error" class="form-error" role="alert">
+    {{ error }}
+    <button type="button" class="btn-route-file" *ngIf="loginExpired" (click)="logIn.emit()">Log in</button>
+  </div>
+
+  <!-- There is no accept attribute, because phones often don't recognise GPX files and wouldn't offer them. -->
+  <input type="file" #input hidden (change)="onFilePicked(input)">
+  <div class="route-file-actions">
+    <button type="button" class="btn-route-file" *ngIf="!checking" [disabled]="disabled" (click)="input.click()">{{ chooseLabel }}</button>
+    <button type="button" class="btn-route-file" *ngIf="unusedNumbers && !checking" [disabled]="disabled" (click)="useNumbers()">Use {{ unusedNumbers }} from the file</button>
+    <button type="button" class="btn-route-file" *ngIf="discardLabel" [disabled]="disabled" (click)="discard()">{{ discardLabel }}</button>
+  </div>
+</div>

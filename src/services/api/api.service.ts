@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment.development';
-import { Event, EventFilters, RatingInfo, RatingInfoWithEvent, Sport, SportFilter } from '../../models/event.model';
+import { Event, EventFilters, GpxSummary, RatingInfo, RatingInfoWithEvent, Sport, SportFilter } from '../../models/event.model';
 export interface UserData {
   message: string;
   user: {
@@ -87,6 +87,26 @@ export class ApiService {
     const form = new FormData();
     form.append('avatar', file);
     return this.http.post<{ avatar_url: string }>(`${this.apiUrl}/user/avatar`, form);
+  }
+
+  /** Reads a GPX file without storing it. */
+  parseGpx(file: File): Observable<GpxSummary> {
+    return this.http.post<GpxSummary>(`${this.apiUrl}/gpx/parse`, this.gpxForm(file));
+  }
+
+  /** Adds or replaces the ride's GPX file. */
+  uploadGpx(rideId: number, file: File): Observable<GpxSummary> {
+    return this.http.put<GpxSummary>(`${this.apiUrl}/ride/${rideId}/gpx`, this.gpxForm(file));
+  }
+
+  deleteGpx(rideId: number): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/ride/${rideId}/gpx`);
+  }
+
+  private gpxForm(file: File): FormData {
+    const form = new FormData();
+    form.append('gpx', file);
+    return form;
   }
 
   getRatings(id: number, sport: Sport = 'run'): Observable<{ ratings: RatingInfo[], average: number | null }> {

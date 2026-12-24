@@ -40,6 +40,18 @@ describe('ApiService', () => {
     http.expectOne({ method: 'PUT', url: `${environment.apiUrl}/ride/7` });
   });
 
+  it('sends GPX files as form data', () => {
+    const file = new File(['<gpx/>'], 'loop.gpx');
+    api.parseGpx(file).subscribe();
+    api.uploadGpx(7, file).subscribe();
+    api.deleteGpx(7).subscribe();
+    for (const [method, path] of [['POST', '/gpx/parse'], ['PUT', '/ride/7/gpx']]) {
+      const { body } = http.expectOne({ method, url: environment.apiUrl + path }).request;
+      expect((body.get('gpx') as File).name).toBe('loop.gpx');
+    }
+    http.expectOne({ method: 'DELETE', url: `${environment.apiUrl}/ride/7/gpx` });
+  });
+
   it('lists all sports unless told otherwise', () => {
     api.getEvents().subscribe();
     http.expectOne(`${environment.apiUrl}/events?sport=all`);

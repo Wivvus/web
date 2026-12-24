@@ -1,19 +1,21 @@
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Observable } from 'rxjs';
 import { ApiService } from '../../../services/api/api.service';
 import { AuthService } from '../../../services/authentication/auth.service';
 import { MetricsService } from '../../../services/metrics/metrics.service';
 import { Event, RIDE_TYPES, RideDetails } from '../../../models/event.model';
 import { EventFormFieldsComponent } from '../../event/form/eventFormFields.component';
 import { HeaderComponent } from '../../header/header.component';
+import { gpxError, RouteFileComponent } from '../routeFile/routeFile.component';
 
 /** Creates a ride, or edits an existing one if the route has an ID. */
 @Component({
   selector: 'ride-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, EventFormFieldsComponent, HeaderComponent],
+  imports: [CommonModule, FormsModule, EventFormFieldsComponent, HeaderComponent, RouteFileComponent],
   templateUrl: './rideForm.template.html',
   styleUrls: ['../../event/form/eventForm.style.less', './rideForm.style.less']
 })
@@ -23,15 +25,29 @@ export class RideFormComponent implements OnInit, OnDestroy {
   id: number | null = null;
   event?: Event;
   ride: RideDetails = { avg_speed_kmh: null, all_speeds: false, ride_type: '', elevation_gain_m: null, route_url: '' };
+  /** Whether the ride had a GPX file when it was loaded. */
+  hasRoute = false;
+  /** Set if an upload or removal may or may not have worked. Only a successful one, which leaves the form, settles it. */
+  routeUnknown = false;
   detailsMissing = false;
   error: string | null = null;
   loading = false;
+  /** Whether the ride is saved and its GPX file is being uploaded or removed. */
+  savingRoute = false;
+  /** Set if the ride was saved but uploading this file, or removing the saved one, failed. */
+  routeError: { message: string, change: File | 'remove' } | null = null;
+  submittedDuringCheck = false;
   @ViewChild(EventFormFieldsComponent) fields!: EventFormFieldsComponent;
+  @ViewChild(RouteFileComponent) routeFile!: RouteFileComponent;
   private submitted = false;
+  private destroyed = false;
+  /** What was last saved, to avoid saving the same again when only the GPX file is left. */
+  private saved: string | null = null;
 
   constructor(
     private route: ActivatedRoute,
     private router: Router,
+    private location: Location,
     private apiService: ApiService,
     private authService: AuthService,
     private metrics: MetricsService
@@ -48,6 +64,7 @@ export class RideFormComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     if (this.id !== null || this.submitted || !this.event) return;
     const filledName = !!this.event.name?.trim();
     const filledLocation = !!(this.event.location?.lat && this.event.location?.long);
@@ -69,9 +86,11 @@ export class RideFormComponent implements OnInit, OnDestroy {
         // Saving replaces all the details, so don't allow it without knowing what they are.
         this.detailsMissing = !event.ride;
         if (!event.ride) return;
+        const { route_polyline, ...details } = event.ride;
+        this.hasRoute = !!route_polyline;
         // The server uses 0 for values that weren't given.
         this.ride = {
-          ...event.ride,
+          ...details,
           avg_speed_kmh: event.ride.avg_speed_kmh || null,
           elevation_gain_m: event.ride.elevation_gain_m || null,
         };
@@ -87,34 +106,61 @@ export class RideFormComponent implements OnInit, OnDestroy {
     });
   }
 
-  onSubmit(): void {
+  /** Saves the ride and then its GPX file, unless that is to be left as it is. */
+  onSubmit(leaveRoute = false): void {
     if (!this.event || this.loading) return;
     this.error = this.fields.validate() ?? this.validateRide();
-    if (this.error) return;
+    this.submittedDuringCheck = !this.error && !!this.routeFile.checking;
+    if (this.error || this.submittedDuringCheck) return;
+    this.routeError = null;
     const ride: RideDetails = {
       ...this.ride,
       avg_speed_kmh: this.ride.all_speeds ? null : this.ride.avg_speed_kmh,
       route_url: this.ride.route_url.trim(),
     };
     const event: Event = { ...this.event, ride };
+    const options = this.fields.options;
+    const contents = JSON.stringify([event, options]);
     this.loading = true;
-    if (this.id === null) {
-      this.apiService.createEvent(event, this.fields.options, 'ride').subscribe({
+    if (this.id !== null && contents === this.saved) {
+      this.saveRoute(this.id, leaveRoute);
+    } else if (this.id === null) {
+      this.apiService.createEvent(event, options, 'ride').subscribe({
         next: (res) => {
           this.submitted = true;
-          this.router.navigate(['/ride', res.event.id]);
+          this.saved = contents;
+          this.saveRoute(res.event.id, leaveRoute);
         },
         error: (err) => this.onSaveError(err, 'Failed to create ride. Please try again.')
       });
     } else {
-      this.apiService.updateEvent(this.id, event, this.fields.options, 'ride').subscribe({
+      this.apiService.updateEvent(this.id, event, options, 'ride').subscribe({
         next: (saved) => {
           this.metrics.eventEdited(saved.id, 'ride');
-          this.router.navigate(['/ride', saved.id]);
+          this.saved = contents;
+          this.saveRoute(saved.id, leaveRoute);
         },
         error: (err) => this.onSaveError(err, 'Failed to save changes. Please try again.')
       });
     }
+  }
+
+  get skipLabel(): string | null {
+    if (this.routeUnknown) return this.routeError?.change === 'remove' ? null : 'Remove any uploaded route';
+    return this.hasRoute ? 'Continue without changing the route' : 'Continue without the file';
+  }
+
+  /**
+   * Gives up on the GPX file, but saves any changes made to the ride since. If the file
+   * may have been uploaded, this removes it.
+   */
+  skipRoute(): void {
+    this.routeFile.reset();
+    this.onSubmit();
+  }
+
+  logInAgain(): void {
+    this.logIn('Please log in again to continue with your ride.', this.id);
   }
 
   goBack(): void {
@@ -131,10 +177,59 @@ export class RideFormComponent implements OnInit, OnDestroy {
     return null;
   }
 
+  /** Uploads or removes the GPX file of the ride, which has just been saved, and opens the ride. */
+  private saveRoute(id: number, leaveRoute: boolean): void {
+    const change = leaveRoute ? null : this.routeFile.change;
+    if (!change) {
+      this.router.navigate(['/ride', id]);
+      return;
+    }
+    this.savingRoute = true;
+    const request: Observable<unknown> = change === 'remove' ? this.apiService.deleteGpx(id) : this.apiService.uploadGpx(id, change);
+    request.subscribe({
+      next: () => {
+        if (!this.destroyed) this.router.navigate(['/ride', id]);
+      },
+      error: err => {
+        if (!this.destroyed) this.onRouteError(err, id, change);
+      }
+    });
+  }
+
+  private onRouteError(err: any, id: number, change: File | 'remove'): void {
+    this.loading = false;
+    this.savingRoute = false;
+    if (this.id === null) {
+      // From here on this is an edit, also if the page is reloaded.
+      this.id = id;
+      this.location.replaceState(`/ride/${id}/edit`);
+    }
+    // Only these responses from the API itself mean that nothing was changed. After other
+    // errors, such as a lost connection to its database, the change may have been made.
+    const unchanged = typeof err.error?.error === 'string' && (err.status < 500 || err.status === 503);
+    this.routeUnknown ||= !unchanged;
+    const removing = change === 'remove';
+    let problem = removing ? 'the route was not removed' : 'the route was not uploaded';
+    if (this.routeUnknown) problem = removing ? 'a route may still be public' : "we don't know if the route was uploaded";
+    if (err.status === 401) {
+      const next = this.routeUnknown ? 'to check the route' : removing ? 'to try again' : 'and choose the file again';
+      this.logIn(`Your ride was saved, but ${problem}. Your login has expired: please log in ${next}.`, id);
+      return;
+    }
+    this.routeError = { message: `Your ride was saved, but ${problem}: ${gpxError(err, !removing)}.`, change };
+  }
+
+  /** Logs in again and returns to the form. */
+  private logIn(message: string, id: number | null): void {
+    const returnUrl = id === null ? '/ride/create' : `/ride/${id}/edit`;
+    // The login page sends away anyone who still has a token.
+    this.authService.logout(`/login?returnUrl=${encodeURIComponent(returnUrl)}&message=${encodeURIComponent(message)}`);
+  }
+
   private onSaveError(err: any, fallback: string): void {
     this.loading = false;
     if (err.status === 401) {
-      this.router.navigate(['/login']);
+      this.logIn(`Your login has expired, so your ${this.id === null ? 'ride was' : 'changes were'} not saved. Please log in again.`, this.id);
     } else {
       this.error = err.error?.error || fallback;
     }

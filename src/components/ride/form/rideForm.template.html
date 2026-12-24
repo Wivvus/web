@@ -48,9 +48,21 @@
           <input class="form-input" type="url" id="route_url" name="route_url"
             [(ngModel)]="ride.route_url" placeholder="https://www.strava.com/routes/…">
         </div>
+
+        <route-file [event]="event" [ride]="ride" [stored]="hasRoute" [unknown]="routeUnknown" [disabled]="loading" (logIn)="logInAgain()"></route-file>
       </event-form-fields>
 
       <p *ngIf="error" class="form-error" role="alert">{{ error }}</p>
+      <p *ngIf="submittedDuringCheck && routeFile.checking" class="form-error" role="alert">Your GPX file is still being checked. Please save again in a moment.</p>
+      <div *ngIf="routeError && routeError.change === routeFile.change" class="form-error" role="alert">
+        {{ routeError.message }}
+        <div class="route-error-actions">
+          <button type="button" class="btn-secondary" (click)="onSubmit()">Try again</button>
+          <button type="button" class="btn-secondary" *ngIf="skipLabel" (click)="skipRoute()">{{ skipLabel }}</button>
+          <button type="button" class="btn-secondary" *ngIf="routeUnknown && hasRoute" (click)="onSubmit(true)">Leave it and open the ride</button>
+        </div>
+      </div>
+      <p class="route-progress" role="status">{{ savingRoute ? 'Your ride is saved. Updating its route…' : '' }}</p>
       <button type="submit" class="btn-submit" [disabled]="loading">
         <ng-container *ngIf="id === null">{{ loading ? 'Creating...' : 'Create Ride' }}</ng-container>
         <ng-container *ngIf="id !== null">{{ loading ? 'Saving...' : 'Save Changes' }}</ng-container>

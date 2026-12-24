@@ -1,0 +1,47 @@
+.route-file-privacy {
+  font-size: 0.875rem;
+  color: var(--text);
+}
+
+.route-file-status {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+
+  &:focus { outline: none; }
+}
+
+.form-error {
+  margin-top: 0;
+  overflow-wrap: anywhere;
+
+  .btn-route-file {
+    display: block;
+    margin-top: 0.6rem;
+  }
+}
+
+.route-file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.btn-route-file {
+  min-height: 44px;
+  padding: 0.5rem 0.875rem;
+  background: var(--white);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+
+  &:hover { border-color: var(--red); }
+  &:disabled { color: var(--text-muted); background: var(--bg); cursor: not-allowed; }
+  &:focus-visible {
+    outline: 2px solid var(--black);
+    outline-offset: 2px;
+  }
+}

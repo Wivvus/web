@@ -7,6 +7,7 @@ import { Router } from '@angular/router';
 import { EventFormFieldsComponent } from '../form/eventFormFields.component';
 import { HeaderComponent } from '../../header/header.component';
 import { MetricsService } from '../../../services/metrics/metrics.service';
+import { newCreationKey } from '../../../utils/creation-key';
 
 @Component({
   selector: 'create-event',
@@ -21,6 +22,8 @@ export class CreateEventComponent implements OnDestroy {
     loading = false;
     @ViewChild(EventFormFieldsComponent) fields!: EventFormFieldsComponent;
     private submitted = false;
+    /** Set on the first try and kept for the next ones, as a try that seems to fail may have created the event. */
+    private creationKey?: string;
 
     constructor(
         private apiService: ApiService,
@@ -46,7 +49,8 @@ export class CreateEventComponent implements OnDestroy {
         this.error = this.fields.validate();
         if (this.error) return;
         this.loading = true;
-        this.apiService.createEvent(this.event, this.fields.options).subscribe({
+        this.creationKey ??= newCreationKey();
+        this.apiService.createEvent(this.event, this.fields.options, 'run', this.creationKey).subscribe({
             next: () => {
                 this.submitted = true;
                 this.router.navigate(['/']);

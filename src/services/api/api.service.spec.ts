@@ -18,12 +18,12 @@ describe('ApiService', () => {
   afterEach(() => http.verify());
 
   it('uses the run endpoints unless told otherwise', () => {
-    api.createEvent(new Event()).subscribe();
+    api.createEvent(new Event(), [], 'run', 'key').subscribe();
     api.updateEvent(7, new Event()).subscribe();
     api.attend(7).subscribe();
     expect(http.match({ method: 'POST', url: `${environment.apiUrl}/run/7/attend` }).length).toBe(1);
-    expect(http.match({ method: 'POST', url: `${environment.apiUrl}/run` }).length).toBe(1);
-    expect(http.match({ method: 'PUT', url: `${environment.apiUrl}/run/7` }).length).toBe(1);
+    expect(http.expectOne({ method: 'POST', url: `${environment.apiUrl}/run` }).request.body.creation_key).toBe('key');
+    expect('creation_key' in http.expectOne({ method: 'PUT', url: `${environment.apiUrl}/run/7` }).request.body).toBeFalse();
   });
 
   it('sends rides to the ride endpoints with their details and local start time', () => {

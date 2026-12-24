@@ -10,6 +10,7 @@ import { MetricsService } from '../../../services/metrics/metrics.service';
 import { Event, RIDE_TYPES, RideDetails, RouteLines } from '../../../models/event.model';
 import { EventFormFieldsComponent } from '../../event/form/eventFormFields.component';
 import { HeaderComponent } from '../../header/header.component';
+import { newCreationKey } from '../../../utils/creation-key';
 import { parseRouteLink } from '../../../utils/route-link';
 import { gpxError, gpxUnchanged, RouteFileComponent } from '../routeFile/routeFile.component';
 
@@ -46,6 +47,8 @@ export class RideFormComponent implements OnInit, OnDestroy {
   private destroyed = false;
   /** What was last saved, to avoid saving the same again when only the GPX file is left. */
   private saved: string | null = null;
+  /** Set on the first try and kept for the next ones, as a try that seems to fail may have created the ride. */
+  private creationKey?: string;
 
   constructor(
     private route: ActivatedRoute,
@@ -129,7 +132,8 @@ export class RideFormComponent implements OnInit, OnDestroy {
     if (this.id !== null && contents === this.saved) {
       this.saveRoute(this.id, leaveRoute);
     } else if (this.id === null) {
-      this.apiService.createEvent(event, options, 'ride').subscribe({
+      this.creationKey ??= newCreationKey();
+      this.apiService.createEvent(event, options, 'ride', this.creationKey).subscribe({
         next: (res) => {
           this.submitted = true;
           this.saved = contents;

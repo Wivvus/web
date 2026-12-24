@@ -29,7 +29,7 @@ export class ApiService {
   constructor(private http: HttpClient) {}
 
   /** Requests with the same creationKey create a single event, with the details that reach the API last. */
-  createEvent(event: Event, options: string[] = [], sport: Sport = 'run', creationKey?: string): Observable<any> {
+  createEvent(event: Event, options: string[], sport: Sport, creationKey: string): Observable<any> {
       return this.http.post(`${this.apiUrl}/${sport}`, { ...this.eventPayload(event, options), creation_key: creationKey })
   }
 

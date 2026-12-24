@@ -144,6 +144,41 @@ describe('RideFormComponent', () => {
       expect(api.createEvent).toHaveBeenCalledTimes(1);
     });
 
+    it('keeps its creation key when trying again, and uploads the route once the ride is saved', () => {
+      api.createEvent.and.returnValue(throwError(() => ({ status: 0 })));
+      api.uploadGpx.and.returnValue(of({} as any));
+      fillRequired();
+      const file = new File(['<gpx/>'], 'loop.gpx');
+      spyOnProperty(component.routeFile, 'change').and.returnValue(file);
+      component.onSubmit();
+      expect(component.error).toBe('Failed to create ride. Please try again.');
+      expect(api.uploadGpx).not.toHaveBeenCalled();
+      const key = api.createEvent.calls.mostRecent().args[3];
+      expect(key).toMatch(/^[A-Za-z0-9_-]{16,64}$/);
+
+      api.createEvent.and.returnValue(of({ event: { id: 9 } }));
+      component.ride.ride_type = 'gravel';
+      component.onSubmit();
+      expect(api.createEvent.calls.mostRecent().args[3]).toBe(key);
+      expect(api.uploadGpx).toHaveBeenCalledOnceWith(9, file);
+      expect(router.navigate).toHaveBeenCalledOnceWith(['/ride', 9]);
+    });
+
+    it('uses a new creation key each time the form is opened', () => {
+      api.createEvent.and.returnValue(of({ event: { id: 9 } }));
+      const submitKey = () => {
+        fillRequired();
+        component.onSubmit();
+        return api.createEvent.calls.mostRecent().args[3];
+      };
+      const key = submitKey();
+      component = TestBed.createComponent(RideFormComponent).componentInstance;
+      component.ngOnInit();
+      component.fields = fixture.componentInstance.fields;
+      component.routeFile = fixture.componentInstance.routeFile;
+      expect(submitKey()).not.toBe(key);
+    });
+
     it('shows errors from the API', () => {
       api.createEvent.and.returnValue(throwError(() => ({ status: 400, error: { error: 'start time must be in the future' } })));
       fillRequired();

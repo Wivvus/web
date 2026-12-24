@@ -1,4 +1,5 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -16,11 +17,13 @@ import { MetricsService } from '../../../services/metrics/metrics.service';
   templateUrl: './editEvent.template.html',
   styleUrls: ['../form/eventForm.style.less', './editEvent.style.less']
 })
-export class EditEventComponent implements OnInit {
+export class EditEventComponent implements OnInit, OnDestroy {
   event?: Event;
   error: string | null = null;
   loading = false;
   @ViewChild(EventFormFieldsComponent) fields!: EventFormFieldsComponent;
+  private destroyRef = inject(DestroyRef);
+  private destroyed = false;
 
   constructor(
     private route: ActivatedRoute,
@@ -32,7 +35,8 @@ export class EditEventComponent implements OnInit {
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
-    this.apiService.getEvent(id).subscribe({
+    // A late response must not navigate away from the next page.
+    this.apiService.getEvent(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: event => {
         if (event.start_time && new Date(event.start_time) < new Date()) {
           this.router.navigate(['/run', event.id]);
@@ -55,6 +59,10 @@ export class EditEventComponent implements OnInit {
     });
   }
 
+  ngOnDestroy(): void {
+    this.destroyed = true;
+  }
+
   onSubmit(): void {
     if (!this.event) return;
     this.error = this.fields.validate();
@@ -63,9 +71,11 @@ export class EditEventComponent implements OnInit {
     this.apiService.updateEvent(this.event.id, this.event, this.fields.options).subscribe({
       next: () => {
         this.metrics.eventEdited(this.event!.id, 'run');
+        if (this.destroyed) return;
         this.router.navigate(['/run', this.event!.id]);
       },
       error: (err) => {
+        if (this.destroyed) return;
         this.loading = false;
         if (err.status === 401) {
           this.router.navigate(['/login']);

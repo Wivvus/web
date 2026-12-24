@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
@@ -24,6 +25,7 @@ export class EventReviewComponent implements OnInit {
   myComment = '';
   submitted = false;
   error: string | null = null;
+  private destroyRef = inject(DestroyRef);
 
   constructor(
     private route: ActivatedRoute,
@@ -36,7 +38,8 @@ export class EventReviewComponent implements OnInit {
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
-    this.apiService.getEvent(id, this.sport).subscribe({
+    // A late response must not change the title of the next page, or navigate away from it.
+    this.apiService.getEvent(id, this.sport).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: event => {
         this.event = event;
         this.title.setTitle(`Rate: ${event.name}`);

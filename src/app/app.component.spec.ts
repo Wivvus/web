@@ -4,6 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { AppComponent } from './app.component';
 import { AuthService } from '../services/authentication/auth.service';
 import { MetricsService } from '../services/metrics/metrics.service';
+import { SAME_PAGE } from '../utils/same-page';
 
 @Component({ standalone: true, template: 'Stub page' })
 class StubPageComponent {}
@@ -44,6 +45,12 @@ describe('AppComponent', () => {
     await router.navigateByUrl('/events/5');
     expect(metrics.init).toHaveBeenCalledTimes(1);
     expect(metrics.pageViewed.calls.allArgs()).toEqual([['/login'], ['/run/5']]);
+  });
+
+  it('does not record a page view when only the address is tidied', async () => {
+    await router.navigateByUrl('/run/5?attend=true');
+    await router.navigateByUrl('/run/5', { info: SAME_PAGE });
+    expect(metrics.pageViewed.calls.allArgs()).toEqual([['/run/5?attend=true']]);
   });
 
   it('sends the user back to the current page after login', async () => {

@@ -118,8 +118,10 @@ describe('EventPageComponent', () => {
         expect(api.getAttendees).not.toHaveBeenCalled();
       });
 
-      it('joins automatically once when asked to', () => {
+      it('joins automatically once when asked to', async () => {
+        router.navigate.and.resolveTo(true);
         open(sport, {}, { attend: 'true' });
+        await fixture.whenStable();
         expect(api.attend).toHaveBeenCalledOnceWith(7, null, sport);
       });
 

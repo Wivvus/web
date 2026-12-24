@@ -1,4 +1,5 @@
-import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -41,6 +42,7 @@ export class RideFormComponent implements OnInit, OnDestroy {
   @ViewChild(EventFormFieldsComponent) fields!: EventFormFieldsComponent;
   @ViewChild(RouteFileComponent) routeFile!: RouteFileComponent;
   private submitted = false;
+  private destroyRef = inject(DestroyRef);
   private destroyed = false;
   /** What was last saved, to avoid saving the same again when only the GPX file is left. */
   private saved: string | null = null;
@@ -76,7 +78,8 @@ export class RideFormComponent implements OnInit, OnDestroy {
   }
 
   load(id: number): void {
-    this.apiService.getEvent(id, 'ride').subscribe({
+    // A late response must not navigate away from the next page.
+    this.apiService.getEvent(id, 'ride').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: event => {
         const isPast = !!event.start_time && new Date(event.start_time) < new Date();
         const user = this.authService.getUser();
@@ -191,7 +194,7 @@ export class RideFormComponent implements OnInit, OnDestroy {
   private saveRoute(id: number, leaveRoute: boolean): void {
     const change = leaveRoute ? null : this.routeFile.change;
     if (!change) {
-      this.router.navigate(['/ride', id]);
+      if (!this.destroyed) this.router.navigate(['/ride', id]);
       return;
     }
     this.savingRoute = true;
@@ -234,6 +237,7 @@ export class RideFormComponent implements OnInit, OnDestroy {
   }
 
   private onSaveError(err: any, fallback: string): void {
+    if (this.destroyed) return;
     this.loading = false;
     if (err.status === 401) {
       this.logIn(`Your login has expired, so your ${this.id === null ? 'ride was' : 'changes were'} not saved. Please log in again.`, this.id);

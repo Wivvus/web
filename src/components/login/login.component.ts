@@ -36,7 +36,10 @@ export class LoginComponent implements OnInit {
 
   ngOnInit(): void {
     if (this.authService.isAuthenticated()) {
-      this.router.navigate(['/']);
+      // Going back to this page after logging in must not break "forward", or
+      // leave a returnUrl behind for a later login.
+      this.router.navigate(['/'], { replaceUrl: true });
+      return;
     }
     this.message = this.route.snapshot.queryParamMap.get('message');
     const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');

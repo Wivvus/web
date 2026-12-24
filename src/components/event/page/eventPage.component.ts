@@ -1,5 +1,5 @@
-import { Component, Input, OnDestroy, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, OnDestroy, OnInit, PLATFORM_ID, inject } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, Subscription, tap } from 'rxjs';
 import { ApiService } from '../../../services/api/api.service';
@@ -13,6 +13,7 @@ import { SeoService } from '../../../services/seo/seo.service';
 import { LinkifyPipe } from '../../../pipes/linkify.pipe';
 import { escapeIcs } from '../../../utils/escape-ics';
 import { formatEventDate, formatEventDateTime } from '../../../utils/event-time';
+import { SAME_PAGE } from '../../../utils/same-page';
 
 /**
  * The detail page shared by all sports. Stats for a particular sport are passed
@@ -42,6 +43,8 @@ export class EventPageComponent implements OnInit, OnDestroy {
   creatorRatingsAverage: number | null = null;
   showCreatorRatings: boolean = false;
   creatorRatingsLoaded: boolean = false;
+  private platformId = inject(PLATFORM_ID);
+  private destroyed = false;
 
   constructor(
     private route: ActivatedRoute,
@@ -55,6 +58,29 @@ export class EventPageComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     const autoAttend = this.route.snapshot.queryParamMap.get('attend') === 'true';
 
+    if (isPlatformBrowser(this.platformId) && this.route.snapshot.queryParamMap.has('attend')) {
+      // Continues afterwards, as this navigation sets the title again.
+      this.removeAttendFromAddress().then(() => {
+        if (!this.destroyed) this.start(autoAttend);
+      });
+    } else {
+      this.start(autoAttend);
+    }
+  }
+
+  /** Reloading or sharing the address must not sign anyone up again. */
+  private removeAttendFromAddress(): Promise<boolean> {
+    return this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { attend: null },
+      queryParamsHandling: 'merge',
+      preserveFragment: true,
+      replaceUrl: true,
+      info: SAME_PAGE
+    });
+  }
+
+  private start(autoAttend: boolean): void {
     this.seo.setEvent(this.event);
     this.metrics.eventViewed(this.event.id, this.event.name, this.sport);
     this.loadRatings(this.event.id);
@@ -71,6 +97,7 @@ export class EventPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.seo.removeStructuredData();
   }
 
@@ -263,6 +290,7 @@ export class EventPageComponent implements OnInit, OnDestroy {
     this.apiService.deleteEvent(this.event.id, this.sport).subscribe({
       next: () => {
         this.metrics.eventDeleted(this.event.id, this.sport);
+        if (this.destroyed) return;
         this.router.navigate(['/']);
       },
       error: err => this.deleteError = this.failureMessage(err, `deleting this ${this.sport}`)

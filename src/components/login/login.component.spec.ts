@@ -96,3 +96,35 @@ describe('LoginComponent password reset', () => {
     expect(form()).toBeNull();
   });
 });
+
+describe('LoginComponent return address', () => {
+  const open = (loggedIn: boolean) => {
+    const auth = Object.assign(jasmine.createSpyObj('AuthService', { isAuthenticated: loggedIn }), { redirectAfterLogin: '/' });
+    const router = jasmine.createSpyObj('Router', ['navigate']);
+    TestBed.configureTestingModule({
+      imports: [LoginComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: Router, useValue: router },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ returnUrl: '/run/7?attend=true' }) } } },
+        { provide: AuthService, useValue: auth },
+        { provide: MetricsService, useValue: {} },
+      ],
+    });
+    TestBed.createComponent(LoginComponent).detectChanges();
+    return { auth, router };
+  };
+
+  it('is kept for the login', () => {
+    const { auth, router } = open(false);
+    expect(auth.redirectAfterLogin).toBe('/run/7?attend=true');
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('is not kept for a later login when already logged in', () => {
+    const { auth, router } = open(true);
+    expect(auth.redirectAfterLogin).toBe('/');
+    expect(router.navigate).toHaveBeenCalledOnceWith(['/'], { replaceUrl: true });
+  });
+});

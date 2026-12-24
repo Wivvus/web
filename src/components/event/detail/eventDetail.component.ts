@@ -15,6 +15,7 @@ import { SeoService } from '../../../services/seo/seo.service';
 import { LinkifyPipe } from '../../../pipes/linkify.pipe';
 import { SSR_RESPONSE } from '../../../tokens/ssr.tokens';
 import { formatEventDate, formatEventDateTime } from '../../../utils/event-time';
+import { SAME_PAGE } from '../../../utils/same-page';
 
 @Component({
   selector: 'event-detail',
@@ -57,6 +58,29 @@ export class EventDetailComponent implements OnInit, OnDestroy {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     const autoAttend = this.route.snapshot.queryParamMap.get('attend') === 'true';
 
+    if (isPlatformBrowser(this.platformId) && this.route.snapshot.queryParamMap.has('attend')) {
+      // Loads the run afterwards, as this navigation sets the title again.
+      this.removeAttendFromAddress().then(() => {
+        if (!this.destroyed) this.load(id, autoAttend);
+      });
+    } else {
+      this.load(id, autoAttend);
+    }
+  }
+
+  /** Reloading or sharing the address must not sign anyone up again. */
+  private removeAttendFromAddress(): Promise<boolean> {
+    return this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { attend: null },
+      queryParamsHandling: 'merge',
+      preserveFragment: true,
+      replaceUrl: true,
+      info: SAME_PAGE
+    });
+  }
+
+  private load(id: number, autoAttend: boolean): void {
     // A late response must not add this run's details to the next page.
     this.apiService.getEvent(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: event => {

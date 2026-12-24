@@ -1,9 +1,13 @@
-import { PLATFORM_ID } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, PLATFORM_ID } from '@angular/core';
+import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import { Title } from '@angular/platform-browser';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { EventDetailComponent } from './eventDetail.component';
+import { MapComponent } from '../../map/map.component';
 import { Event } from '../../../models/event.model';
 import { AuthService } from '../../../services/authentication/auth.service';
 import { MetricsService } from '../../../services/metrics/metrics.service';
@@ -421,5 +425,82 @@ describe('EventDetailComponent when an action fails', () => {
     succeed(deleteRequest());
     expect(metrics.eventDeleted).toHaveBeenCalledOnceWith(7);
     expect(router.navigate).toHaveBeenCalledOnceWith(['/']);
+  });
+});
+
+describe('EventDetailComponent with ?attend=true', () => {
+  let harness: RouterTestingHarness;
+  let http: HttpTestingController;
+  let location: Location;
+  let metrics: jasmine.SpyObj<MetricsService>;
+
+  const open = async (url: string, loggedIn = true): Promise<void> => {
+    metrics = jasmine.createSpyObj('MetricsService', ['eventViewed', 'eventDropped']);
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'run/:id', component: EventDetailComponent, title: 'Event' }]),
+        { provide: MetricsService, useValue: metrics },
+        { provide: AuthService, useValue: jasmine.createSpyObj('AuthService', { isAuthenticated: loggedIn, getUser: { db_id: 3 } }) },
+      ],
+    });
+    // Leaves the map as an empty element, as it would load tiles.
+    TestBed.overrideComponent(EventDetailComponent, { remove: { imports: [MapComponent] }, add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] } });
+    http = TestBed.inject(HttpTestingController);
+    location = TestBed.inject(Location);
+    harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url);
+    await harness.fixture.whenStable();
+    // Fails if the run is requested more than once.
+    http.expectOne(req => req.url.endsWith('/run/7'))
+      .flush({ ...new Event(7, 'Morning run'), creator_name: 'Zoe', start_time: '2999-01-09T09:30:00Z' });
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+  };
+  const loadAttendance = (attending: boolean): void => {
+    http.expectOne(req => req.url.endsWith('/run/7/attendees')).flush({ attendees: [], is_attending: attending, my_option_id: null });
+    harness.detectChanges();
+  };
+  const isAttendRequest = (req: { method: string, url: string }) => req.method === 'POST' && req.url.endsWith('/run/7/attend');
+
+  it('joins once, and removes it from the address', async () => {
+    await open('/run/7?attend=true');
+    expect(location.path()).toBe('/run/7');
+    expect(TestBed.inject(Router).url).toBe('/run/7');
+    expect(TestBed.inject(Title).getTitle()).toBe('Morning run | Wivvus');
+    expect(metrics.eventViewed).toHaveBeenCalledTimes(1);
+    loadAttendance(false);
+    http.expectOne(isAttendRequest).flush({});
+    loadAttendance(true);
+    expect(harness.routeNativeElement!.querySelector('.btn-drop')).not.toBeNull();
+    http.expectNone(isAttendRequest);
+  });
+
+  it('replaces the history entry', async () => {
+    await open('/run/7?attend=true');
+    const urls: (string | undefined)[] = [];
+    const subscription = location.subscribe(e => urls.push(e.url));
+    location.back();
+    subscription.unsubscribe();
+    expect(urls).toEqual(['']);
+  });
+
+  it('keeps the other query parameters and the fragment', async () => {
+    await open('/run/7?ref=x&attend=true&lang=en#attendees');
+    expect(location.path(true)).toBe('/run/7?ref=x&lang=en#attendees');
+  });
+
+  it('removes it for someone who is already attending', async () => {
+    await open('/run/7?attend=true');
+    loadAttendance(true);
+    expect(location.path()).toBe('/run/7');
+    http.expectNone(isAttendRequest);
+  });
+
+  it('removes it for someone who is logged out', async () => {
+    await open('/run/7?attend=true', false);
+    expect(location.path()).toBe('/run/7');
+    http.expectNone(isAttendRequest);
   });
 });

@@ -4,6 +4,7 @@ import { RouterOutlet, Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../services/authentication/auth.service';
 import { MetricsService } from '../services/metrics/metrics.service';
+import { SAME_PAGE } from '../utils/same-page';
 
 @Component({
   selector: 'app-root',
@@ -31,7 +32,7 @@ export class AppComponent implements OnInit {
 
     this.metrics.init();
     this.router.events.pipe(
-      filter(e => e instanceof NavigationEnd)
+      filter(e => e instanceof NavigationEnd && this.router.getCurrentNavigation()?.extras.info !== SAME_PAGE)
     ).subscribe(e => {
       this.metrics.pageViewed((e as NavigationEnd).urlAfterRedirects);
     });

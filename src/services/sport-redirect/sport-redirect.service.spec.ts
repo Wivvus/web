@@ -11,20 +11,20 @@ describe('SportRedirectService', () => {
   const wrongSport = (sport: string) => ({ status: 404, error: { error: 'event not found', sport } });
 
   beforeEach(() => {
-    router = jasmine.createSpyObj('Router', ['navigateByUrl'], { url: '/run/7?attend=true' });
+    router = jasmine.createSpyObj('Router', ['navigateByUrl'], { url: '/run/7?attend=true&option=2' });
     TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: router }] });
   });
 
   it('replaces the page in the browser, keeping query parameters', () => {
     expect(TestBed.inject(SportRedirectService).redirect(wrongSport('ride'))).toBeTrue();
-    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/ride/7?attend=true', { replaceUrl: true });
+    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/ride/7?attend=true&option=2', { replaceUrl: true });
   });
 
   it('sends an HTTP redirect from the server', () => {
     const response = jasmine.createSpyObj('Response', ['redirect']);
     TestBed.overrideProvider(SSR_RESPONSE, { useValue: response });
     expect(TestBed.inject(SportRedirectService).redirect(wrongSport('ride'))).toBeTrue();
-    expect(response.redirect).toHaveBeenCalledOnceWith(301, '/ride/7?attend=true');
+    expect(response.redirect).toHaveBeenCalledOnceWith(301, '/ride/7?attend=true&option=2');
     expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 
@@ -39,7 +39,7 @@ describe('SportRedirectService', () => {
   for (const [name, on, target] of [['the other site', ['run', 'ride'], 'https://cycle.wivvus.com'], ['the main site if the other one is off', ['run'], 'https://wivvus.com']] as [string, Sport[], string][]) {
     describe(`on a sport site, goes to ${name}`, () => {
       useSites(...on);
-      for (const [url, path] of [['/7?attend=true', '/ride/7?attend=true'], ['/run/7', '/ride/7'], ['/run/7/review', '/ride/7/review']]) {
+      for (const [url, path] of [['/7?attend=true&option=2', '/ride/7?attend=true&option=2'], ['/run/7', '/ride/7'], ['/run/7/review', '/ride/7/review']]) {
         it(`from ${url}`, () => {
           TestBed.overrideProvider(Router, { useValue: { url } });
           visit('run.wivvus.com');

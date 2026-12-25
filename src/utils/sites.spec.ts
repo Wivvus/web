@@ -28,6 +28,7 @@ describe('Sites', () => {
       ['/7', '/run/7', '/ride/7'],
       ['/7/', '/run/7', '/ride/7'],
       ['/7?attend=true&x=a%20b', '/run/7?attend=true&x=a%20b', '/ride/7?attend=true&x=a%20b'],
+      ['/7?attend=true&option=2', '/run/7?attend=true&option=2', '/ride/7?attend=true&option=2'],
       ['/', '/?sport=run', '/?sport=ride'],
       ['/?utm=x', '/?sport=run&utm=x', '/?sport=ride&utm=x'],
       ['/run/7', '/run/7', '/run/7'],

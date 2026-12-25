@@ -129,6 +129,15 @@ describe('EventPageComponent', () => {
         expect(api.getAttendees).not.toHaveBeenCalled();
       });
 
+      it('returns with the picked option after logging in', () => {
+        userId = null;
+        open(sport, { options: [{ id: 21, text: '5 km' }, { id: 22, text: '10 km' }] });
+        button('.btn-option:nth-child(2)').click();
+        expect(router.navigate).toHaveBeenCalledOnceWith(['/login'], {
+          queryParams: { returnUrl: `/${sport}/7?attend=true&option=22`, message: `Login to join a ${sport}` }
+        });
+      });
+
       it('joins automatically once when asked to', async () => {
         router.navigate.and.resolveTo(true);
         open(sport, {}, { attend: 'true' });
@@ -445,6 +454,107 @@ for (const sport of ['run', 'ride'] as Sport[]) {
       open({}, { attend: 'true' });
       fail(attendanceRequest(), 500);
       expect(attendAlert()).toBe(tryAgain);
+    });
+
+    describe('after logging in to join', () => {
+      const gone = 'The option you picked is no longer available. Please choose again.';
+      const past = { start_time: '2020-01-09T09:30:00Z' };
+
+      it('joins with the picked option', () => {
+        open({ options }, { attend: 'true', option: '2' });
+        loadAttendance(false);
+        const joining = attendRequest();
+        expect(joining.request.body).toEqual({ option_id: 2 });
+        succeed(joining);
+        attendanceRequest().flush({ attendees: [{ name: 'Zoe', avatar_url: '', option_text: '10 km' }], is_attending: true, my_option_id: 2 });
+        fixture.detectChanges();
+        expect(selectedOption()).toBe('10 km');
+        expect(Array.from(el.querySelectorAll('.attendee-group-count'), count => count.textContent)).toEqual(['0', '1']);
+        expect(alerts()).toEqual([]);
+      });
+
+      for (const option of ['9', '', '2abc', '02', '2.0', '-1', 'null']) {
+        it(`lets people choose again if the option is "${option}"`, () => {
+          open({ options }, { attend: 'true', option });
+          loadAttendance(false);
+          expect(attendAlert()).toBe(gone);
+          expect(selectedOption()).toBeUndefined();
+
+          click('.btn-option:nth-child(1)');
+          expect(alerts()).toEqual([]);
+          const joining = attendRequest();
+          expect(joining.request.body).toEqual({ option_id: 1 });
+          succeed(joining);
+          loadAttendance(true, 1);
+          expect(selectedOption()).toBe('5 km');
+        });
+      }
+
+      it('lets people choose if the event has options since', () => {
+        open({ options }, { attend: 'true' });
+        loadAttendance(false);
+        expect(attendAlert()).toBe(`This ${sport} now has options. Please choose one to join.`);
+      });
+
+      it('lets people join if the event has no options any more', () => {
+        open({}, { attend: 'true', option: '2' });
+        loadAttendance(false);
+        expect(attendAlert()).toBe(`The option you picked is no longer available. You can still join this ${sport}.`);
+        click('.btn-attend');
+        expect(alerts()).toEqual([]);
+        const joining = attendRequest();
+        expect(joining.request.body).toEqual({});
+        succeed(joining);
+        loadAttendance(true);
+      });
+
+      for (const current of [1, null]) {
+        it(`changes the option of someone who is attending with ${current}`, () => {
+          open({ options }, { attend: 'true', option: '2' });
+          loadAttendance(true, current);
+          const changing = attendRequest();
+          expect(changing.request.body).toEqual({ option_id: 2 });
+          succeed(changing);
+          loadAttendance(true, 2);
+          expect(selectedOption()).toBe('10 km');
+        });
+      }
+
+      // The requests that are sent anyway would fail http.verify().
+      for (const [name, changes, query, message] of [
+        ['with the same option', { options }, { option: '1' }, undefined],
+        ['and picked no option', { options }, {}, undefined],
+        ['and picked an option that is gone', { options }, { option: '9' }, gone],
+        ['if the event has no options any more', {}, { option: '1' }, undefined],
+      ] as const) {
+        it(`sends nothing for someone who is attending ${name}`, () => {
+          open({ ...changes } as Partial<Event>, { attend: 'true', ...query });
+          loadAttendance(true, 1);
+          expect(attendAlert()).toBe(message);
+        });
+      }
+
+      it('ignores an option without a request to join', () => {
+        open({ options }, { option: '2' });
+        loadAttendance(false);
+        expect(alerts()).toEqual([]);
+      });
+
+      it('says that joining with the picked option failed', () => {
+        open({ options }, { attend: 'true', option: '2' });
+        loadAttendance(false);
+        fail(attendRequest(), 500);
+        loadAttendance(false);
+        expect(attendAlert()).toBe(tryAgain);
+      });
+
+      for (const query of [{}, { option: '9' }]) {
+        it(`does not ask to choose once it has taken place, with ${JSON.stringify(query)}`, () => {
+          open({ options, ...past }, { attend: 'true', ...query });
+          loadAttendance(false);
+          expect(attendAlert()).toBe(`This ${sport} has already taken place.`);
+        });
+      }
     });
 
     it('says that deleting failed until it works', () => {

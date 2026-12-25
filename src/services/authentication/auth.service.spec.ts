@@ -38,8 +38,8 @@ describe('AuthService signing in with Google', () => {
   });
 
   it('returns to where the sign-in started, once', () => {
-    const state = start('/run/7?attend=true').get('state');
-    expect(auth.finishGoogleLogin(state)).toBe('/run/7?attend=true');
+    const state = start('/run/7?attend=true&option=2').get('state');
+    expect(auth.finishGoogleLogin(state)).toBe('/run/7?attend=true&option=2');
     expect(auth.finishGoogleLogin(state)).toBeNull();
   });
 
@@ -207,7 +207,7 @@ describe('AuthService login', () => {
     it('returns to the main site, as the sport sites do not know about the login', () => {
       const auth = open();
       auth.handleLocalAuthResponse(testToken(), user);
-      expect(auth.returnAddress('https://run.wivvus.com/run/7?attend=true')).toBe('https://wivvus.com/run/7?attend=true');
+      expect(auth.returnAddress('https://run.wivvus.com/run/7?attend=true&option=2')).toBe('https://wivvus.com/run/7?attend=true&option=2');
       expect(auth.returnAddress('https://cycle.wivvus.com/7')).toBe('https://wivvus.com/ride/7');
       expect(auth.returnAddress('https://wivvus.com/run/7')).toBe('https://wivvus.com/run/7');
       expect(auth.returnAddress('/run/7')).toBe('/run/7');

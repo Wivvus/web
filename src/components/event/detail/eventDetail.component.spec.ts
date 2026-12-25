@@ -11,7 +11,7 @@ import { EventPageComponent } from '../page/eventPage.component';
 import { MapComponent } from '../../map/map.component';
 import { RideDetailComponent } from '../../ride/detail/rideDetail.component';
 import { environment } from '../../../environments/environment.development';
-import { Event } from '../../../models/event.model';
+import { Event, EventOption } from '../../../models/event.model';
 import { AuthService } from '../../../services/authentication/auth.service';
 import { MetricsService } from '../../../services/metrics/metrics.service';
 import { SSR_RESPONSE } from '../../../tokens/ssr.tokens';
@@ -148,7 +148,7 @@ for (const [sport, component] of [['run', EventDetailComponent], ['ride', RideDe
     let location: Location;
     let metrics: jasmine.SpyObj<MetricsService>;
 
-    const open = async (url: string, loggedIn = true): Promise<void> => {
+    const open = async (url: string, loggedIn = true, options: EventOption[] = []): Promise<void> => {
       metrics = jasmine.createSpyObj('MetricsService', ['eventViewed', 'eventDropped']);
       TestBed.configureTestingModule({
         providers: [
@@ -168,7 +168,7 @@ for (const [sport, component] of [['run', EventDetailComponent], ['ride', RideDe
       await harness.fixture.whenStable();
       // Fails if the event is requested more than once.
       http.expectOne(req => req.url.endsWith(`/${sport}/7`))
-        .flush({ ...new Event(7, 'Morning outing'), sport, creator_name: 'Zoe', start_time: '2999-01-09T09:30:00Z' });
+        .flush({ ...new Event(7, 'Morning outing'), sport, creator_name: 'Zoe', start_time: '2999-01-09T09:30:00Z', options });
       harness.detectChanges();
       await harness.fixture.whenStable();
     };
@@ -203,6 +203,18 @@ for (const [sport, component] of [['run', EventDetailComponent], ['ride', RideDe
     it('keeps the other query parameters and the fragment', async () => {
       await open(`/${sport}/7?ref=x&attend=true&lang=en#attendees`);
       expect(location.path(true)).toBe(`/${sport}/7?ref=x&lang=en#attendees`);
+    });
+
+    it('joins once with the picked option, and removes that from the address too', async () => {
+      await open(`/${sport}/7?ref=x&attend=true&option=2&lang=en#attendees`, true, [{ id: 1, text: '5 km' }, { id: 2, text: '10 km' }]);
+      expect(location.path(true)).toBe(`/${sport}/7?ref=x&lang=en#attendees`);
+      expect(metrics.eventViewed).toHaveBeenCalledTimes(1);
+      loadAttendance(false);
+      const request = http.expectOne(isAttendRequest);
+      expect(request.request.body).toEqual({ option_id: 2 });
+      request.flush({});
+      loadAttendance(true);
+      http.expectNone(isAttendRequest);
     });
 
     it('removes it for someone who is already attending', async () => {

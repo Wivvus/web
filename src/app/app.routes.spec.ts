@@ -140,7 +140,7 @@ describe('Routes', () => {
 
       it('returns to the page that asked for the login', async () => {
         for (const [given, expected] of [
-          [`/${sport}/7?attend=true`, `https://${host}/${sport}/7?attend=true`],
+          [`/${sport}/7?attend=true&option=2`, `https://${host}/${sport}/7?attend=true&option=2`],
           [`https://${host}/7`, `https://${host}/7`],
           ['//evil.example', `https://${host}/`],
           ['https://evil.example/', `https://${host}/`],

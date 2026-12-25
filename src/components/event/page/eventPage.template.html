@@ -60,7 +60,7 @@
       <ng-template #notLoggedIn>
         <ng-container *ngIf="event.options && event.options.length > 0; else defaultJoinGuest">
           <div class="attend-options">
-            <button *ngFor="let opt of event.options" class="btn-option" [disabled]="isInPast" (click)="goToLogin()">{{ opt.text }}</button>
+            <button *ngFor="let opt of event.options" class="btn-option" [disabled]="isInPast" (click)="goToLogin(opt)">{{ opt.text }}</button>
           </div>
         </ng-container>
         <ng-template #defaultJoinGuest>

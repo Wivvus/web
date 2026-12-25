@@ -58,15 +58,17 @@ export class EventPageComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    const autoAttend = this.route.snapshot.queryParamMap.get('attend') === 'true';
+    const query = this.route.snapshot.queryParamMap;
+    const autoAttend = query.get('attend') === 'true';
+    const pickedOption = query.get('option');
 
-    if (isPlatformBrowser(this.platformId) && this.route.snapshot.queryParamMap.has('attend')) {
+    if (isPlatformBrowser(this.platformId) && query.has('attend')) {
       // Continues afterwards, as this navigation sets the title again.
       this.removeAttendFromAddress().then(() => {
-        if (!this.destroyed) this.start(autoAttend);
+        if (!this.destroyed) this.start(autoAttend, pickedOption);
       });
     } else {
-      this.start(autoAttend);
+      this.start(autoAttend, pickedOption);
     }
   }
 
@@ -74,7 +76,7 @@ export class EventPageComponent implements OnInit, OnDestroy {
   private removeAttendFromAddress(): Promise<boolean> {
     return this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { attend: null },
+      queryParams: { attend: null, option: null },
       queryParamsHandling: 'merge',
       preserveFragment: true,
       replaceUrl: true,
@@ -82,19 +84,42 @@ export class EventPageComponent implements OnInit, OnDestroy {
     });
   }
 
-  private start(autoAttend: boolean): void {
+  private start(autoAttend: boolean, pickedOption: string | null): void {
     this.seo.setEvent(this.event);
     this.metrics.eventViewed(this.event.id, this.event.name, this.sport);
     this.loadRatings(this.event.id);
     if (this.isLoggedIn) {
       this.attendanceLoad = this.loadAttendees().subscribe({
-        next: res => {
-          if (autoAttend && !res.is_attending) this.changeAttendance(true, this.apiService.attend(this.event.id, null, this.sport));
+        next: () => {
+          if (autoAttend) this.attendAfterLogin(pickedOption);
         },
         error: err => {
           if (autoAttend) this.attendError = this.attendFailure(err);
         }
       });
+    }
+  }
+
+  /**
+   * Joins with the option that was picked before logging in. The event may have changed since,
+   * and the API doesn't check the option, so nobody is joined with one that they didn't pick.
+   */
+  private attendAfterLogin(pickedOption: string | null): void {
+    const options = this.event.options ?? [];
+    const option = options.find(({ id }) => String(id) === pickedOption);
+    if (option) {
+      this.selectOption(option);
+    } else if (this.isAttending && (pickedOption === null || !options.length)) {
+      return;
+    } else if (pickedOption === null && !options.length) {
+      this.changeAttendance(true, this.apiService.attend(this.event.id, null, this.sport));
+    } else if (this.isInPast) {
+      this.attendError = this.attendFailure({ status: 403 });
+    } else if (pickedOption === null) {
+      this.attendError = `This ${this.sport} now has options. Please choose one to join.`;
+    } else {
+      this.attendError = 'The option you picked is no longer available. '
+        + (options.length ? 'Please choose again.' : `You can still join this ${this.sport}.`);
     }
   }
 
@@ -215,8 +240,8 @@ export class EventPageComponent implements OnInit, OnDestroy {
     return !!user && !!user.db_id && this.event.creator_id === user.db_id;
   }
 
-  goToLogin(): void {
-    const returnUrl = `/${this.sport}/${this.event.id}?attend=true`;
+  goToLogin(option?: EventOption): void {
+    const returnUrl = `/${this.sport}/${this.event.id}?attend=true${option ? `&option=${option.id}` : ''}`;
     this.router.navigate(['/login'], {
       queryParams: { returnUrl, message: `Login to join a ${this.sport}` }
     });

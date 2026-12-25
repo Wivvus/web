@@ -5,9 +5,9 @@ describe('safeReturnUrl', () => {
   useSites();
 
   const allowed = [
-    '/', '/run/7', '/run/7?attend=true', '/ride/7?ref=x&attend=true#attendees', '/ride/create', '/account',
+    '/', '/run/7', '/run/7?attend=true', '/run/7?attend=true&option=2', '/ride/7?ref=x&attend=true#attendees', '/ride/create', '/account',
     '/?sport=ride', '/run/7?next=https://evil.example', '/run/7?name=a%20b%5Cc', '/loginx', '/run/login',
-    'https://wivvus.com/', 'https://wivvus.com/run/7', 'https://run.wivvus.com/7?attend=true', 'https://cycle.wivvus.com/ride/7?x=1#top',
+    'https://wivvus.com/', 'https://wivvus.com/run/7', 'https://run.wivvus.com/7?attend=true&option=2', 'https://cycle.wivvus.com/ride/7?x=1#top',
   ];
   for (const url of allowed) {
     it(`allows ${url}`, () => expect(safeReturnUrl(url)).toBe(url));

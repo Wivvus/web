@@ -6,6 +6,7 @@ describe('stripQueries', () => {
     expect(stripQueries('/auth/google/callback?code=secret')).toBe('/auth/google/callback');
     expect(stripQueries('https://wivvus.com?token=secret')).toBe('https://wivvus.com');
     expect(stripQueries('/run/7#token=secret')).toBe('/run/7');
+    expect(stripQueries('/run/7?attend=true&option=2')).toBe('/run/7');
   });
 
   it('finds addresses inside a longer text', () => {

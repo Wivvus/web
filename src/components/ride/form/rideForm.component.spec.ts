@@ -3,6 +3,7 @@ import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { Location } from '@angular/common';
 import { of, Subject, throwError } from 'rxjs';
 import { ApiService } from '../../../services/api/api.service';
+import { AdminService } from '../../../services/admin/admin.service';
 import { AuthService } from '../../../services/authentication/auth.service';
 import { MetricsService } from '../../../services/metrics/metrics.service';
 import { Event } from '../../../models/event.model';
@@ -46,7 +47,7 @@ describe('RideFormComponent', () => {
   }
 
   beforeEach(() => {
-    api = jasmine.createSpyObj('ApiService', ['createEvent', 'getEvent', 'updateEvent', 'parseGpx', 'uploadGpx', 'deleteGpx']);
+    api = jasmine.createSpyObj('ApiService', ['createEvent', 'getEvent', 'updateEvent', 'parseGpx', 'uploadGpx', 'deleteGpx', 'updateEventAsAdmin', 'uploadGpxAsAdmin', 'deleteGpxAsAdmin']);
     router = jasmine.createSpyObj('Router', ['navigate']);
     metrics = jasmine.createSpyObj('MetricsService', ['eventEdited', 'createEventAbandoned']);
     auth = jasmine.createSpyObj('AuthService', ['getUser', 'isAuthenticated', 'logout']);
@@ -240,6 +241,77 @@ describe('RideFormComponent', () => {
       api.getEvent.and.returnValue(throwError(() => ({ status: 404, error: { error: 'event not found', sport: 'run' } })));
       open('7');
       expect(router.navigate).toHaveBeenCalledOnceWith(['/run', 7, 'edit'], { replaceUrl: true });
+    });
+  });
+
+  describe('in the admin panel', () => {
+    const list = { queryParamsHandling: 'preserve' as const, replaceUrl: true };
+    const past = savedRide({ creator_id: 2, start_time: '2020-07-01T09:30:00+02:00' });
+    const file = new File(['<gpx/>'], 'loop.gpx');
+
+    beforeEach(() => {
+      api.getEvent.and.returnValue(of(past));
+      api.updateEventAsAdmin.and.returnValue(of(past));
+      Object.assign(router, { url: '/admin/ride/7/edit?page=2' });
+      TestBed.overrideProvider(ActivatedRoute, { useValue: { snapshot: { paramMap: convertToParamMap({ id: '7' }), data: { admin: true } } } });
+      fixture = TestBed.createComponent(RideFormComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+    });
+
+    afterEach(() => {
+      for (const ordinary of [api.updateEvent, api.uploadGpx, api.deleteGpx, metrics.eventEdited]) expect(ordinary).not.toHaveBeenCalled();
+    });
+
+    it("saves someone else's past ride with its date, and returns to the list", () => {
+      component.onSubmit();
+      const [id, event, options, sport] = api.updateEventAsAdmin.calls.mostRecent().args;
+      expect([id, event.start_time_local, options, sport]).toEqual([7, '2020-07-01T09:30', ['Long route'], 'ride']);
+      expect(router.navigate).toHaveBeenCalledOnceWith(['/admin'], { ...list, state: { eventId: 7 } });
+    });
+
+    it('returns to the list without saving', () => {
+      component.goBack();
+      expect(router.navigate).toHaveBeenCalledOnceWith(['/admin'], { ...list, state: { eventId: 7 } });
+    });
+
+    it('uploads and removes the route', () => {
+      const change = spyOnProperty(component.routeFile, 'change').and.returnValue(file);
+      api.uploadGpxAsAdmin.and.returnValue(of({} as any));
+      component.onSubmit();
+      expect(api.uploadGpxAsAdmin).toHaveBeenCalledOnceWith(7, file);
+      expect(router.navigate).toHaveBeenCalledTimes(1);
+
+      component.loading = false;
+      change.and.returnValue('remove');
+      api.deleteGpxAsAdmin.and.returnValue(of({}));
+      component.onSubmit();
+      expect(api.deleteGpxAsAdmin).toHaveBeenCalledOnceWith(7);
+      expect(router.navigate).toHaveBeenCalledTimes(2);
+    });
+
+    it('notices that admin access ended, for the ride and its route', () => {
+      const ended = jasmine.createSpy('ended');
+      TestBed.inject(AdminService).accessEnded.subscribe(ended);
+      const refused = () => throwError(() => ({ status: 403, error: { error: 'admin access required' } }));
+      api.updateEventAsAdmin.and.returnValue(refused());
+      component.onSubmit();
+      expect(ended).toHaveBeenCalledTimes(1);
+
+      api.updateEventAsAdmin.and.returnValue(of(past));
+      spyOnProperty(component.routeFile, 'change').and.returnValue(file);
+      api.uploadGpxAsAdmin.and.returnValue(refused());
+      component.onSubmit();
+      expect(ended).toHaveBeenCalledTimes(2);
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('returns to the form after logging in again', () => {
+      api.updateEventAsAdmin.and.returnValue(throwError(() => ({ status: 401, error: {} })));
+      component.onSubmit();
+      const url = new URL(auth.logout.calls.mostRecent().args[0]!, 'http://localhost');
+      expect(url.searchParams.get('returnUrl')).toBe('/admin/ride/7/edit?page=2');
+      expect(url.searchParams.get('message')).toContain('your changes were not saved');
     });
   });
 

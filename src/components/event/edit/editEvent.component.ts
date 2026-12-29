@@ -4,12 +4,14 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService } from '../../../services/api/api.service';
+import { AdminService } from '../../../services/admin/admin.service';
 import { AuthService } from '../../../services/authentication/auth.service';
 import { Event } from '../../../models/event.model';
 import { EventFormFieldsComponent } from '../form/eventFormFields.component';
 import { HeaderComponent } from '../../header/header.component';
 import { MetricsService } from '../../../services/metrics/metrics.service';
 
+/** Edits a run. In the admin panel this can be anyone's, including a past one. */
 @Component({
   selector: 'edit-event',
   standalone: true,
@@ -22,6 +24,8 @@ export class EditEventComponent implements OnInit, OnDestroy {
   error: string | null = null;
   loading = false;
   @ViewChild(EventFormFieldsComponent) fields!: EventFormFieldsComponent;
+  private admin = inject(AdminService);
+  private asAdmin = false;
   private destroyRef = inject(DestroyRef);
   private destroyed = false;
 
@@ -34,10 +38,15 @@ export class EditEventComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.asAdmin = !!this.route.snapshot.data?.['admin'];
     const id = Number(this.route.snapshot.paramMap.get('id'));
     // A late response must not navigate away from the next page.
     this.apiService.getEvent(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: event => {
+        if (this.asAdmin) {
+          this.event = event;
+          return;
+        }
         if (event.start_time && new Date(event.start_time) < new Date()) {
           this.router.navigate(['/run', event.id]);
           return;
@@ -50,7 +59,9 @@ export class EditEventComponent implements OnInit, OnDestroy {
         this.event = event;
       },
       error: (err) => {
-        if (err.error?.sport === 'ride') {
+        if (this.asAdmin) {
+          this.admin.openList({ message: err.status === 404 ? "We couldn't find that run." : "Sorry, we couldn't load that run. Please try again." });
+        } else if (err.error?.sport === 'ride') {
           this.router.navigate(['/ride', id, 'edit'], { replaceUrl: true });
         } else {
           this.router.navigate(['/']);
@@ -68,15 +79,20 @@ export class EditEventComponent implements OnInit, OnDestroy {
     this.error = this.fields.validate();
     if (this.error) return;
     this.loading = true;
-    this.apiService.updateEvent(this.event.id, this.event, this.fields.options).subscribe({
+    const { id } = this.event;
+    const request = this.asAdmin
+      ? this.apiService.updateEventAsAdmin(id, this.event, this.fields.options, 'run')
+      : this.apiService.updateEvent(id, this.event, this.fields.options);
+    request.subscribe({
       next: () => {
-        this.metrics.eventEdited(this.event!.id, 'run');
+        if (!this.asAdmin) this.metrics.eventEdited(id, 'run');
         if (this.destroyed) return;
-        this.router.navigate(['/run', this.event!.id]);
+        this.goBack();
       },
       error: (err) => {
         if (this.destroyed) return;
         this.loading = false;
+        if (this.asAdmin && this.admin.handleRefusal(err, 'Your login has expired, so your changes were not saved. Please log in again.')) return;
         if (err.status === 401) {
           this.router.navigate(['/login']);
         } else {
@@ -87,6 +103,10 @@ export class EditEventComponent implements OnInit, OnDestroy {
   }
 
   goBack(): void {
+    if (this.asAdmin) {
+      this.admin.openList({ eventId: this.event!.id });
+      return;
+    }
     this.router.navigate(['/run', this.event!.id]);
   }
 }

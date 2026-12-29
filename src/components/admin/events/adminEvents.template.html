@@ -1,0 +1,74 @@
+<div class="page">
+  <app-header></app-header>
+  <main class="page-content">
+    <h1>Manage events</h1>
+
+    <form class="search" role="search" (ngSubmit)="search()">
+      <div class="field field-wide">
+        <label class="form-label" for="admin-search">Event or organiser</label>
+        <input class="form-input" type="search" id="admin-search" name="search" [(ngModel)]="form.search" [maxlength]="maxSearch">
+      </div>
+      <div class="field field-wide">
+        <label class="form-label" for="admin-sport">Sport</label>
+        <select class="form-input" id="admin-sport" name="sport" [(ngModel)]="form.sport">
+          <option value="all">All</option>
+          <option value="run">Runs</option>
+          <option value="ride">Rides</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="form-label" for="admin-from">From</label>
+        <input class="form-input" type="date" id="admin-from" name="from" [(ngModel)]="form.from">
+      </div>
+      <div class="field">
+        <label class="form-label" for="admin-to">To</label>
+        <input class="form-input" type="date" id="admin-to" name="to" [(ngModel)]="form.to">
+      </div>
+      <div class="search-actions">
+        <button type="submit" class="btn-primary">Search</button>
+        @if (filtered) {
+          <a class="btn-secondary" routerLink="/admin" (click)="focusStatus()">Clear</a>
+        }
+      </div>
+    </form>
+
+    <p class="notice" [class.empty]="!notice" role="status" tabindex="-1" #noticeElement>{{ notice }}</p>
+    <p class="status" [class.empty]="!status" role="status" tabindex="-1" #statusElement>{{ status }}</p>
+
+    @if (failed) {
+      <events-load-error [loading]="loading" (retry)="load()"></events-load-error>
+    }
+
+    @if (page) {
+      <ul class="events">
+        @for (event of page.events; track event.id) {
+          <li class="event">
+            <h2 class="event-name" [id]="'event-' + event.id" tabindex="-1">{{ event.name }}</h2>
+            <p><sport-icon [sport]="event.sport" decorative></sport-icon> {{ event.sport === 'run' ? 'Run' : 'Ride' }}, {{ formatDateTime(event) }}</p>
+            <p>Organiser: {{ event.creator_name || 'unknown' }}, {{ event.attendee_count }} attending</p>
+            <div class="event-actions">
+              <a class="btn-secondary" [routerLink]="['/' + event.sport, event.id]" [attr.aria-label]="'Open ' + event.name">Open</a>
+              <a class="btn-secondary" [routerLink]="['/admin', event.sport, event.id, 'edit']" queryParamsHandling="preserve"
+                [attr.aria-label]="'Edit ' + event.name">Edit</a>
+              <button type="button" class="btn-primary" [disabled]="deletingId !== null" (click)="delete(event)"
+                [attr.aria-label]="'Delete ' + event.name">{{ deletingId === event.id ? 'Deleting…' : 'Delete' }}</button>
+            </div>
+          </li>
+        }
+      </ul>
+
+      @if (pages > 1) {
+        <nav class="pages" aria-label="Pages">
+          @if (page.page > 1) {
+            <a class="btn-secondary" [routerLink]="[]" [queryParams]="{ page: page.page > 2 ? page.page - 1 : null }" queryParamsHandling="merge"
+              (click)="focusStatus()">Previous page</a>
+          }
+          @if (page.page < pages) {
+            <a class="btn-secondary next" [routerLink]="[]" [queryParams]="{ page: page.page + 1 }" queryParamsHandling="merge"
+              (click)="focusStatus()">Next page</a>
+          }
+        </nav>
+      }
+    }
+  </main>
+</div>

@@ -14,6 +14,7 @@ import { EventDetailComponent } from '../components/event/detail/eventDetail.com
 import { EditEventComponent } from '../components/event/edit/editEvent.component';
 import { AccountComponent } from '../components/account/account.component';
 import { AdminComponent } from '../components/admin/admin.component';
+import { AdminEventsComponent } from '../components/admin/events/adminEvents.component';
 import { NotFoundComponent } from '../components/not-found/notFound.component';
 import { CookiesComponent } from '../components/cookies/cookies.component';
 import { EventReviewComponent } from '../components/event/review/eventReview.component';
@@ -44,8 +45,17 @@ export const routes: Routes = [
         title: 'Account Settings',
         canActivate: [authGuard]
       },
-      // Has no guard and sets its own title, as it is a "page not found" page for most people
-      { path: 'admin', component: AdminComponent }
+      // Has no guard and sets its own title, as it is a "page not found" page for most people. Its
+      // children only open for admins. They must not have a title or guard either.
+      {
+        path: 'admin',
+        component: AdminComponent,
+        children: [
+          { path: '', pathMatch: 'full', component: AdminEventsComponent },
+          { path: 'run/:id/edit', component: EditEventComponent, data: { admin: true } },
+          { path: 'ride/:id/edit', component: RideFormComponent, data: { admin: true } }
+        ]
+      }
     ]
   },
 

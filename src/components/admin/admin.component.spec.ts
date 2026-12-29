@@ -1,16 +1,17 @@
 import { PLATFORM_ID } from '@angular/core';
-import { provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, HttpRequest, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app/app.routes';
+import { AdminService } from '../../services/admin/admin.service';
 import { AuthService } from '../../services/authentication/auth.service';
 import { MetricsService } from '../../services/metrics/metrics.service';
 import { SSR_RESPONSE } from '../../tokens/ssr.tokens';
 
-describe('/admin', () => {
+for (const address of ['/admin', '/admin?q=hill&page=2', '/admin/run/7/edit', '/admin/ride/7/edit?page=2']) describe(address, () => {
   let harness: RouterTestingHarness;
   let http: HttpTestingController;
   let metrics: jasmine.SpyObj<MetricsService>;
@@ -33,7 +34,7 @@ describe('/admin', () => {
   afterEach(() => http.verify());
 
   const open = async (): Promise<void> => {
-    harness = await RouterTestingHarness.create('/admin');
+    harness = await RouterTestingHarness.create(address);
     http = TestBed.inject(HttpTestingController);
   };
   const answer = (body: object, status = 200): void => {
@@ -41,6 +42,11 @@ describe('/admin', () => {
     harness.detectChanges();
   };
   const el = () => harness.routeNativeElement!;
+  const isPanelRequest = (req: HttpRequest<unknown>) => /\/(admin\/events|run\/7|ride\/7)$/.test(req.url.split('?')[0]);
+  const expectPanel = (): void => {
+    expect(el().querySelector(address.includes('edit') ? 'edit-event, ride-form' : 'admin-events')).not.toBeNull();
+    expect(TestBed.inject(Title).getTitle()).toBe('Admin | Wivvus');
+  };
   const heading = () => el().querySelector('h1')?.textContent;
   const alert = () => el().querySelector('[role="alert"]')?.textContent;
   const retryButton = () => el().querySelector<HTMLButtonElement>('.btn-retry')!;
@@ -49,8 +55,8 @@ describe('/admin', () => {
     expect(el().querySelector('app-header')).toBeNull();
     expect(heading()).toBeUndefined();
     expect(TestBed.inject(Title).getTitle()).toBe('Page not found');
-    expect(TestBed.inject(Router).url).toBe('/admin');
-    expect(metrics.notFoundHit).toHaveBeenCalledOnceWith('/admin');
+    expect(TestBed.inject(Router).url).toBe(address);
+    expect(metrics.notFoundHit).toHaveBeenCalledOnceWith(address);
   };
 
   it('shows the panel to an admin, and never "page not found"', async () => {
@@ -58,10 +64,10 @@ describe('/admin', () => {
     expect(el().querySelector('app-not-found')).toBeNull();
     expect(heading()).toBeUndefined();
     expect(TestBed.inject(Title).getTitle()).toBe('Wivvus');
+    http.expectNone(isPanelRequest);
     answer({ role: 'admin' });
-    expect(heading()).toBe('Admin');
-    expect(el().querySelector('app-header')).not.toBeNull();
-    expect(TestBed.inject(Title).getTitle()).toBe('Admin | Wivvus');
+    http.expectOne(isPanelRequest);
+    expectPanel();
     expect(metrics.notFoundHit).not.toHaveBeenCalled();
   });
 
@@ -84,6 +90,15 @@ describe('/admin', () => {
     expectNotFound();
   });
 
+  it('stops existing when the API says that the user is no longer an admin', async () => {
+    await open();
+    answer({ role: 'admin' });
+    http.expectOne(isPanelRequest);
+    TestBed.inject(AdminService).handleRefusal(new HttpErrorResponse({ status: 403 }));
+    harness.detectChanges();
+    expectNotFound();
+  });
+
   it('says that loading failed until it works', async () => {
     await open();
     answer({}, 500);
@@ -101,8 +116,9 @@ describe('/admin', () => {
 
     retryButton().click();
     answer({ role: 'admin' });
+    http.expectOne(isPanelRequest);
     expect(alert()).toBeUndefined();
-    expect(heading()).toBe('Admin');
+    expectPanel();
   });
 
   it('ignores a late answer after leaving', async () => {

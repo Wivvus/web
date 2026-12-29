@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { ApiService } from '../../../services/api/api.service';
+import { AdminService } from '../../../services/admin/admin.service';
 import { AuthService } from '../../../services/authentication/auth.service';
 import { MetricsService } from '../../../services/metrics/metrics.service';
 import { Event, RIDE_TYPES, RideDetails, RouteLines } from '../../../models/event.model';
@@ -14,7 +15,7 @@ import { newCreationKey } from '../../../utils/creation-key';
 import { parseRouteLink } from '../../../utils/route-link';
 import { gpxError, gpxUnchanged, RouteFileComponent } from '../routeFile/routeFile.component';
 
-/** Creates a ride, or edits an existing one if the route has an ID. */
+/** Creates a ride, or edits an existing one if the route has an ID. In the admin panel that can be anyone's, including a past one. */
 @Component({
   selector: 'ride-form',
   standalone: true,
@@ -26,6 +27,7 @@ export class RideFormComponent implements OnInit, OnDestroy {
   readonly rideTypes = RIDE_TYPES;
 
   id: number | null = null;
+  asAdmin = false;
   event?: Event;
   ride: RideDetails = { avg_speed_kmh: null, all_speeds: false, ride_type: '', elevation_gain_m: null, route_url: '' };
   /** The route from the ride's GPX file, if it had one when it was loaded. */
@@ -43,6 +45,7 @@ export class RideFormComponent implements OnInit, OnDestroy {
   @ViewChild(EventFormFieldsComponent) fields!: EventFormFieldsComponent;
   @ViewChild(RouteFileComponent) routeFile!: RouteFileComponent;
   private submitted = false;
+  private admin = inject(AdminService);
   private destroyRef = inject(DestroyRef);
   private destroyed = false;
   /** What was last saved, to avoid saving the same again when only the GPX file is left. */
@@ -60,6 +63,7 @@ export class RideFormComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.asAdmin = !!this.route.snapshot.data?.['admin'];
     const id = this.route.snapshot.paramMap.get('id');
     if (id === null) {
       this.event = new Event();
@@ -86,7 +90,7 @@ export class RideFormComponent implements OnInit, OnDestroy {
       next: event => {
         const isPast = !!event.start_time && new Date(event.start_time) < new Date();
         const user = this.authService.getUser();
-        if (isPast || !user?.db_id || event.creator_id !== user.db_id) {
+        if (!this.asAdmin && (isPast || !user?.db_id || event.creator_id !== user.db_id)) {
           this.router.navigate(['/ride', event.id]);
           return;
         }
@@ -104,7 +108,9 @@ export class RideFormComponent implements OnInit, OnDestroy {
         this.event = { ...event, distance_km: event.distance_km || null };
       },
       error: (err) => {
-        if (err.error?.sport === 'run') {
+        if (this.asAdmin) {
+          this.admin.openList({ message: err.status === 404 ? "We couldn't find that ride." : "Sorry, we couldn't load that ride. Please try again." });
+        } else if (err.error?.sport === 'run') {
           this.router.navigate(['/run', id, 'edit'], { replaceUrl: true });
         } else {
           this.router.navigate(['/']);
@@ -142,9 +148,12 @@ export class RideFormComponent implements OnInit, OnDestroy {
         error: (err) => this.onSaveError(err, 'Failed to create ride. Please try again.')
       });
     } else {
-      this.apiService.updateEvent(this.id, event, options, 'ride').subscribe({
+      const request = this.asAdmin
+        ? this.apiService.updateEventAsAdmin(this.id, event, options, 'ride')
+        : this.apiService.updateEvent(this.id, event, options, 'ride');
+      request.subscribe({
         next: (saved) => {
-          this.metrics.eventEdited(saved.id, 'ride');
+          if (!this.asAdmin) this.metrics.eventEdited(saved.id, 'ride');
           this.saved = contents;
           this.saveRoute(saved.id, leaveRoute);
         },
@@ -181,7 +190,12 @@ export class RideFormComponent implements OnInit, OnDestroy {
   }
 
   goBack(): void {
-    this.router.navigate(['/ride', this.id]);
+    this.leave(this.id!);
+  }
+
+  private leave(id: number): void {
+    if (this.asAdmin) this.admin.openList({ eventId: id });
+    else this.router.navigate(['/ride', id]);
   }
 
   /** Mirrors the API's checks, which have the final say. */
@@ -198,14 +212,16 @@ export class RideFormComponent implements OnInit, OnDestroy {
   private saveRoute(id: number, leaveRoute: boolean): void {
     const change = leaveRoute ? null : this.routeFile.change;
     if (!change) {
-      if (!this.destroyed) this.router.navigate(['/ride', id]);
+      if (!this.destroyed) this.leave(id);
       return;
     }
     this.savingRoute = true;
-    const request: Observable<unknown> = change === 'remove' ? this.apiService.deleteGpx(id) : this.apiService.uploadGpx(id, change);
+    const request: Observable<unknown> = change === 'remove'
+      ? (this.asAdmin ? this.apiService.deleteGpxAsAdmin(id) : this.apiService.deleteGpx(id))
+      : (this.asAdmin ? this.apiService.uploadGpxAsAdmin(id, change) : this.apiService.uploadGpx(id, change));
     request.subscribe({
       next: () => {
-        if (!this.destroyed) this.router.navigate(['/ride', id]);
+        if (!this.destroyed) this.leave(id);
       },
       error: err => {
         if (!this.destroyed) this.onRouteError(err, id, change);
@@ -221,20 +237,28 @@ export class RideFormComponent implements OnInit, OnDestroy {
       this.id = id;
       this.location.replaceState(`/ride/${id}/edit`);
     }
+    if (this.asAdmin && err.status === 403) {
+      this.admin.handleRefusal(err);
+      return;
+    }
     this.routeUnknown ||= !gpxUnchanged(err);
     const removing = change === 'remove';
     let problem = removing ? 'the route was not removed' : 'the route was not uploaded';
     if (this.routeUnknown) problem = removing ? 'a route may still be public' : "we don't know if the route was uploaded";
     if (err.status === 401) {
       const next = this.routeUnknown ? 'to check the route' : removing ? 'to try again' : 'and choose the file again';
-      this.logIn(`Your ride was saved, but ${problem}. Your login has expired: please log in ${next}.`, id);
+      this.logIn(`${this.asAdmin ? 'The' : 'Your'} ride was saved, but ${problem}. Your login has expired: please log in ${next}.`, id);
       return;
     }
-    this.routeError = { message: `Your ride was saved, but ${problem}: ${gpxError(err, !removing)}.`, change };
+    this.routeError = { message: `${this.asAdmin ? 'The' : 'Your'} ride was saved, but ${problem}: ${gpxError(err, !removing)}.`, change };
   }
 
   /** Logs in again and returns to the form. */
   private logIn(message: string, id: number | null): void {
+    if (this.asAdmin) {
+      this.admin.logInAgain(message);
+      return;
+    }
     const returnUrl = id === null ? '/ride/create' : `/ride/${id}/edit`;
     // The login page sends away anyone who still has a token.
     this.authService.logout(`/login?returnUrl=${encodeURIComponent(returnUrl)}&message=${encodeURIComponent(message)}`);
@@ -245,7 +269,7 @@ export class RideFormComponent implements OnInit, OnDestroy {
     this.loading = false;
     if (err.status === 401) {
       this.logIn(`Your login has expired, so your ${this.id === null ? 'ride was' : 'changes were'} not saved. Please log in again.`, this.id);
-    } else {
+    } else if (!this.asAdmin || !this.admin.handleRefusal(err)) {
       this.error = err.error?.error || fallback;
     }
   }

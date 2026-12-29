@@ -45,8 +45,8 @@ make start-postgres
 
 **Folder structure:**
 - `src/components/` — one folder per feature, each containing `.component.ts`, `.template.html`, `.style.less`
-- `src/services/` — `api/api.service.ts` (all HTTP calls), `authentication/auth.service.ts`, `metrics/metrics.service.ts`, `location/`
-- `src/models/event.model.ts` — shared TypeScript interfaces (`Event`, `EventOption`, `RatingInfo`, etc.)
+- `src/services/` — `api/api.service.ts` (all HTTP calls), `authentication/auth.service.ts`, `metrics/metrics.service.ts`, `admin/admin.service.ts`, `location/`
+- `src/models/` — shared TypeScript interfaces: `event.model.ts` (`Event`, `EventOption`, `RatingInfo`, etc.) and `admin-event.model.ts` for the admin panel
 - `src/environments/` — `environment.development.ts` is used in source imports; Angular's `fileReplacements` in `angular.json` swaps it for `environment.ts` during production builds. **Do not change the import path.**
 - `src/guards/auth/` — `authGuard` for route protection
 
@@ -61,7 +61,10 @@ make start-postgres
 - `/ride/create`, `/ride/:id/edit` — RideFormComponent, for both creating and editing (auth-guarded)
 - `/events/:id`, `/events/create`, `/events/:id/edit` — legacy redirects to `/run/...`
 - `/account` — AccountComponent (auth-guarded)
-- `/admin` — AdminComponent. It asks the API for the user's `role`, and shows "page not found" to everyone who isn't an admin. The server doesn't know who is logged in, so it always answers with "Loading…" and a 404, and the browser decides what to show. The 404 keeps it out of search engines
+- `/admin` — AdminComponent, whose child routes are the pages of the admin panel. It asks the API for the user's `role`, and shows "page not found" to everyone who isn't an admin. The server doesn't know who is logged in, so it always answers with "Loading…" and a 404, and the browser decides what to show. The 404 keeps it out of search engines. This counts for every page of the panel, so add new ones as children, without a guard or title
+  - `/admin` — AdminEventsComponent, the list of all runs and rides. The search and page are in the address, and stay there on the other pages of the panel, to return to the same list
+  - `/admin/run/:id/edit`, `/admin/ride/:id/edit` — the ordinary edit forms with `data: { admin: true }`, which use the API's admin routes, allow past events and return to the list. The ordinary edit pages are only for the organiser
+  - `AdminService` returns to the list, and deals with a 401 or 403 from an admin route: after a 403 the panel becomes "page not found"
 - `/login`, `/register`, `/set-password` — auth flows
 - `/auth/google/callback` — OAuth2 code exchange
 

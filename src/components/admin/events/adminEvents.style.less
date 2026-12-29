@@ -1,0 +1,83 @@
+:host {
+  display: block;
+}
+
+h1 { margin: 0.75rem 0; }
+
+.search {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.field-wide, .search-actions { grid-column: 1 / -1; }
+
+.search-actions, .event-actions, .pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.btn-primary, .btn-secondary {
+  &:focus-visible {
+    outline: 2px solid var(--black);
+    outline-offset: 2px;
+  }
+}
+
+.notice, .status {
+  margin-top: 1rem;
+  overflow-wrap: anywhere;
+
+  // Stays on the page, so that screen readers notice the text when it changes.
+  &.empty { margin: 0; }
+}
+
+.notice:not(.empty) {
+  padding: 0.75rem 1rem;
+  background: var(--yellow);
+  border-radius: var(--radius-sm);
+  color: var(--black);
+}
+
+// Keeps what gets the focus out from behind the header.
+.notice, .status, .event-name { scroll-margin-top: calc(var(--header-height) + 1rem); }
+
+.events {
+  margin-top: 0.75rem;
+  list-style: none;
+}
+
+.event {
+  margin-bottom: 0.75rem;
+  padding: 1rem;
+  background: var(--white);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
+.event-name {
+  font-size: 1.1rem;
+}
+
+.event-actions { margin-top: 0.75rem; }
+
+.next { margin-left: auto; }
+
+// Two date fields beside each other would cut off the year
+@media (max-width: 479px) {
+  .field { grid-column: 1 / -1; }
+}
+
+@media (min-width: 768px) {
+  .search { grid-template-columns: 2fr 1fr 1fr 1fr; }
+
+  .field-wide { grid-column: auto; }
+}

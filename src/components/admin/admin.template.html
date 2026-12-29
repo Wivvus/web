@@ -1,21 +1,20 @@
-@if (state === 'missing') {
-  <app-not-found></app-not-found>
-} @else {
-  <div class="page">
-    <app-header></app-header>
-    <main class="page-content">
-      @switch (state) {
-        @case ('loading') {
+@switch (state) {
+  @case ('missing') {
+    <app-not-found></app-not-found>
+  }
+  @case ('panel') {
+    <router-outlet></router-outlet>
+  }
+  @default {
+    <div class="page">
+      <app-header></app-header>
+      <main class="page-content">
+        @if (state === 'loading') {
           <p class="empty-state">Loading…</p>
-        }
-        @case ('failed') {
+        } @else {
           <events-load-error what="this page" [loading]="retrying" (retry)="retry()"></events-load-error>
         }
-        @case ('panel') {
-          <h1>Admin</h1>
-          <p>Managing events and users will be added here.</p>
-        }
-      }
-    </main>
-  </div>
+      </main>
+    </div>
+  }
 }

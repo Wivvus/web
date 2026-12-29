@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ApiService } from '../../../services/api/api.service';
+import { AdminService } from '../../../services/admin/admin.service';
 import { AuthService } from '../../../services/authentication/auth.service';
 import { MetricsService } from '../../../services/metrics/metrics.service';
 import { Event } from '../../../models/event.model';
@@ -13,7 +14,7 @@ describe('EditEventComponent', () => {
   let metrics: jasmine.SpyObj<MetricsService>;
 
   beforeEach(() => {
-    api = jasmine.createSpyObj('ApiService', ['getEvent', 'updateEvent']);
+    api = jasmine.createSpyObj('ApiService', ['getEvent', 'updateEvent', 'updateEventAsAdmin']);
     router = jasmine.createSpyObj('Router', ['navigate']);
     metrics = jasmine.createSpyObj('MetricsService', ['eventEdited']);
     TestBed.configureTestingModule({
@@ -43,6 +44,73 @@ describe('EditEventComponent', () => {
     expect([id, event.start_time_local, options]).toEqual([7, '2099-07-01T09:30', ['5km']]);
     expect(metrics.eventEdited).toHaveBeenCalledWith(7, 'run');
     expect(router.navigate).toHaveBeenCalledWith(['/run', 7]);
+  });
+
+  describe('in the admin panel', () => {
+    const past: Event = {
+      ...new Event(), id: 7, name: 'Park run', creator_id: 2, start_time: '2020-07-01T09:30:00+02:00',
+      timezone: 'Europe/Madrid', location: { lat: 40.4, long: -3.7 },
+    };
+    const list = { queryParamsHandling: 'preserve' as const, replaceUrl: true };
+    let logout: jasmine.Spy;
+
+    const open = () => {
+      logout = jasmine.createSpy('logout');
+      TestBed.overrideProvider(AuthService, { useValue: { getUser: () => ({ db_id: 1 }), isAuthenticated: () => true, logout } });
+      TestBed.overrideProvider(ActivatedRoute, { useValue: { snapshot: { paramMap: convertToParamMap({ id: '7' }), data: { admin: true } } } });
+      const fixture = TestBed.createComponent(EditEventComponent);
+      fixture.detectChanges();
+      return fixture.componentInstance;
+    };
+
+    it("saves someone else's past run with its date, and returns to the list", () => {
+      api.getEvent.and.returnValue(of(past));
+      api.updateEventAsAdmin.and.returnValue(of(past));
+      open().onSubmit();
+      const [id, event, options, sport] = api.updateEventAsAdmin.calls.mostRecent().args;
+      expect([id, event.start_time_local, options, sport]).toEqual([7, '2020-07-01T09:30', [], 'run']);
+      expect(api.updateEvent).not.toHaveBeenCalled();
+      expect(metrics.eventEdited).not.toHaveBeenCalled();
+      expect(router.navigate).toHaveBeenCalledOnceWith(['/admin'], { ...list, state: { eventId: 7 } });
+    });
+
+    it('returns to the list without saving', () => {
+      api.getEvent.and.returnValue(of(past));
+      open().goBack();
+      expect(router.navigate).toHaveBeenCalledOnceWith(['/admin'], { ...list, state: { eventId: 7 } });
+    });
+
+    for (const [status, message] of [[404, "We couldn't find that run."], [500, "Sorry, we couldn't load that run. Please try again."]] as const) {
+      it(`returns to the list if loading fails with ${status}`, () => {
+        api.getEvent.and.returnValue(throwError(() => ({ status, error: {} })));
+        open();
+        expect(router.navigate).toHaveBeenCalledOnceWith(['/admin'], { ...list, state: { message } });
+      });
+    }
+
+    it('says why saving failed', () => {
+      api.getEvent.and.returnValue(of(past));
+      const component = open();
+      const ended = jasmine.createSpy('ended');
+      TestBed.inject(AdminService).accessEnded.subscribe(ended);
+      const fail = (status: number, error: object = {}) => {
+        api.updateEventAsAdmin.and.returnValue(throwError(() => ({ status, error })));
+        component.onSubmit();
+      };
+      fail(400, { error: 'start time must be in the future' });
+      expect(component.error).toBe('start time must be in the future');
+      fail(404);
+      expect(component.error).toBe('Failed to save changes. Please try again.');
+      expect(ended).not.toHaveBeenCalled();
+      fail(403);
+      expect(ended).toHaveBeenCalledTimes(1);
+      Object.assign(router, { url: '/admin/run/7/edit?q=a%26b' });
+      fail(401);
+      const url = new URL(logout.calls.mostRecent().args[0], 'http://localhost');
+      expect(url.searchParams.get('returnUrl')).toBe('/admin/run/7/edit?q=a%26b');
+      expect(url.searchParams.get('message')).toContain('your changes were not saved');
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
   });
 
   it("sends a ride to the ride's edit page", () => {

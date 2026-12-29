@@ -53,6 +53,26 @@ describe('ApiService', () => {
     http.expectOne({ method: 'DELETE', url: `${environment.apiUrl}/ride/7/gpx` });
   });
 
+  it('has separate requests for admins', () => {
+    const event: Event = { ...new Event(), start_time: '2099-07-01T07:30:00Z', start_time_local: '2099-07-01T09:30' };
+    const url = `${environment.apiUrl}/admin`;
+    api.getAdminEvents({ search: '', sport: 'all', from: '', to: '', page: 1 }).subscribe();
+    http.expectOne(`${url}/events?sport=all&page=1`);
+    api.getAdminEvents({ search: 'a&b;c+d 100%é', sport: 'ride', from: '2026-01-02', to: '2026-01-03', page: 4 }).subscribe();
+    http.expectOne(`${url}/events?sport=ride&page=4&q=a%26b%3Bc%2Bd%20100%25%C3%A9&date_from=2026-01-02&date_to=2026-01-03`);
+    for (const sport of ['run', 'ride'] as const) {
+      api.updateEventAsAdmin(7, event, ['Long'], sport).subscribe();
+      const { body } = http.expectOne({ method: 'PUT', url: `${url}/${sport}/7` }).request;
+      expect([body.start_time_local, body.start_time, body.options]).toEqual(['2099-07-01T09:30', undefined, ['Long']]);
+      api.deleteEventAsAdmin(7, sport).subscribe();
+      http.expectOne({ method: 'DELETE', url: `${url}/${sport}/7` });
+    }
+    api.uploadGpxAsAdmin(7, new File(['<gpx/>'], 'loop.gpx')).subscribe();
+    expect(http.expectOne({ method: 'PUT', url: `${url}/ride/7/gpx` }).request.body.get('gpx').name).toBe('loop.gpx');
+    api.deleteGpxAsAdmin(7).subscribe();
+    http.expectOne({ method: 'DELETE', url: `${url}/ride/7/gpx` });
+  });
+
   it('lists all sports unless told otherwise', () => {
     api.getEvents().subscribe();
     http.expectOne(`${environment.apiUrl}/events?sport=all`);

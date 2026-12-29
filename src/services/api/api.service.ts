@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { AdminEventFilters, AdminEventsPage } from '../../models/admin-event.model';
 import { environment } from '../../environments/environment.development';
 import { Event, EventFilters, GpxSummary, RatingInfo, RatingInfoWithEvent, Sport, SportFilter } from '../../models/event.model';
 export interface UserData {
@@ -70,6 +71,33 @@ export class ApiService {
 
   deleteEvent(id: number, sport: Sport = 'run'): Observable<any> {
     return this.http.delete(`${this.apiUrl}/${sport}/${id}`);
+  }
+
+  // The admin routes work for everyone's events, including past ones, but only for admins.
+
+  getAdminEvents({ search, sport, from, to, page }: AdminEventFilters): Observable<AdminEventsPage> {
+    const parts = [`sport=${sport}`, `page=${page}`];
+    if (search) parts.push(`q=${encodeURIComponent(search)}`);
+    if (from) parts.push(`date_from=${from}`);
+    if (to) parts.push(`date_to=${to}`);
+    return this.http.get<AdminEventsPage>(`${this.apiUrl}/admin/events?${parts.join('&')}`);
+  }
+
+  updateEventAsAdmin(id: number, event: Event, options: string[], sport: Sport): Observable<Event> {
+    return this.http.put<Event>(`${this.apiUrl}/admin/${sport}/${id}`, this.eventPayload(event, options));
+  }
+
+  /** Returns how many people are emailed that the event is cancelled. */
+  deleteEventAsAdmin(id: number, sport: Sport): Observable<{ emails: number }> {
+    return this.http.delete<{ emails: number }>(`${this.apiUrl}/admin/${sport}/${id}`);
+  }
+
+  uploadGpxAsAdmin(rideId: number, file: File): Observable<GpxSummary> {
+    return this.http.put<GpxSummary>(`${this.apiUrl}/admin/ride/${rideId}/gpx`, this.gpxForm(file));
+  }
+
+  deleteGpxAsAdmin(rideId: number): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/admin/ride/${rideId}/gpx`);
   }
 
   deleteAccount(): Observable<any> {

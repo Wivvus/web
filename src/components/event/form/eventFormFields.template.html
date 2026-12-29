@@ -69,6 +69,6 @@
       <button type="button" class="btn-remove-option" (click)="removeOption(i)">✕</button>
     </div>
   </div>
-  <p class="options-hint" *ngIf="optionTexts.length > 0">The first option is the default. If an option is removed, attendees are moved to the default.</p>
+  <p class="options-hint" *ngIf="optionTexts.length > 0">The first option is the default. If an option is removed or reworded, the people who chose it are moved to the default.</p>
   <button type="button" class="btn-add-option" (click)="addOption()">+ Add option</button>
 </div>

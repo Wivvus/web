@@ -2,6 +2,8 @@ import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Title } from '@angular/platform-browser';
+import { RouterOutlet } from '@angular/router';
+import { AdminService } from '../../services/admin/admin.service';
 import { ApiService } from '../../services/api/api.service';
 import { AuthService } from '../../services/authentication/auth.service';
 import { EventsLoadErrorComponent } from '../event/loadError/eventsLoadError.component';
@@ -12,17 +14,16 @@ import { SSR_RESPONSE } from '../../tokens/ssr.tokens';
 const TITLES = { missing: 'Page not found', loading: 'Wivvus', failed: 'Wivvus', panel: 'Admin | Wivvus' };
 
 /**
- * The admin panel, or the usual "page not found" page for everyone who isn't an admin. The API
- * checks each request itself, so this only decides what to show.
+ * Shows the admin panel, whose pages are child routes, or the usual "page not found" page for
+ * everyone who isn't an admin. The API checks each request itself, so this only decides what to show.
  */
 @Component({
   selector: 'app-admin',
   standalone: true,
   // The server always sends "Loading…", as it doesn't know who is logged in.
   host: { ngSkipHydration: 'true' },
-  imports: [EventsLoadErrorComponent, HeaderComponent, NotFoundComponent],
-  templateUrl: './admin.template.html',
-  styleUrl: './admin.style.less'
+  imports: [EventsLoadErrorComponent, HeaderComponent, NotFoundComponent, RouterOutlet],
+  templateUrl: './admin.template.html'
 })
 export class AdminComponent implements OnInit {
   state: keyof typeof TITLES = 'loading';
@@ -30,9 +31,10 @@ export class AdminComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private response = inject(SSR_RESPONSE, { optional: true });
 
-  constructor(private authService: AuthService, private apiService: ApiService, private title: Title) {}
+  constructor(private authService: AuthService, private apiService: ApiService, private admin: AdminService, private title: Title) {}
 
   ngOnInit(): void {
+    this.admin.accessEnded.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.show('missing'));
     if (this.response) {
       // For most people there is no such page, and search engines don't index a 404.
       this.response.status(404);

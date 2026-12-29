@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { AccountComponent } from '../components/account/account.component';
-import { AdminComponent } from '../components/admin/admin.component';
+import { AdminEventsComponent } from '../components/admin/events/adminEvents.component';
 import { AuthGoogleCallbackComponent } from '../components/auth-google-callback/authGoogleCallback.component';
 import { CookiesComponent } from '../components/cookies/cookies.component';
 import { CreateEventComponent } from '../components/event/create/createEvent.component';
@@ -65,7 +65,8 @@ describe('Routes', () => {
 
   const mainPages: [string, unknown][] = [
     ['/login', LoginComponent], ['/register', RegisterComponent], ['/set-password', SetPasswordComponent],
-    ['/auth/google/callback', AuthGoogleCallbackComponent], ['/account', AccountComponent], ['/admin', AdminComponent],
+    ['/auth/google/callback', AuthGoogleCallbackComponent], ['/account', AccountComponent], ['/admin', AdminEventsComponent],
+    ['/admin/run/7/edit', EditEventComponent], ['/admin/ride/7/edit', RideFormComponent],
   ];
   const sportPages: [string, unknown][] = [
     ['/run/create', CreateEventComponent], ['/run/7/edit', EditEventComponent], ['/run/7/review', EventReviewComponent], ['/run/7', EventDetailComponent],
@@ -96,7 +97,7 @@ describe('Routes', () => {
           for (const [url, page] of [...mainPages, ...sportPages]) expect(await open(url)).withContext(url).toBe(page as any);
           expect(await open('/')).toBe(EventsListComponent);
           expect(TestBed.inject(Title).getTitle()).toBe('Wivvus');
-          expect(await open('/7')).toBe(NotFoundComponent);
+          for (const url of ['/7', '/admin/run/7', '/admin/users']) expect(await open(url)).withContext(url).toBe(NotFoundComponent);
           expect(leave).not.toHaveBeenCalled();
         });
       }

@@ -153,7 +153,7 @@ function nameOf({ name, email }: AdminUserDetails): string {
 
 /**
  * The API keeps their events, with the attendance and ratings, but nothing shows or counts them
- * any more. Their own attendance and the GPX routes are really deleted. Ratings stay visible.
+ * any more. Their own attendance, the ratings they gave and the GPX routes are really deleted.
  */
 function deleteQuestion(user: AdminUserDetails): string {
   const { organising, organising_upcoming: upcoming, organising_attendees: attendees, attending, ratings_given: ratings } = user;
@@ -161,11 +161,11 @@ function deleteQuestion(user: AdminUserDetails): string {
   const removed = [
     organising && `${count(organising, 'event')} they organise${signUps}, and any ratings and uploaded GPX routes`,
     attending && `their attendance at ${count(attending, 'event')} of other people`,
+    ratings && `${count(ratings, 'rating')} they gave to events of other people, with any comments`,
   ].filter(Boolean);
   return [
     `Delete the account of “${nameOf(user)}”${user.name && user.email ? ` (${user.email})` : ''}?`,
     removed.length ? `This also removes from Wivvus:\n${removed.map(what => `- ${what}`).join('\n')}` : '',
-    ratings ? `${count(ratings, 'rating')} they gave to events of other people will stay visible, with their name, picture and any comment.` : '',
     upcoming
       ? `They and everyone else attending their ${count(upcoming, 'upcoming event')} will get an email saying that the event is cancelled.`
       : 'They have no upcoming events, so nobody will get an email.',

@@ -200,3 +200,33 @@ describe('AccountComponent link to the admin panel', () => {
     });
   }
 });
+
+describe('AccountComponent deleting the account', () => {
+  it('says what is deleted first', () => {
+    const api = jasmine.createSpyObj('ApiService', { getUserProfile: of({ name: 'Ana', email: '', picture: '', role: '' }), deleteAccount: of({}) });
+    const auth = jasmine.createSpyObj('AuthService', { isAuthenticated: true, getProvider: 'google', getUser: null, logout: undefined });
+    TestBed.configureTestingModule({
+      imports: [AccountComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ApiService, useValue: api },
+        { provide: AuthService, useValue: auth },
+        { provide: MetricsService, useValue: jasmine.createSpyObj('MetricsService', ['accountDeleted']) },
+      ],
+    });
+    const fixture = TestBed.createComponent(AccountComponent);
+    fixture.detectChanges();
+    const what = /account, all your events, and the ratings and comments you gave/;
+    expect(fixture.nativeElement.querySelector('.danger-desc').textContent).toMatch(what);
+
+    const confirmed = spyOn(window, 'confirm').and.returnValue(false);
+    const press = () => fixture.nativeElement.querySelector('.btn-delete').click();
+    press();
+    expect(confirmed.calls.mostRecent().args[0]).toMatch(what);
+    expect(api.deleteAccount).not.toHaveBeenCalled();
+    confirmed.and.returnValue(true);
+    press();
+    expect(api.deleteAccount).toHaveBeenCalledTimes(1);
+    expect(auth.logout).toHaveBeenCalledTimes(1);
+  });
+});

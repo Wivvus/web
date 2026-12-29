@@ -47,7 +47,7 @@
         @if (user.own_account) {
           <p>This is your own account, so you can't delete it here. You can on your account page.</p>
         } @else {
-          <p>This also deletes their events and attendance.</p>
+          <p>This also deletes their events, their attendance, and the ratings and comments they gave.</p>
           <button type="button" class="btn-primary delete" [disabled]="saving || deleting" (click)="delete()">{{ deleting ? 'Deleting…' : 'Delete user' }}</button>
         }
       </section>

@@ -207,15 +207,16 @@ describe('AdminUserComponent', () => {
   describe('deleting', () => {
     const question = () => confirmed.calls.mostRecent().args[0] as string;
 
-    it('says what is removed, what stays and who is emailed', async () => {
+    it('says what is removed and who is emailed', async () => {
       confirmed.and.returnValue(false);
       const cases: [Partial<AdminUserDetails>, RegExp[], RegExp][] = [
         [{}, [/^Delete the account of “Ana” \(ana@example\.com\)\?/, /3 events they organise, with 12 sign-ups from other people, and any ratings and uploaded GPX routes/,
-          /their attendance at 1 event of other people/, /2 ratings they gave .* will stay visible, with their name/,
-          /They and everyone else attending their 2 upcoming events will get an email saying that the event is cancelled\./, /cannot be undone/], /nobody/],
+          /their attendance at 1 event of other people/, /also removes from Wivvus:\n(- .*\n)+- 2 ratings they gave to events of other people, with any comments\n/,
+          /They and everyone else attending their 2 upcoming events will get an email saying that the event is cancelled\./, /cannot be undone/], /nobody|visible/],
         [{ organising: 1, organising_upcoming: 0, organising_attendees: 0, attending: 0, ratings_given: 0 },
           [/- 1 event they organise, and any/, /no upcoming events, so nobody will get an email/], /sign-up|their attendance|they gave|everyone/],
-        [{ name: '', organising: 0, organising_upcoming: 0, attending: 0 }, [/^Delete the account of “ana@example\.com”\?/], /also removes/],
+        [{ organising: 0, organising_upcoming: 0, attending: 0, ratings_given: 1 }, [/removes from Wivvus:\n- 1 rating they gave/], /they organise|their attendance/],
+        [{ name: '', organising: 0, organising_upcoming: 0, attending: 0, ratings_given: 0 }, [/^Delete the account of “ana@example\.com”\?/], /also removes/],
       ];
       await open();
       for (const [overrides, wanted, unwanted] of cases) {

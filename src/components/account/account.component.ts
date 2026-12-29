@@ -217,7 +217,7 @@ export class AccountComponent implements OnInit {
   }
 
   deleteAccount(): void {
-    if (!confirm('Are you sure you want to delete your account? This cannot be undone.')) return;
+    if (!confirm('Permanently delete your account, all your events, and the ratings and comments you gave? This cannot be undone.')) return;
     this.apiService.deleteAccount().subscribe({
       next: () => {
         this.metrics.accountDeleted();

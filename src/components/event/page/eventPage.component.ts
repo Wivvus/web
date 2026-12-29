@@ -1,6 +1,6 @@
 import { Component, Input, OnDestroy, OnInit, PLATFORM_ID, inject } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, Subscription, tap } from 'rxjs';
 import { ApiService } from '../../../services/api/api.service';
 import { AuthService } from '../../../services/authentication/auth.service';
@@ -12,6 +12,7 @@ import { MetricsService } from '../../../services/metrics/metrics.service';
 import { SeoService } from '../../../services/seo/seo.service';
 import { LinkifyPipe } from '../../../pipes/linkify.pipe';
 import { escapeIcs } from '../../../utils/escape-ics';
+import { isFull, placesTaken } from '../../../utils/event-limit';
 import { formatEventDate, formatEventDateTime } from '../../../utils/event-time';
 import { SAME_PAGE } from '../../../utils/same-page';
 import { shareUrl } from '../../../utils/sites';
@@ -25,7 +26,7 @@ import { environment } from '../../../environments/environment.development';
 @Component({
   selector: 'event-page',
   standalone: true,
-  imports: [CommonModule, MapComponent, HeaderComponent, EventStatComponent, LinkifyPipe],
+  imports: [CommonModule, RouterLink, MapComponent, HeaderComponent, EventStatComponent, LinkifyPipe],
   templateUrl: './eventPage.template.html',
   styleUrl: './eventPage.style.less'
 })
@@ -38,6 +39,8 @@ export class EventPageComponent implements OnInit, OnDestroy {
   attendError = '';
   deleteError = '';
   changingAttendance = false;
+  /** Whether the attendance shown is what the API last said. */
+  private attendanceLoaded = false;
   private attendanceLoad?: Subscription;
   ratings: RatingInfo[] = [];
   ratingsAverage: number | null = null;
@@ -105,6 +108,10 @@ export class EventPageComponent implements OnInit, OnDestroy {
    * and the API doesn't check the option, so nobody is joined with one that they didn't pick.
    */
   private attendAfterLogin(pickedOption: string | null): void {
+    if (this.noPlace) {
+      this.attendError = this.attendFailure({ status: 409 });
+      return;
+    }
     const options = this.event.options ?? [];
     const option = options.find(({ id }) => String(id) === pickedOption);
     if (option) {
@@ -154,6 +161,27 @@ export class EventPageComponent implements OnInit, OnDestroy {
     return new Date(this.event.start_time) < new Date();
   }
 
+  get isFull(): boolean {
+    return isFull(this.event);
+  }
+
+  get placesTaken(): string {
+    return placesTaken(this.event);
+  }
+
+  /** What people who joined can do, also when the event is full. */
+  get leaveActions(): string {
+    return this.event.options?.length ? 'change your option or drop out' : 'drop out';
+  }
+
+  /**
+   * Whether this person can't join because the event is full. While it isn't known whether they
+   * already have, the API decides, so that they aren't kept from changing their option.
+   */
+  get noPlace(): boolean {
+    return this.isFull && !this.isAttending && (!this.isLoggedIn || this.attendanceLoaded);
+  }
+
   get canRate(): boolean {
     return this.isInPast && this.isAttending && !this.isOwner;
   }
@@ -168,6 +196,9 @@ export class EventPageComponent implements OnInit, OnDestroy {
       this.isAttending = res.is_attending;
       this.myOptionId = res.my_option_id;
       this.event.attendee_count = res.attendees.length;
+      // Missing from an older API.
+      if (res.max_attendees !== undefined) this.event.max_attendees = res.max_attendees;
+      this.attendanceLoaded = true;
     }));
   }
 
@@ -193,6 +224,7 @@ export class EventPageComponent implements OnInit, OnDestroy {
         // Keeps the buttons right even if the reload fails.
         this.isAttending = attending;
         this.myOptionId = optionId;
+        this.attendanceLoaded = false;
         // "Drop out" replaces "Join this run", so a double click must not use both.
         setTimeout(() => this.changingAttendance = false, 500);
         reload(() => '', `Your attendance was updated, but we couldn't refresh the list of ${this.attendeeWord}s.`);
@@ -216,6 +248,7 @@ export class EventPageComponent implements OnInit, OnDestroy {
       case 401: return 'Your session has expired. Please log in again.';
       case 403: return `This ${this.sport} has already taken place.`;
       case 404: return `This ${this.sport} no longer exists.`;
+      case 409: return `Sorry, this ${this.sport} is full, so you can't join it.`;
       default: return `Sorry, something went wrong while ${action}. Please try again.`;
     }
   }

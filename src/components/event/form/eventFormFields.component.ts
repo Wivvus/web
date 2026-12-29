@@ -1,8 +1,9 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, ElementRef, Input, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Event, Sport } from '../../../models/event.model';
 import { MapComponent, LatLng } from '../../map/map.component';
+import { limitError } from '../../../utils/event-limit';
 import { eventLocalParts } from '../../../utils/event-time';
 
 /**
@@ -25,6 +26,7 @@ export class EventFormFieldsComponent implements OnInit {
   startDate: string = "";
   startTime: string = "";
   optionTexts: string[] = [];
+  @ViewChild('maxAttendees') maxAttendees!: ElementRef<HTMLInputElement>;
 
   ngOnInit(): void {
     this.optionTexts = (this.event.options || []).map(o => o.text);
@@ -52,7 +54,15 @@ export class EventFormFieldsComponent implements OnInit {
     if (!this.event.name.trim()) return 'Event name is required.';
     if (!this.event.location.lat || !this.event.location.long) return 'Please pick a location on the map.';
     if (!this.event.start_time_local) return 'Start date and time are required.';
-    return null;
+    // Some browsers let people type text here, which then counts as an empty field.
+    return limitError(this.maxAttendees.nativeElement.validity.badInput ? NaN : this.event.max_attendees);
+  }
+
+  /** Says what happens to the people who joined if the limit is lower than their number. */
+  get lowLimitHint(): string {
+    const { attendee_count: count, max_attendees: max } = this.event;
+    if (!max || max >= count || limitError(max)) return '';
+    return `${count} people have already joined. Nobody will be removed, but nobody else can join until there is room.`;
   }
 
   onDateTimeChange(): void {

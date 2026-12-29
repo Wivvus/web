@@ -55,6 +55,25 @@
 </div>
 
 <div class="form-group">
+  <label class="form-label" for="max_attendees">Maximum number of people <span class="form-label-hint">(optional)</span></label>
+  <input
+    #maxAttendees
+    class="form-input"
+    type="number"
+    id="max_attendees"
+    name="max_attendees"
+    [(ngModel)]="event.max_attendees"
+    placeholder="No limit"
+    min="2"
+    max="10000"
+    step="1"
+    aria-describedby="max_attendees_hint max_attendees_low"
+  >
+  <p class="options-hint" id="max_attendees_hint">This includes the organiser, who joins automatically. Leave it empty for no limit.</p>
+  <p class="options-hint" id="max_attendees_low" role="status">{{ lowLimitHint }}</p>
+</div>
+
+<div class="form-group">
   <label class="form-label">Sign-up Options <span class="form-label-hint">(optional — adds choices beyond "Join this {{ sport }}")</span></label>
   <div class="options-list">
     <div class="option-row" *ngFor="let opt of optionTexts; let i = index; trackBy: trackByIndex">

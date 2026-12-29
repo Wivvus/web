@@ -34,6 +34,11 @@ describe('EventsListViewComponent', () => {
       .toEqual(['10 km', 'All paces welcome', '12 attending']);
   });
 
+  it('shows the limit in the same chip, or that the event is full', () => {
+    expect(chipsFor({ attendee_count: 3, max_attendees: 8 })).toEqual(['3 of 8 attending']);
+    expect(chipsFor({ attendee_count: 8, max_attendees: 8 })).toEqual(['Full']);
+  });
+
   it('shows the speed and ride type of a ride', () => {
     const ride = { avg_speed_kmh: 25, all_speeds: false, ride_type: 'gravel' as const, elevation_gain_m: 850, route_url: '' };
     expect(chipsFor({ sport: 'ride', distance_km: 40, ride, attendee_count: 2 })).toEqual(['40 km', '25 km/h', 'Gravel', '2 attending']);

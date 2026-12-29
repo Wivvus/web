@@ -7,7 +7,7 @@
   <div class="event-footer">
     <div class="event-meta">
       <span *ngFor="let stat of stats" class="meta-chip">{{ stat }}</span>
-      <span class="meta-chip">{{ event.attendee_count }} attending</span>
+      <span class="meta-chip">{{ attendance }}</span>
     </div>
     <span *ngIf="event.creator_rating != null" class="creator-rating">{{ event.creator_rating | number:'1.1-1' }} ★</span>
   </div>

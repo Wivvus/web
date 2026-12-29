@@ -46,6 +46,19 @@ describe('CreateEventComponent', () => {
     expect(api.createEvent.calls.mostRecent().args).toEqual([form.event, [], 'run', key]);
   });
 
+  it('sends the limit, and keeps the form when it is refused', () => {
+    api.createEvent.and.returnValue(throwError(() => ({ status: 400, error: { error: 'refused' } })));
+    const form = open().componentInstance;
+    form.event.max_attendees = 1;
+    form.onSubmit();
+    expect(form.error).toContain('between 2 and 10,000');
+    expect(api.createEvent).not.toHaveBeenCalled();
+    form.event.max_attendees = 8;
+    form.onSubmit();
+    expect(api.createEvent.calls.mostRecent().args[0].max_attendees).toBe(8);
+    expect([form.error, form.event.name, form.event.max_attendees]).toEqual(['refused', 'Hill reps', 8]);
+  });
+
   it('uses a new creation key each time the form is opened', () => {
     api.createEvent.and.returnValue(of({ event: { id: 42 } }));
     const keys = [open(), open()].map(({ componentInstance }) => {

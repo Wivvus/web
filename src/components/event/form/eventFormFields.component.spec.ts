@@ -66,4 +66,48 @@ describe('EventFormFieldsComponent', () => {
     fixture.componentInstance.onDateTimeChange();
     expect(event.start_time_local).toBe('');
   });
+
+  describe('the limit on the number of people', () => {
+    const problem = 'The maximum number of people must be a whole number between 2 and 10,000, or empty for no limit.';
+
+    beforeEach(() => show('2099-06-01T08:00:00Z'));
+
+    it('is optional and can be removed', () => {
+      expect(input('max_attendees').value).toBe('');
+      expect(fixture.componentInstance.validate()).toBeNull();
+      fill('max_attendees', '8');
+      expect(event.max_attendees).toBe(8);
+      expect(fixture.componentInstance.validate()).toBeNull();
+      fill('max_attendees', '');
+      expect(event.max_attendees).toBeNull();
+      expect(fixture.componentInstance.validate()).toBeNull();
+    });
+
+    for (const value of ['1', '0', '-3', '2.5', '10001']) {
+      it(`can't be ${value}, which stays in the field`, () => {
+        fill('max_attendees', value);
+        expect(fixture.componentInstance.validate()).toBe(problem);
+        expect(input('max_attendees').value).toBe(value);
+      });
+    }
+
+    it("isn't taken as empty when it isn't a number", () => {
+      spyOnProperty(input('max_attendees'), 'validity').and.returnValue({ badInput: true } as ValidityState);
+      expect(fixture.componentInstance.validate()).toBe(problem);
+    });
+
+    it('says that nobody is removed when it is lower than the number of people', () => {
+      const hint = () => {
+        fixture.detectChanges();
+        return fixture.nativeElement.querySelector('#max_attendees_low').textContent;
+      };
+      event.attendee_count = 5;
+      for (const value of ['', '5', '1']) {
+        fill('max_attendees', value);
+        expect(hint()).withContext(value).toBe('');
+      }
+      fill('max_attendees', '4');
+      expect(hint()).toContain('5 people have already joined. Nobody will be removed');
+    });
+  });
 });

@@ -6,6 +6,7 @@ import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { LocationService } from '../../../services/location/location.service';
 import { formatEventDate } from '../../../utils/event-time';
+import { attendance } from '../../../utils/event-limit';
 import { eventStats } from '../../../utils/event-stats';
 import { eventsOfSport } from '../../../utils/sport-filter';
 import { escapeHtml } from '../../../utils/escape-html';
@@ -120,7 +121,7 @@ export class EventsMapComponent implements AfterViewInit, OnChanges, OnDestroy {
       const date = event.start_time
         ? formatEventDate(event)
         : '';
-      const dateAndCount = [date, `${event.attendee_count} attending`].filter(Boolean).join(' · ');
+      const dateAndCount = [date, attendance(event)].filter(Boolean).join(' · ');
       const sport = event.sport ?? 'run';
       const chips = eventStats(event).map(t => `<span style="font-size:0.75rem;font-weight:600;color:#1a1a1a;background:#eeeeee;border-radius:999px;padding:0.15rem 0.55rem;">${escapeHtml(t)}</span>`).join(' ');
 

@@ -32,7 +32,7 @@ describe('EditEventComponent', () => {
   it('keeps the start time and options when saving a run', () => {
     const run: Event = {
       ...new Event(), id: 7, name: 'Park run', creator_id: 1, start_time: '2099-07-01T09:30:00+02:00',
-      timezone: 'Europe/Madrid', location: { lat: 40.4, long: -3.7 }, options: [{ id: 3, text: '5km' }],
+      timezone: 'Europe/Madrid', location: { lat: 40.4, long: -3.7 }, options: [{ id: 3, text: '5km' }], max_attendees: 8,
     };
     api.getEvent.and.returnValue(of(run));
     api.updateEvent.and.returnValue(of(run));
@@ -41,7 +41,7 @@ describe('EditEventComponent', () => {
     fixture.componentInstance.onSubmit();
 
     const [id, event, options] = api.updateEvent.calls.mostRecent().args;
-    expect([id, event.start_time_local, options]).toEqual([7, '2099-07-01T09:30', ['5km']]);
+    expect([id, event.start_time_local, options, event.max_attendees]).toEqual([7, '2099-07-01T09:30', ['5km'], 8]);
     expect(metrics.eventEdited).toHaveBeenCalledWith(7, 'run');
     expect(router.navigate).toHaveBeenCalledWith(['/run', 7]);
   });

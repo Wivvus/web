@@ -2,6 +2,7 @@ import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Event } from '../../../models/event.model';
+import { attendance } from '../../../utils/event-limit';
 import { eventStats } from '../../../utils/event-stats';
 import { formatEventDate, formatEventTime } from '../../../utils/event-time';
 import { SportIconComponent } from '../sportIcon/sportIcon.component';
@@ -18,6 +19,10 @@ export class EventsListViewComponent {
 
     get stats(): string[] {
         return eventStats(this.event);
+    }
+
+    get attendance(): string {
+        return attendance(this.event);
     }
 
     get formattedDate(): string {

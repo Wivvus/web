@@ -2,7 +2,7 @@ import { PLATFORM_ID } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { ApiService } from '../../../services/api/api.service';
 import { AuthService } from '../../../services/authentication/auth.service';
@@ -185,6 +185,9 @@ for (const sport of ['run', 'ride'] as Sport[]) {
     const notRefreshed = `Your attendance was updated, but we couldn't refresh the list of ${attendee}s.`;
     const options = [{ id: 1, text: '5 km' }, { id: 2, text: '10 km' }];
 
+    let loggedIn: boolean;
+    beforeEach(() => loggedIn = true);
+
     const open = (changes: Partial<Event> = {}, query = {}): void => {
       router = jasmine.createSpyObj('Router', ['navigate'], { url: `/${sport}/7` });
       metrics = jasmine.createSpyObj('MetricsService', ['eventViewed', 'eventDropped', 'eventDeleted']);
@@ -196,9 +199,10 @@ for (const sport of ['run', 'ride'] as Sport[]) {
           // Leaves out the map, which would load tiles.
           { provide: PLATFORM_ID, useValue: 'server' },
           { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
-          { provide: Router, useValue: router },
+          // Links need the real router.
+          loggedIn ? { provide: Router, useValue: router } : provideRouter([]),
           { provide: MetricsService, useValue: metrics },
-          { provide: AuthService, useValue: jasmine.createSpyObj('AuthService', { isAuthenticated: true, getUser: { db_id: 3 } }) },
+          { provide: AuthService, useValue: jasmine.createSpyObj('AuthService', { isAuthenticated: loggedIn, getUser: loggedIn ? { db_id: 3 } : null }) },
         ],
       });
       fixture = TestBed.createComponent(EventPageComponent);
@@ -454,6 +458,162 @@ for (const sport of ['run', 'ride'] as Sport[]) {
       open({}, { attend: 'true' });
       fail(attendanceRequest(), 500);
       expect(attendAlert()).toBe(tryAgain);
+    });
+
+    describe('with a limit', () => {
+      const full = `Sorry, this ${sport} is full, so you can't join it.`;
+      const places = () => el.querySelector('.places')?.textContent?.replace(/\s+/g, ' ').trim();
+      const fullPlaces = 'Full 2 of 2 places taken. Nobody else can join unless a place becomes free.';
+      const limited = { max_attendees: 2, attendee_count: 2 };
+      const joinButtons = () => Array.from(el.querySelectorAll<HTMLButtonElement>('.btn-attend, .btn-option'));
+      const loginLink = () => el.querySelector<HTMLAnchorElement>('a.places-login');
+      const loadPlaces = (count: number, max_attendees?: number | null, optionId?: number): void => {
+        attendanceRequest().flush({
+          attendees: Array(count).fill({ name: 'Zoe', avatar_url: '' }),
+          is_attending: optionId !== undefined, my_option_id: optionId ?? null, max_attendees,
+        });
+        fixture.detectChanges();
+      };
+      const expectBlocked = (blocked: boolean): void => {
+        expect(joinButtons().length).toBeGreaterThan(0);
+        for (const button of joinButtons()) {
+          expect(button.disabled).toBe(blocked);
+          expect(button.getAttribute('aria-describedby')).toBe(blocked ? 'places' : null);
+        }
+      };
+
+      it('says how many places are taken', () => {
+        open({ max_attendees: 8, attendee_count: 3 });
+        loadPlaces(3);
+        expect(places()).toBe('3 of 8 places taken');
+        expectBlocked(false);
+      });
+
+      it('says nothing without one', () => {
+        open({ attendee_count: 3 });
+        loadPlaces(3, null);
+        expect(places()).toBeUndefined();
+        expectBlocked(false);
+      });
+
+      for (const choices of [[], options]) {
+        it(`keeps others from joining when full, with ${choices.length} options`, () => {
+          open({ ...limited, options: choices });
+          loadPlaces(2, 2);
+          expect(places()).toBe(fullPlaces);
+          expectBlocked(true);
+        });
+
+        it(`keeps people who aren't logged in from joining when full, with ${choices.length} options`, () => {
+          loggedIn = false;
+          open({ ...limited, options: choices });
+          expect(places()).toBe(fullPlaces);
+          expectBlocked(true);
+        });
+
+        it(`lets people who joined log in to give up their place, with ${choices.length} options`, () => {
+          loggedIn = false;
+          open({ ...limited, options: choices });
+          const actions = choices.length ? 'change your option or drop out' : 'drop out';
+          expect(loginLink()!.textContent).toBe(`Already joined? Log in to ${actions}`);
+          const url = new URL(loginLink()!.href);
+          expect(url.pathname).toBe('/login');
+          // Without attend=true, which would try to join.
+          expect(url.searchParams.get('returnUrl')).toBe(`/${sport}/7`);
+          expect(url.searchParams.get('message')).toBe(`Log in to ${actions}`);
+        });
+      }
+
+      it('only offers that login for a full event that is still to come', () => {
+        loggedIn = false;
+        for (const changes of [{}, { max_attendees: 8, attendee_count: 2 }, { ...limited, start_time: '2020-01-09T09:30:00Z' }]) {
+          open(changes);
+          expect(loginLink()).withContext(JSON.stringify(changes)).toBeNull();
+          TestBed.resetTestingModule();
+        }
+        open(limited);
+        expect(loginLink()).not.toBeNull();
+      });
+
+      it("doesn't offer it to people who are logged in, who can drop out at once after returning", () => {
+        open(limited);
+        loadPlaces(2, 2, 1);
+        expect(loginLink()).toBeNull();
+        expect(alerts()).toEqual([]);
+        click('.btn-drop');
+        succeed(dropRequest());
+        loadPlaces(1, 2);
+        expect(places()).toBe('1 of 2 places taken');
+      });
+
+      it('lets people who joined change their option and drop out', () => {
+        open({ ...limited, options });
+        loadPlaces(2, 2, 1);
+        expect(places()).toBe(fullPlaces);
+        expectBlocked(false);
+        click('.btn-option:nth-child(2)');
+        succeed(attendRequest());
+        loadPlaces(2, 2, 2);
+        afterDoubleClick();
+        click('.btn-drop');
+        succeed(dropRequest());
+        loadPlaces(1, 2);
+        expect(places()).toBe('1 of 2 places taken');
+        expectBlocked(false);
+      });
+
+      it('lets the API decide while the attendance is unknown', () => {
+        open({ ...limited, options });
+        fail(attendanceRequest(), 500);
+        expectBlocked(false);
+      });
+
+      it('reads well when the limit was lowered', () => {
+        open({ max_attendees: 2, attendee_count: 5 });
+        loadPlaces(5, 2);
+        expect(places()).toBe('Full 5 people have joined, and the limit is now 2. Nobody else can join unless a place becomes free.');
+      });
+
+      it('is not full once it has taken place', () => {
+        open({ ...limited, start_time: '2020-01-09T09:30:00Z' });
+        loadPlaces(2, 2);
+        expect(places()).toBe('2 of 2 places taken');
+      });
+
+      it('says that it is full when someone else took the last place, also with a changed limit', () => {
+        open({ max_attendees: 8, attendee_count: 1 });
+        loadPlaces(1, 8);
+        click('.btn-attend');
+        fail(attendRequest(), 409);
+        loadPlaces(2, 2);
+        expect(attendAlert()).toBe(full);
+        expect(places()).toBe(fullPlaces);
+        expectBlocked(true);
+      });
+
+      it('says that it is full after logging in to join, when the last place goes meanwhile', () => {
+        open({ options, max_attendees: 2, attendee_count: 1 }, { attend: 'true', option: '2' });
+        loadPlaces(1, 2);
+        fail(attendRequest(), 409);
+        loadPlaces(2, 2);
+        expect(attendAlert()).toBe(full);
+      });
+
+      for (const query of [{}, { option: '2' }, { option: '9' }]) {
+        it(`says that it is full after logging in, without trying to join, with ${JSON.stringify(query)}`, () => {
+          open({ options, ...limited }, { attend: 'true', ...query });
+          loadPlaces(2, 2);
+          expect(attendAlert()).toBe(full);
+        });
+      }
+
+      it('changes the option after logging in for someone who already joined', () => {
+        open({ options, ...limited }, { attend: 'true', option: '2' });
+        loadPlaces(2, 2, 1);
+        succeed(attendRequest());
+        loadPlaces(2, 2, 2);
+        expect(alerts()).toEqual([]);
+      });
     });
 
     describe('after logging in to join', () => {

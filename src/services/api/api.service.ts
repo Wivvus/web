@@ -174,7 +174,7 @@ export class ApiService {
     return this.http.post(`${this.apiUrl}/${sport}/${id}/rate`, { score, comment });
   }
 
-  getAttendees(id: number, sport: Sport = 'run'): Observable<{ attendees: { name: string, avatar_url: string, option_text?: string }[], is_attending: boolean, my_option_id: number | null }> {
+  getAttendees(id: number, sport: Sport = 'run'): Observable<{ attendees: { name: string, avatar_url: string, option_text?: string }[], is_attending: boolean, my_option_id: number | null, max_attendees?: number | null }> {
     return this.http.get<any>(`${this.apiUrl}/${sport}/${id}/attendees`);
   }
 

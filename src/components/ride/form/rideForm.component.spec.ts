@@ -197,6 +197,22 @@ describe('RideFormComponent', () => {
   });
 
   describe('editing', () => {
+    it('keeps the limit, or changes it', () => {
+      api.getEvent.and.returnValue(of(savedRide({ max_attendees: 8 })));
+      api.updateEvent.and.returnValue(of(savedRide()));
+      open('7');
+      component.onSubmit();
+      expect(api.updateEvent.calls.mostRecent().args[1].max_attendees).toBe(8);
+      component.loading = false;
+      component.event!.max_attendees = 1;
+      component.onSubmit();
+      expect(component.error).toContain('between 2 and 10,000');
+      component.event!.max_attendees = null;
+      component.onSubmit();
+      expect(api.updateEvent.calls.mostRecent().args[1].max_attendees).toBeNull();
+      expect(api.updateEvent).toHaveBeenCalledTimes(2);
+    });
+
     it('fills the form and keeps the details when saving', () => {
       api.getEvent.and.returnValue(of(savedRide()));
       api.updateEvent.and.returnValue(of(savedRide()));

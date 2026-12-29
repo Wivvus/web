@@ -88,6 +88,8 @@ export class Event {
     /** Rides only. Missing if the server failed to load the details. */
     public ride?: RideDetails,
     public address: EventAddress | null = null,
+    /** How many people can join, including the organiser. Null, or missing from an older API, for no limit. */
+    public max_attendees?: number | null,
   ) { }
 }
 

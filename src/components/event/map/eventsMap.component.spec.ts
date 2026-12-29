@@ -55,6 +55,16 @@ describe('EventsMapComponent', () => {
     expect(popupText()).toContain('4 attending');
   });
 
+  it('shows the limit, or that the event is full', () => {
+    refreshWith({ ...run(1, 3), max_attendees: 8 });
+    expect(popupText()).toContain('3 of 8 attending');
+    refreshWith({ ...run(1, 8), max_attendees: 8 });
+    expect(popupText()).toContain('Full');
+    expect(popupText()).not.toContain('attending');
+    refreshWith({ ...run(1, 3), max_attendees: '<em>9</em>' as any });
+    expect(container.querySelector('.leaflet-popup em')).toBeNull();
+  });
+
   it('does not reopen a popup the user closed', () => {
     component.map.closePopup();
     refreshWith(run(1, 3), run(2));

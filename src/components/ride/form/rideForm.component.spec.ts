@@ -53,7 +53,7 @@ describe('RideFormComponent', () => {
     auth = jasmine.createSpyObj('AuthService', ['getUser', 'isAuthenticated', 'logout']);
     auth.getUser.and.returnValue({ email: '', name: 'Ana', picture: '', sub: '1', db_id: 1 });
     auth.isAuthenticated.and.returnValue(true);
-    location = jasmine.createSpyObj('Location', ['replaceState']);
+    location = jasmine.createSpyObj('Location', ['replaceState', 'getState']);
     TestBed.configureTestingModule({
       imports: [RideFormComponent],
       providers: [

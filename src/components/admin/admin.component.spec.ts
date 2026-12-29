@@ -11,7 +11,7 @@ import { AuthService } from '../../services/authentication/auth.service';
 import { MetricsService } from '../../services/metrics/metrics.service';
 import { SSR_RESPONSE } from '../../tokens/ssr.tokens';
 
-for (const address of ['/admin', '/admin?q=hill&page=2', '/admin/run/7/edit', '/admin/ride/7/edit?page=2']) describe(address, () => {
+for (const address of ['/admin', '/admin?q=hill&page=2', '/admin/run/7/edit', '/admin/ride/7/edit?page=2', '/admin/users?page=2', '/admin/user/7']) describe(address, () => {
   let harness: RouterTestingHarness;
   let http: HttpTestingController;
   let metrics: jasmine.SpyObj<MetricsService>;
@@ -42,9 +42,10 @@ for (const address of ['/admin', '/admin?q=hill&page=2', '/admin/run/7/edit', '/
     harness.detectChanges();
   };
   const el = () => harness.routeNativeElement!;
-  const isPanelRequest = (req: HttpRequest<unknown>) => /\/(admin\/events|run\/7|ride\/7)$/.test(req.url.split('?')[0]);
+  const isPanelRequest = (req: HttpRequest<unknown>) => /\/(admin\/(events|users\/search|user\/7)|run\/7|ride\/7)$/.test(req.url.split('?')[0]);
   const expectPanel = (): void => {
-    expect(el().querySelector(address.includes('edit') ? 'edit-event, ride-form' : 'admin-events')).not.toBeNull();
+    const page = address.includes('edit') ? 'edit-event, ride-form' : address.includes('users') ? 'admin-users' : address.includes('user') ? 'admin-user' : 'admin-events';
+    expect(el().querySelector(page)).not.toBeNull();
     expect(TestBed.inject(Title).getTitle()).toBe('Admin | Wivvus');
   };
   const heading = () => el().querySelector('h1')?.textContent;

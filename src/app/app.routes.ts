@@ -15,6 +15,8 @@ import { EditEventComponent } from '../components/event/edit/editEvent.component
 import { AccountComponent } from '../components/account/account.component';
 import { AdminComponent } from '../components/admin/admin.component';
 import { AdminEventsComponent } from '../components/admin/events/adminEvents.component';
+import { AdminUserComponent } from '../components/admin/user/adminUser.component';
+import { AdminUsersComponent } from '../components/admin/users/adminUsers.component';
 import { NotFoundComponent } from '../components/not-found/notFound.component';
 import { CookiesComponent } from '../components/cookies/cookies.component';
 import { EventReviewComponent } from '../components/event/review/eventReview.component';
@@ -52,6 +54,8 @@ export const routes: Routes = [
         component: AdminComponent,
         children: [
           { path: '', pathMatch: 'full', component: AdminEventsComponent },
+          { path: 'users', component: AdminUsersComponent },
+          { path: 'user/:id', component: AdminUserComponent },
           { path: 'run/:id/edit', component: EditEventComponent, data: { admin: true } },
           { path: 'ride/:id/edit', component: RideFormComponent, data: { admin: true } }
         ]

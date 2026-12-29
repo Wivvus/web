@@ -1,0 +1,36 @@
+h1 { overflow-wrap: anywhere; }
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+
+  &:focus-visible {
+    outline: 2px solid var(--black);
+    outline-offset: 2px;
+  }
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.35rem 1rem;
+  overflow-wrap: anywhere;
+}
+
+dt { font-weight: 600; }
+
+form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin-top: 1.25rem;
+
+  .btn-primary { margin-top: 0.4rem; }
+}
+
+section { margin-top: 2rem; }
+
+.delete { margin-top: 0.75rem; }

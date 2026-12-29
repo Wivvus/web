@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AdminEventFilters, AdminEventsPage } from '../../models/admin-event.model';
+import { AdminUser, AdminUserDetails, AdminUsersPage } from '../../models/admin-user.model';
 import { environment } from '../../environments/environment.development';
 import { Event, EventFilters, GpxSummary, RatingInfo, RatingInfoWithEvent, Sport, SportFilter } from '../../models/event.model';
 export interface UserData {
@@ -81,6 +82,29 @@ export class ApiService {
     if (from) parts.push(`date_from=${from}`);
     if (to) parts.push(`date_to=${to}`);
     return this.http.get<AdminEventsPage>(`${this.apiUrl}/admin/events?${parts.join('&')}`);
+  }
+
+  /** The events that a user organises, or those of others that they attend. */
+  getAdminUserEvents(userId: number, role: 'organiser' | 'attendee', page: number): Observable<AdminEventsPage> {
+    return this.http.get<AdminEventsPage>(`${this.apiUrl}/admin/events?${role}=${userId}&page=${page}`);
+  }
+
+  /** The search isn't in the address, because it can be an email address and the API logs addresses. */
+  getAdminUsers(search: string, page: number): Observable<AdminUsersPage> {
+    return this.http.post<AdminUsersPage>(`${this.apiUrl}/admin/users/search?page=${page}`, { q: search });
+  }
+
+  getAdminUser(id: number): Observable<AdminUserDetails> {
+    return this.http.get<AdminUserDetails>(`${this.apiUrl}/admin/user/${id}`);
+  }
+
+  renameUserAsAdmin(id: number, name: string): Observable<AdminUser> {
+    return this.http.put<AdminUser>(`${this.apiUrl}/admin/user/${id}`, { name });
+  }
+
+  /** Returns how many emails are sent about cancelled events. */
+  deleteUserAsAdmin(id: number): Observable<{ emails: number }> {
+    return this.http.delete<{ emails: number }>(`${this.apiUrl}/admin/user/${id}`);
   }
 
   updateEventAsAdmin(id: number, event: Event, options: string[], sport: Sport): Observable<Event> {

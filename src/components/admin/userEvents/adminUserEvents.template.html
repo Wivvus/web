@@ -1,0 +1,33 @@
+<p class="status" [class.empty]="!status" role="status" tabindex="-1" #statusElement>{{ status }}</p>
+
+@if (failed) {
+  <events-load-error [loading]="loading" (retry)="load()"></events-load-error>
+}
+
+@if (page) {
+  <ul class="events">
+    @for (event of page.events; track event.id) {
+      <li class="event">
+        <h3 class="event-name">{{ event.name }}</h3>
+        <p><sport-icon [sport]="event.sport" decorative></sport-icon> {{ kind(event) }}, {{ formatDateTime(event) }}</p>
+        <p>@if (role === 'attendee') {Organiser: {{ event.creator_name || 'unknown' }}, }{{ event.attendee_count }} attending</p>
+        <div class="event-actions">
+          <a class="btn-secondary" [routerLink]="['/' + event.sport, event.id]" [attr.aria-label]="'Open ' + event.name">Open</a>
+          <a class="btn-secondary" [routerLink]="['/admin', event.sport, event.id, 'edit']" [state]="returnState"
+            [attr.aria-label]="'Edit ' + event.name">Edit</a>
+        </div>
+      </li>
+    }
+  </ul>
+
+  @if (pages > 1) {
+    <div class="pages">
+      @if (page.page > 1) {
+        <button type="button" class="btn-secondary" (click)="goToPage(page.page - 1)">Previous events</button>
+      }
+      @if (page.page < pages) {
+        <button type="button" class="btn-secondary next" (click)="goToPage(page.page + 1)">Next events</button>
+      }
+    </div>
+  }
+}

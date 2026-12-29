@@ -1,0 +1,56 @@
+<div class="page">
+  <app-header></app-header>
+  <main class="page-content ph-no-capture">
+    <admin-nav current="users"></admin-nav>
+    <a class="back" routerLink="/admin/users" [queryParams]="list.page && list.page > 1 ? { page: list.page } : {}"
+      [state]="returnState">Back to the users</a>
+
+    <p class="notice" [class.empty]="!notice" role="status" tabindex="-1" #noticeElement>{{ notice }}</p>
+
+    @if (failed) {
+      <events-load-error what="this user" [loading]="loading" (retry)="load()"></events-load-error>
+    } @else if (!user) {
+      <p class="status" role="status">Loading…</p>
+    }
+
+    @if (user) {
+      <h1>{{ user.name || 'No name' }}</h1>
+      <dl>
+        <dt>Email</dt>
+        <dd>{{ user.email || 'None' }}</dd>
+        <dt>Logs in with</dt>
+        <dd>{{ formatLogins(user) }}</dd>
+        <dt>Joined</dt>
+        <dd>{{ formatJoined(user) }}</dd>
+      </dl>
+
+      <form (ngSubmit)="rename()">
+        <label class="form-label" for="user-name">Name</label>
+        <input class="form-input" type="text" id="user-name" #nameElement name="name" autocomplete="off" [(ngModel)]="nameField"
+          [attr.aria-invalid]="nameError ? 'true' : null" aria-describedby="name-error">
+        <p class="error-text" id="name-error" role="alert">{{ nameError }}</p>
+        <button type="submit" class="btn-primary" [disabled]="saving || deleting">{{ saving ? 'Saving…' : 'Save name' }}</button>
+      </form>
+
+      <section>
+        <h2>Events they organise</h2>
+        <admin-user-events role="organiser" [userId]="user.id" [returnState]="returnState"></admin-user-events>
+      </section>
+
+      <section>
+        <h2>Events of others they attend</h2>
+        <admin-user-events role="attendee" [userId]="user.id" [returnState]="returnState"></admin-user-events>
+      </section>
+
+      <section>
+        <h2>Delete this user</h2>
+        @if (user.own_account) {
+          <p>This is your own account, so you can't delete it here. You can on your account page.</p>
+        } @else {
+          <p>This also deletes their events and attendance.</p>
+          <button type="button" class="btn-primary delete" [disabled]="saving || deleting" (click)="delete()">{{ deleting ? 'Deleting…' : 'Delete user' }}</button>
+        }
+      </section>
+    }
+  </main>
+</div>

@@ -1,0 +1,26 @@
+nav {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 2px solid var(--border);
+}
+
+a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: -2px;
+  padding: 0 1rem;
+  border-bottom: 2px solid transparent;
+  font-weight: 600;
+  color: var(--text-muted);
+
+  &[aria-current] {
+    border-color: var(--black);
+    color: var(--black);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--black);
+    outline-offset: -2px;
+  }
+}

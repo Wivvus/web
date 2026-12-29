@@ -1,3 +1,4 @@
+// Also for the lists of users, and of the events of a user
 :host {
   display: block;
 }
@@ -18,7 +19,7 @@ h1 { margin: 0.75rem 0; }
 
 .field-wide, .search-actions { grid-column: 1 / -1; }
 
-.search-actions, .event-actions, .pages {
+.search-actions, .event-actions, .user-actions, .pages {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -47,14 +48,14 @@ h1 { margin: 0.75rem 0; }
 }
 
 // Keeps what gets the focus out from behind the header.
-.notice, .status, .event-name { scroll-margin-top: calc(var(--header-height) + 1rem); }
+.notice, .status, .event-name, .user-name { scroll-margin-top: calc(var(--header-height) + 1rem); }
 
-.events {
+.events, .users {
   margin-top: 0.75rem;
   list-style: none;
 }
 
-.event {
+.event, .user {
   margin-bottom: 0.75rem;
   padding: 1rem;
   background: var(--white);
@@ -63,11 +64,11 @@ h1 { margin: 0.75rem 0; }
   overflow-wrap: anywhere;
 }
 
-.event-name {
+.event-name, .user-name {
   font-size: 1.1rem;
 }
 
-.event-actions { margin-top: 0.75rem; }
+.event-actions, .user-actions { margin-top: 0.75rem; }
 
 .next { margin-left: auto; }
 

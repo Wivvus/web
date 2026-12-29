@@ -53,6 +53,25 @@ describe('ApiService', () => {
     http.expectOne({ method: 'DELETE', url: `${environment.apiUrl}/ride/7/gpx` });
   });
 
+  it('sends the search for users in the body, as it can be an email address', () => {
+    api.getAdminUsers('ana@example.com', 2).subscribe();
+    const { request } = http.expectOne(`${environment.apiUrl}/admin/users/search?page=2`);
+    expect(request.method).toBe('POST');
+    expect(request.body).toEqual({ q: 'ana@example.com' });
+  });
+
+  it('has requests about a user for admins', () => {
+    const url = `${environment.apiUrl}/admin`;
+    api.getAdminUser(7).subscribe();
+    http.expectOne({ method: 'GET', url: `${url}/user/7` });
+    api.renameUserAsAdmin(7, 'Ana').subscribe();
+    expect(http.expectOne({ method: 'PUT', url: `${url}/user/7` }).request.body).toEqual({ name: 'Ana' });
+    api.deleteUserAsAdmin(7).subscribe();
+    http.expectOne({ method: 'DELETE', url: `${url}/user/7` });
+    api.getAdminUserEvents(7, 'attendee', 2).subscribe();
+    http.expectOne({ method: 'GET', url: `${url}/events?attendee=7&page=2` });
+  });
+
   it('has separate requests for admins', () => {
     const event: Event = { ...new Event(), start_time: '2099-07-01T07:30:00Z', start_time_local: '2099-07-01T09:30' };
     const url = `${environment.apiUrl}/admin`;

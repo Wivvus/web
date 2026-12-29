@@ -1,0 +1,55 @@
+<div class="page">
+  <app-header></app-header>
+  <main class="page-content ph-no-capture">
+    <admin-nav current="users"></admin-nav>
+    <h1>Manage users</h1>
+
+    <form class="user-search" role="search" (ngSubmit)="submit()">
+      <div class="field">
+        <label class="form-label" for="admin-search">Name or email</label>
+        <input class="form-input" type="search" id="admin-search" name="search" autocomplete="off" autocapitalize="none"
+          [(ngModel)]="searchField" [maxlength]="maxSearch">
+      </div>
+      <div class="search-actions">
+        <button type="submit" class="btn-primary">Search</button>
+        @if (search) {
+          <button type="button" class="btn-secondary" (click)="clear()">Clear</button>
+        }
+      </div>
+    </form>
+
+    <p class="notice" [class.empty]="!notice" role="status" tabindex="-1" #noticeElement>{{ notice }}</p>
+    <p class="status" [class.empty]="!status" role="status" tabindex="-1" #statusElement>{{ status }}</p>
+
+    @if (failed) {
+      <events-load-error what="the users" [loading]="loading" (retry)="load()"></events-load-error>
+    }
+
+    @if (page) {
+      <ul class="users">
+        @for (user of page.users; track user.id) {
+          <li class="user">
+            <h2 class="user-name" [id]="'user-' + user.id" tabindex="-1">{{ user.name || 'No name' }}</h2>
+            <p>{{ user.email || 'No email address' }}</p>
+            <p>Logs in with {{ formatLogins(user) }}, joined {{ formatJoined(user) }}</p>
+            <div class="user-actions">
+              <a class="btn-secondary" [routerLink]="['/admin/user', user.id]" [state]="{ search, page: page.page }"
+                [attr.aria-label]="'Open ' + (user.name || user.email)">Open</a>
+            </div>
+          </li>
+        }
+      </ul>
+
+      @if (pages > 1) {
+        <nav class="pages" aria-label="Pages">
+          @if (page.page > 1) {
+            <button type="button" class="btn-secondary" (click)="goToPage(page.page - 1)">Previous page</button>
+          }
+          @if (page.page < pages) {
+            <button type="button" class="btn-secondary next" (click)="goToPage(page.page + 1)">Next page</button>
+          }
+        </nav>
+      }
+    }
+  </main>
+</div>

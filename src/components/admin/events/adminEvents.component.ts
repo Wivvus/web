@@ -9,17 +9,17 @@ import { ApiService } from '../../../services/api/api.service';
 import { EventsLoadErrorComponent } from '../../event/loadError/eventsLoadError.component';
 import { HeaderComponent } from '../../header/header.component';
 import { SportIconComponent } from '../../event/sportIcon/sportIcon.component';
+import { AdminNavComponent } from '../nav/adminNav.component';
 import { formatEventDateTime } from '../../../utils/event-time';
+import { MAX_SEARCH, cleanSearch, count, pageCount, readPage } from '../../../utils/admin-list';
 import { parseSportFilter } from '../../../utils/sport-filter';
 import { SAME_PAGE } from '../../../utils/same-page';
-
-const MAX_SEARCH = 100; // the API's limit
 
 /** All runs and rides, for admins. The address holds the search and page. */
 @Component({
   selector: 'admin-events',
   standalone: true,
-  imports: [FormsModule, RouterLink, EventsLoadErrorComponent, HeaderComponent, SportIconComponent],
+  imports: [FormsModule, RouterLink, AdminNavComponent, EventsLoadErrorComponent, HeaderComponent, SportIconComponent],
   templateUrl: './adminEvents.template.html',
   styleUrl: './adminEvents.style.less'
 })
@@ -91,7 +91,7 @@ export class AdminEventsComponent implements OnInit, OnDestroy {
     this.request = this.api.getAdminEvents(this.filters).subscribe({
       next: page => {
         this.loading = this.failed = false;
-        const last = Math.max(1, Math.ceil(page.total / page.per_page));
+        const last = pageCount(page);
         if (page.page > last) {
           this.goToPage(last);
           return;
@@ -113,7 +113,7 @@ export class AdminEventsComponent implements OnInit, OnDestroy {
   }
 
   get pages(): number {
-    return this.page ? Math.max(1, Math.ceil(this.page.total / this.page.per_page)) : 1;
+    return this.page ? pageCount(this.page) : 1;
   }
 
   get status(): string {
@@ -198,13 +198,12 @@ export class AdminEventsComponent implements OnInit, OnDestroy {
 
 /** Anyone can type an address, so values that the API would refuse are left out. */
 function readFilters(params?: ParamMap): AdminEventFilters {
-  const page = params?.get('page') ?? '';
   return {
-    search: [...(params?.get('q') ?? '').trim()].slice(0, MAX_SEARCH).join(''),
+    search: cleanSearch(params?.get('q') ?? ''),
     sport: parseSportFilter(params?.get('sport') ?? null),
     from: readDate(params?.get('from')),
     to: readDate(params?.get('to')),
-    page: /^[1-9]\d{0,8}$/.test(page) ? Number(page) : 1,
+    page: readPage(params?.get('page')),
   };
 }
 
@@ -223,8 +222,4 @@ function addressOf({ search, sport, from, to, page }: AdminEventFilters): Params
     ...(to && { to }),
     ...(page > 1 && { page }),
   };
-}
-
-function count(n: number, one: string, many = `${one}s`): string {
-  return `${n} ${n === 1 ? one : many}`;
 }

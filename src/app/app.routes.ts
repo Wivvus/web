@@ -13,6 +13,7 @@ import { CreateEventComponent } from '../components/event/create/createEvent.com
 import { EventDetailComponent } from '../components/event/detail/eventDetail.component';
 import { EditEventComponent } from '../components/event/edit/editEvent.component';
 import { AccountComponent } from '../components/account/account.component';
+import { AdminComponent } from '../components/admin/admin.component';
 import { NotFoundComponent } from '../components/not-found/notFound.component';
 import { CookiesComponent } from '../components/cookies/cookies.component';
 import { EventReviewComponent } from '../components/event/review/eventReview.component';
@@ -42,7 +43,9 @@ export const routes: Routes = [
         component: AccountComponent,
         title: 'Account Settings',
         canActivate: [authGuard]
-      }
+      },
+      // Has no guard and sets its own title, as it is a "page not found" page for most people
+      { path: 'admin', component: AdminComponent }
     ]
   },
 

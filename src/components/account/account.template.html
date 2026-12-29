@@ -40,6 +40,10 @@
           </div>
         </div>
 
+        <div *ngIf="isAdmin" class="settings-card">
+          <a routerLink="/admin" class="admin-link">Admin panel</a>
+        </div>
+
         <div *ngIf="isLocalAuth" class="settings-card">
           <h2 class="section-title">Change Password</h2>
           <p *ngIf="passwordSuccess" class="success-msg">Password updated successfully.</p>

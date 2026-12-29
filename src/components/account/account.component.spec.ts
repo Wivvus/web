@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { ApiService } from '../../services/api/api.service';
 import { AuthService } from '../../services/authentication/auth.service';
@@ -170,6 +170,33 @@ describe('AccountComponent when loading fails', () => {
         expect(alert()).toBeUndefined();
         expect(empty()).toBe(emptyText);
       });
+    });
+  }
+});
+
+describe('AccountComponent link to the admin panel', () => {
+  for (const [name, role, shown] of [
+    ['shows it to admins', 'admin', true],
+    ['hides it from everyone else', 'user', false],
+    ['hides it without a role', undefined, false],
+  ] as const) {
+    it(name, () => {
+      TestBed.configureTestingModule({
+        imports: [AccountComponent],
+        providers: [
+          provideRouter([]),
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          { provide: AuthService, useValue: { getProvider: () => 'google', getUser: () => null, isAuthenticated: () => true } },
+        ],
+      });
+      const fixture = TestBed.createComponent(AccountComponent);
+      const link = () => fixture.nativeElement.querySelector('a[href="/admin"]');
+      fixture.detectChanges();
+      expect(link()).toBeNull();
+      TestBed.inject(HttpTestingController).expectOne(req => req.url.endsWith('/user/profile')).flush({ name: 'Zoe', email: 'zoe@example.com', picture: '', role });
+      fixture.detectChanges();
+      expect(!!link()).toBe(shown);
     });
   }
 });

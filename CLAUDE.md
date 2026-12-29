@@ -61,10 +61,11 @@ make start-postgres
 - `/ride/create`, `/ride/:id/edit` — RideFormComponent, for both creating and editing (auth-guarded)
 - `/events/:id`, `/events/create`, `/events/:id/edit` — legacy redirects to `/run/...`
 - `/account` — AccountComponent (auth-guarded)
+- `/admin` — AdminComponent. It asks the API for the user's `role`, and shows "page not found" to everyone who isn't an admin. The server doesn't know who is logged in, so it always answers with "Loading…" and a 404, and the browser decides what to show. The 404 keeps it out of search engines
 - `/login`, `/register`, `/set-password` — auth flows
 - `/auth/google/callback` — OAuth2 code exchange
 
-The login and account pages are only on wivvus.com: on a sport site, `mainSiteGuard` goes there with a `returnUrl`. Likewise `sportGuard` sends the other sport's pages to their own site.
+The login, account and admin pages are only on wivvus.com: on a sport site, `mainSiteGuard` goes there with a `returnUrl`. Likewise `sportGuard` sends the other sport's pages to their own site.
 
 **Auth flow:**
 - The login is in a cookie that wivvus.com shares with the sport sites (`login-storage.ts`): the token, provider and picture. Everything else comes from the token. Elsewhere, such as on localhost, the cookie is only for that host. Logins from before are moved from `localStorage`.

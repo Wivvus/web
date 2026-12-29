@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HeaderComponent } from '../header/header.component';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/authentication/auth.service';
 import { ApiService } from '../../services/api/api.service';
 import { SiteService } from '../../services/site/site.service';
@@ -16,7 +16,7 @@ import { safeReturnUrl } from '../../utils/return-url';
 @Component({
   selector: 'app-account',
   standalone: true,
-  imports: [CommonModule, FormsModule, HeaderComponent, SportIconComponent, EventsLoadErrorComponent],
+  imports: [CommonModule, FormsModule, RouterLink, HeaderComponent, SportIconComponent, EventsLoadErrorComponent],
   templateUrl: './account.template.html',
   styleUrl: './account.style.less'
 })
@@ -27,6 +27,7 @@ export class AccountComponent implements OnInit {
   name: string = '';
   email: string = '';
   avatarUrl: string = '';
+  isAdmin = false;
   isLocalAuth = false;
   currentPassword = '';
   newPassword = '';
@@ -66,6 +67,7 @@ export class AccountComponent implements OnInit {
       next: profile => {
         this.name = profile.name;
         this.email = profile.email;
+        this.isAdmin = profile.role === 'admin';
         this.avatarUrl = this.authService.getUser()?.picture || '';
       }
     });

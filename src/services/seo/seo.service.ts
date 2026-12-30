@@ -100,8 +100,8 @@ export class SeoService {
       const type = formatRideType(event);
       parts.push(...[formatSpeed(event).toLowerCase(), type && `${type} ride`].filter(Boolean));
     } else if (event.sport === 'padel') {
-      const level = formatPadelLevel(event).toLowerCase();
-      parts.push(...[level && `${level} ${event.padel?.level === 'all' ? 'welcome' : 'level'}`, formatPadelLength(event)].filter(Boolean));
+      const level = formatPadelLevel(event, 'en-GB');
+      parts.push(...[event.padel?.all_levels ? level.toLowerCase() : level && `level ${level}`, formatPadelLength(event)].filter(Boolean));
     } else if (event.all_paces) parts.push('all paces welcome');
     else if (event.pace_min_km) parts.push(`${event.pace_min_km} min/km`);
     if (event.description) parts.push(event.description);

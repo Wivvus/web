@@ -1,12 +1,12 @@
 <event-page *ngIf="event" [event]="event" sport="padel">
   <event-stat label="Level" *ngIf="level">{{ level }}</event-stat>
   <event-stat label="Length" *ngIf="length">{{ length }}</event-stat>
-  <event-stat label="Court" *ngIf="event.padel">{{ event.padel.court_booked ? 'Booked' : 'Not booked yet' }}</event-stat>
-  <event-stat class="court-cost" label="Court cost" *ngIf="courtCost">{{ courtCost }}</event-stat>
-  <p class="details-missing" *ngIf="!courtCost"><ng-container *ngTemplateOutlet="missing"></ng-container></p>
+  <event-stat class="court" label="Court" *ngIf="court">{{ court }}</event-stat>
+  <event-stat label="Price per player" *ngIf="price">{{ price }}</event-stat>
+  <p class="details-missing" *ngIf="!price"><ng-container *ngTemplateOutlet="missing"></ng-container></p>
 
-  <p attend class="court-line" *ngIf="courtCost">Court cost: {{ courtCost }}</p>
-  <p attend class="court-line" *ngIf="!courtCost"><ng-container *ngTemplateOutlet="missing"></ng-container></p>
+  <p attend class="price-line" *ngIf="price">{{ event.padel?.price_per_player ? 'Price per player: ' + price : price }}</p>
+  <p attend class="price-line" *ngIf="!price"><ng-container *ngTemplateOutlet="missing"></ng-container></p>
 </event-page>
 
 <ng-template #missing>We couldn't load the details of this padel event, including whether there is anything to pay. Please reload the page.</ng-template>

@@ -1,10 +1,12 @@
 import { DOCUMENT } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { SeoService } from './seo.service';
-import { Event, EventAddress, PadelDetails, PadelLevel } from '../../models/event.model';
+import { Event, EventAddress, PadelDetails } from '../../models/event.model';
 import { environment } from '../../environments/environment.development';
 
-const padel: PadelDetails = { level: 'intermediate', duration_minutes: 90, court_booked: true, court_payment: true, court_cost: '8 euros each' };
+const padel: PadelDetails = {
+  all_levels: false, level_min: 3.4, level_max: 3.9, duration_minutes: 90, court_booked: true, court_venue: 'Club Padel Sants', court_name: 'court 3', price_per_player: 6.5, currency: 'EUR',
+};
 
 describe('SeoService', () => {
   const content = (selector: string) => document.querySelector(selector)?.getAttribute('content');
@@ -50,21 +52,22 @@ describe('SeoService', () => {
   describe('for a padel event', () => {
     const event: Event = { ...new Event(), id: 7, sport: 'padel', name: 'Friday padel', start_time: '2099-07-05T09:30:00Z', timezone: 'UTC', description: 'Bring water', padel };
 
-    it('gives the level and length, but nothing about paying', () => {
+    it('gives the level and length, but nothing about the court or paying', () => {
       TestBed.inject(SeoService).setEvent(event);
       expect(document.title).toBe('Friday padel | Wivvus');
       expect(content('meta[property="og:url"]')).toBe(`${environment.appUrl}/padel/7`);
       expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(`${environment.appUrl}/padel/7`);
       for (const tag of ['meta[name="description"]', 'meta[property="og:description"]', 'meta[name="twitter:description"]']) {
-        expect(content(tag)).toMatch(/^Sunday,? 5 July 2099 · intermediate level · 90 min · Bring water$/);
+        expect(content(tag)).toMatch(/^Sunday,? 5 July 2099 · level 3\.4 to 3\.9 · 90 min · Bring water$/);
       }
     });
 
-    for (const [level, text] of [
-      ['beginner', 'beginner level'], ['intermediate', 'intermediate level'], ['advanced', 'advanced level'], ['all', 'all levels welcome'],
-    ] as [PadelLevel, string][]) {
-      it(`reads naturally for level "${level}"`, () => {
-        TestBed.inject(SeoService).setEvent({ ...event, start_time: '', padel: { ...padel, level } });
+    for (const [text, level] of [
+      ['level 3.0 to 4.5', { level_min: 3, level_max: 4.5 }], ['level 3.5', { level_min: 3.5, level_max: 3.5 }],
+      ['all levels welcome', { all_levels: true, level_min: null, level_max: null }],
+    ] as [string, Partial<PadelDetails>][]) {
+      it(`says "${text}"`, () => {
+        TestBed.inject(SeoService).setEvent({ ...event, start_time: '', padel: { ...padel, ...level } });
         expect(content('meta[name="description"]')).toBe(`${text} · 90 min · Bring water`);
       });
     }
@@ -74,7 +77,7 @@ describe('SeoService', () => {
       seo.setEvent({ ...event, start_time: '', padel: undefined });
       expect(content('meta[name="description"]')).toBe('Bring water');
       seo.setEvent({ ...event, start_time: '', description: '' });
-      expect(content('meta[name="description"]')).toBe('intermediate level · 90 min');
+      expect(content('meta[name="description"]')).toBe('level 3.4 to 3.9 · 90 min');
     });
   });
 });

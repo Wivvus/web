@@ -1,5 +1,8 @@
 :host {
   display: flex;
+  // For large text: the value only goes below its label if its longest word doesn't fit next to it
+  flex-wrap: wrap;
+  overflow-wrap: break-word;
   justify-content: space-between;
   align-items: baseline;
   column-gap: 1rem;
@@ -17,20 +20,22 @@
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--text-muted);
-  flex-shrink: 0;
+  text-align: left;
 }
 
 .stat-value {
   font-size: 1rem;
   font-weight: 600;
   color: var(--black);
+  flex: 1 1 min-content;
+  min-width: 0;
 }
 
 // In columns, at most three to a row
 @media (min-width: 768px) {
   :host {
     flex: 1;
-    flex-direction: column;
+    flex-flow: column nowrap;
     align-items: center;
     // Keeps values below their labels next to one that wraps
     justify-content: flex-start;
@@ -39,6 +44,8 @@
     padding: 0 1rem;
     text-align: left;
   }
+
+  .stat-value { flex: initial; }
 
   :host(:nth-child(3n + 1)) { padding-left: 0; }
   :host(:nth-child(3n)), :host(:last-child) { border-right: none; padding-right: 0; }

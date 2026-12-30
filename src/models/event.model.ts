@@ -40,30 +40,34 @@ export interface RideDetails {
   route_polyline?: RouteLines;
 }
 
-export type PadelLevel = 'beginner' | 'intermediate' | 'advanced' | 'all';
-
-export const PADEL_LEVELS: { value: PadelLevel, label: string }[] = [
-  { value: 'beginner', label: 'Beginner' },
-  { value: 'intermediate', label: 'Intermediate' },
-  { value: 'advanced', label: 'Advanced' },
-  { value: 'all', label: 'All levels' },
+/** The currencies that a price can be in, starting with the usual one. */
+export const CURRENCIES = [
+  { value: 'EUR', label: 'Euros (€)' },
+  { value: 'GBP', label: 'Pounds (£)' },
+  { value: 'USD', label: 'US dollars ($)' },
+  { value: 'CHF', label: 'Swiss francs (CHF)' },
+  { value: 'SEK', label: 'Swedish kronor (SEK)' },
+  { value: 'NOK', label: 'Norwegian kroner (NOK)' },
+  { value: 'DKK', label: 'Danish kroner (DKK)' },
+  { value: 'PLN', label: 'Polish zloty (PLN)' },
+  { value: 'MAD', label: 'Moroccan dirhams (MAD)' },
 ];
 
-/** The levels to choose from in the filter. The API also gives the events for all levels with each of them. */
-export type PadelLevelFilter = Exclude<PadelLevel, 'all'>;
-
-export const PADEL_LEVEL_FILTERS = PADEL_LEVELS.filter(
-  (level): level is { value: PadelLevelFilter, label: string } => level.value !== 'all');
-
-/** The API always gives every answer. Empty and null are for a form that isn't filled in yet. */
+/** The API always says whether all levels are welcome, the length and whether a court is booked. Null for those is for a form that isn't filled in yet. */
 export interface PadelDetails {
-  level: PadelLevel | '';
+  all_levels: boolean | null;
+  /** From 1.0 to 7.0. Null if all levels are welcome. */
+  level_min: number | null;
+  level_max: number | null;
   duration_minutes: number | null;
   court_booked: boolean | null;
-  /** Whether there is anything to pay towards the court. */
-  court_payment: boolean | null;
-  /** How much, in the organiser's words. Empty if they didn't say, or if there is nothing to pay. */
-  court_cost: string;
+  /** Where the court is, and which one, in the organiser's words. Empty if none is booked; the name is optional. */
+  court_venue: string;
+  court_name: string;
+  /** Null if there is nothing to pay. */
+  price_per_player: number | null;
+  /** Empty without a price. */
+  currency: string;
 }
 
 /** What the API found in a GPX file. */
@@ -80,8 +84,8 @@ export interface EventFilters {
   minSpeed?: number;
   maxSpeed?: number;
   rideType?: RideType;
-  /** Missing for any level. */
-  level?: PadelLevelFilter;
+  /** Someone's own padel level, for the events that welcome it. Missing for any level. */
+  level?: number;
   minLength?: number;
   maxLength?: number;
   dateFrom?: string;

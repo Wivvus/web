@@ -45,15 +45,17 @@
 
 .answer {
   flex: 1 1 8rem;
+  // On one line, unless large text doesn't fit
+  min-width: fit-content;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: ~"min(0.5rem, 8px)";
   min-height: 44px;
-  padding: 0.4rem 0.875rem;
+  padding: 0.4rem ~"min(0.875rem, 14px)"; // leaves large text more room
   border: 1.5px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--text);
-  white-space: nowrap;
   cursor: pointer;
 
   &:has(:checked) { border-color: var(--red); }
@@ -65,6 +67,21 @@
     accent-color: var(--red);
     cursor: pointer;
   }
+}
+
+/* The fields that belong to an answer */
+.follow-up {
+  margin-top: 0.75rem;
+  row-gap: 1.1rem;
+
+  .form-group { margin-bottom: 0; }
+}
+
+/* Short enough to fit side by side on phones, unless the text is large */
+.levels {
+  row-gap: 1.1rem;
+
+  .form-group { flex-basis: 6.5rem; }
 }
 
 /* ---------- Tablet / Desktop ---------- */

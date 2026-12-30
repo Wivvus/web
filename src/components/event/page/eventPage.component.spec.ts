@@ -179,7 +179,7 @@ describe('EventPageComponent', () => {
 
   describe('in calendars', () => {
     const padel = (duration_minutes: number): PadelDetails =>
-      ({ level: 'all', duration_minutes, court_booked: true, court_payment: false, court_cost: '' });
+      ({ all_levels: true, level_min: null, level_max: null, duration_minutes, court_booked: false, court_venue: '', court_name: '', price_per_player: null, currency: '' });
     for (const [name, sport, start_time, details, dates] of [
       ['a run lasts an hour', 'run', future, undefined, '20990701T073000Z/20990701T083000Z'],
       ['a ride lasts an hour', 'ride', future, undefined, '20990701T073000Z/20990701T083000Z'],

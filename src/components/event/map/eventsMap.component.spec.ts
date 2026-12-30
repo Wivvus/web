@@ -99,12 +99,12 @@ describe('EventsMapComponent', () => {
   });
 
   it('shows padel events with their own picture, link and stats', () => {
-    const padel = { level: 'advanced' as const, duration_minutes: 90, court_booked: true, court_payment: false, court_cost: '' };
+    const padel = { all_levels: false, level_min: 3.4, level_max: 3.9, duration_minutes: 90, court_booked: true, court_venue: 'Club Padel Sants', court_name: 'court 3', price_per_player: 6.5, currency: 'EUR' };
     refreshWith(run(1), { ...run(5, 4), sport: 'padel', name: 'Padel 5', max_attendees: 4, padel });
     expect(Array.from(container.querySelectorAll('.leaflet-marker-icon')).map(m => m.getAttribute('aria-label'))).toEqual(['Run: Run 1', 'Padel: Padel 5']);
     component.markers.get(5).openPopup();
     expect(container.querySelector('.leaflet-popup a[href="/padel/5"]')).not.toBeNull();
-    expect(Array.from(container.querySelectorAll('.leaflet-popup span[style*="border-radius"]')).map(s => s.textContent)).toEqual(['Advanced', '90 min']);
+    expect(Array.from(container.querySelectorAll('.leaflet-popup span[style*="border-radius"]')).map(s => s.textContent)).toEqual([jasmine.stringMatching(/^Level 3[.,]4–3[.,]9$/), '90 min']);
     expect(popupText()).toContain('Full');
     refreshWith({ ...run(5, 1), sport: 'padel', name: 'Padel 5', max_attendees: 4 });
     expect(popupText()).toContain('1 of 4 attending');

@@ -90,6 +90,8 @@ The login, account and admin pages are only on wivvus.com: on a sport site, `mai
 
 **Limit on the number of people:** `max_attendees`, for every sport. `utils/event-limit.ts` says whether an event is full and has the texts about it; use it everywhere instead of comparing the numbers. The API decides who gets the last place, and answers 409 to everyone else.
 
+**Padel details:** `PadelDetails` in `event.model.ts`. Levels go from 1.0 to 7.0 with one decimal, and an event has a lowest and a highest one or is for all levels; `utils/padel-level.ts` checks them. Levels and prices are typed in text fields with `inputmode="decimal"` and read by `utils/decimal.ts`, which takes a comma or a point and never guesses. The `level` filter is someone's own level. `price_per_player` is null if there is nothing to pay, so never take missing details or a number that can't be read as null: `formatPadelPrice` gives an empty text for a price that isn't known, and the page then has to say so. Prices and courts are only on the event page, not in lists, descriptions for search engines or statistics.
+
 **Styling:** LESS with CSS custom properties defined globally (`--red`, `--yellow`, `--font`, `--radius-sm`, `--shadow-sm`, etc.). Component styles are scoped via Angular's view encapsulation.
 
 ## Backend architecture

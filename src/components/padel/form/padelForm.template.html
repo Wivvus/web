@@ -11,19 +11,33 @@
     <h1 class="page-title">{{ id === null ? 'Create Padel Event' : 'Edit Padel Event' }}</h1>
     <form class="padel-form" (ngSubmit)="onSubmit()">
       <event-form-fields [event]="event" sport="padel">
-        <div class="form-row form-row-wrap">
-          <div class="form-group">
-            <label class="form-label" for="level">Level</label>
-            <select class="form-input" id="level" name="level" [(ngModel)]="padel.level">
-              <option value="" disabled>Choose…</option>
-              <option *ngFor="let level of levels" [value]="level.value">{{ level.label }}</option>
-            </select>
+        <fieldset class="question">
+          <legend class="form-label">Which levels are welcome?</legend>
+          <div class="answers">
+            <label class="answer"><input type="radio" name="all_levels" [value]="true" [(ngModel)]="padel.all_levels"> All levels welcome</label>
+            <label class="answer"><input type="radio" name="all_levels" [value]="false" [(ngModel)]="padel.all_levels"> A range of levels</label>
           </div>
-          <div class="form-group">
-            <label class="form-label" for="duration_minutes">Length (minutes)</label>
-            <input class="form-input" type="number" id="duration_minutes" name="duration_minutes"
-              [(ngModel)]="padel.duration_minutes" placeholder="e.g. 90" [min]="minMinutes" [max]="maxMinutes" step="1">
+          <div class="follow-up" *ngIf="padel.all_levels === false">
+            <div class="form-row form-row-wrap levels">
+              <div class="form-group">
+                <label class="form-label" for="level_min">Lowest level</label>
+                <input class="form-input" type="text" inputmode="decimal" id="level_min" name="level_min" [(ngModel)]="levelMin"
+                  placeholder="e.g. 3.4" aria-describedby="level_hint">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="level_max">Highest level</label>
+                <input class="form-input" type="text" inputmode="decimal" id="level_max" name="level_max" [(ngModel)]="levelMax"
+                  placeholder="e.g. 3.9" aria-describedby="level_hint">
+              </div>
+            </div>
+            <p class="options-hint" id="level_hint">Levels go from 1.0 to 7.0.</p>
           </div>
+        </fieldset>
+
+        <div class="form-group">
+          <label class="form-label" for="duration_minutes">Length (minutes)</label>
+          <input class="form-input" type="number" id="duration_minutes" name="duration_minutes"
+            [(ngModel)]="padel.duration_minutes" placeholder="e.g. 90" [min]="minMinutes" [max]="maxMinutes" step="1">
         </div>
 
         <fieldset class="question">
@@ -32,20 +46,33 @@
             <label class="answer"><input type="radio" name="court_booked" [value]="true" [(ngModel)]="padel.court_booked"> Yes</label>
             <label class="answer"><input type="radio" name="court_booked" [value]="false" [(ngModel)]="padel.court_booked"> No</label>
           </div>
-        </fieldset>
-
-        <fieldset class="question">
-          <legend class="form-label">Is there anything to pay towards the court?</legend>
-          <div class="answers">
-            <label class="answer"><input type="radio" name="court_payment" [value]="false" [(ngModel)]="padel.court_payment"> Nothing to pay</label>
-            <label class="answer"><input type="radio" name="court_payment" [value]="true" [(ngModel)]="padel.court_payment"> Something to pay</label>
+          <div class="follow-up form-row form-row-wrap" *ngIf="padel.court_booked">
+            <div class="form-group">
+              <label class="form-label" for="court_venue">Where?</label>
+              <input class="form-input" type="text" id="court_venue" name="court_venue"
+                [(ngModel)]="padel.court_venue" placeholder="e.g. the name of the club" [maxlength]="maxVenueLength">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="court_name">Which court? <span class="form-label-hint">(optional)</span></label>
+              <input class="form-input" type="text" id="court_name" name="court_name"
+                [(ngModel)]="padel.court_name" placeholder="e.g. Court 3" [maxlength]="maxCourtLength">
+            </div>
           </div>
         </fieldset>
 
-        <div class="form-group" *ngIf="padel.court_payment">
-          <label class="form-label" for="court_cost">How much? <span class="form-label-hint">(optional)</span></label>
-          <input class="form-input" type="text" id="court_cost" name="court_cost"
-            [(ngModel)]="padel.court_cost" placeholder="e.g. €6 each" [maxlength]="maxCostLength">
+        <div class="form-row form-row-wrap">
+          <div class="form-group">
+            <label class="form-label" for="price_per_player">Price per player <span class="form-label-hint">(optional)</span></label>
+            <input class="form-input" type="text" inputmode="decimal" id="price_per_player" name="price_per_player" [(ngModel)]="price"
+              placeholder="Nothing to pay" aria-describedby="price_hint">
+            <p class="options-hint" id="price_hint">Leave this empty only if players have nothing to pay. The page will say so.</p>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="currency">Currency</label>
+            <select class="form-input" id="currency" name="currency" [(ngModel)]="padel.currency">
+              <option *ngFor="let currency of currencies" [value]="currency.value">{{ currency.label }}</option>
+            </select>
+          </div>
         </div>
       </event-form-fields>
 

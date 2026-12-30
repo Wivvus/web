@@ -86,9 +86,9 @@ describe('EventsListComponent', () => {
   it('only sends the level on the padel tab, where the length does not count, and remembers both', async () => {
     const lastFilters = () => api.getEvents.calls.mostRecent().args[1];
     await open('/?sport=padel');
-    page.onFiltersChange({ level: 'beginner', minLength: 5, dateFrom: '2099-01-01' });
-    expect(lastFilters()).toEqual({ level: 'beginner', dateFrom: '2099-01-01' });
-    expect(metrics.filterUsed).toHaveBeenCalledOnceWith({ level: 'beginner', dateFrom: '2099-01-01' }, 'padel');
+    page.onFiltersChange({ level: 3.5, minLength: 5, dateFrom: '2099-01-01' });
+    expect(lastFilters()).toEqual({ level: 3.5, dateFrom: '2099-01-01' });
+    expect(metrics.filterUsed).toHaveBeenCalledOnceWith({ level: 3.5, dateFrom: '2099-01-01' }, 'padel');
     respond();
     expect(texts('.empty-state')).toEqual(['No padel events match your filters.']);
     for (const name of ['All', 'Runs', 'Rides']) {
@@ -97,8 +97,9 @@ describe('EventsListComponent', () => {
     }
     page.switchView('map');
     await select('Padel');
-    expect(lastFilters()).toEqual({ level: 'beginner', dateFrom: '2099-01-01' });
-    expect(harness.routeNativeElement!.querySelector<HTMLSelectElement>('#filter-level')!.value).toBe('beginner');
+    expect(lastFilters()).toEqual({ level: 3.5, dateFrom: '2099-01-01' });
+    await harness.fixture.whenStable();
+    expect(harness.routeNativeElement!.querySelector<HTMLInputElement>('#filter-level')!.value).toMatch(/^3[.,]5$/);
   });
 
   it('shows padel events with their icon and a link to their page', async () => {

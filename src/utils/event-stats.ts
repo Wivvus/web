@@ -1,5 +1,5 @@
 // Text for an event's sport-specific details. Each returns '' for details that weren't given.
-import { Event, PADEL_LEVELS, RIDE_TYPES } from '../models/event.model';
+import { Event, RIDE_TYPES } from '../models/event.model';
 
 export function formatPace(event: Event): string {
   if (event.all_paces) return 'All paces welcome';
@@ -15,26 +15,50 @@ export function formatRideType(event: Event): string {
   return RIDE_TYPES.find(type => type.value === event.ride?.ride_type)?.label ?? '';
 }
 
-export function formatPadelLevel(event: Event): string {
-  return PADEL_LEVELS.find(level => level.value === event.padel?.level)?.label ?? '';
+/** In the reader's number format, unless there is a locale. */
+export function formatPadelLevel(event: Event, locale?: string): string {
+  return event.padel?.all_levels ? 'All levels welcome' : levelRange(event, ' to ', locale);
+}
+
+/** For list cards and map popups. */
+function shortPadelLevel(event: Event): string {
+  if (event.padel?.all_levels) return 'All levels';
+  const range = levelRange(event, '–');
+  return range && `Level ${range}`;
+}
+
+function levelRange(event: Event, separator: string, locale?: string): string {
+  const { level_min: min, level_max: max } = event.padel ?? {};
+  if (min == null || max == null) return '';
+  const format = (level: number) => level.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return min === max ? format(min) : format(min) + separator + format(max);
 }
 
 export function formatPadelLength(event: Event): string {
   return event.padel?.duration_minutes ? `${event.padel.duration_minutes} min` : '';
 }
 
-/** What people pay towards the court. An empty text means that it isn't known, never that there is nothing to pay. */
-export function formatCourtCost(event: Event): string {
-  switch (event.padel?.court_payment) {
-    case false: return 'Nothing to pay';
-    case true: return event.padel.court_cost || "Something to pay (the organiser hasn't said how much)";
-    default: return '';
+export function formatCourt({ padel }: Event): string {
+  if (!padel) return '';
+  return padel.court_booked ? [padel.court_venue, padel.court_name].filter(Boolean).join(', ') : 'Not booked yet';
+}
+
+/** An empty text means that the price isn't known, never that there is nothing to pay. */
+export function formatPadelPrice({ padel }: Event): string {
+  if (padel?.price_per_player === null) return 'Nothing to pay';
+  if (!padel?.price_per_player) return '';
+  const { price_per_player: price, currency } = padel;
+  try {
+    return price.toLocaleString(undefined, { style: 'currency', currency });
+  } catch {
+    // Not a currency.
+    return `${price.toFixed(2)} ${currency}`.trim();
   }
 }
 
 /** The stats that suit the event's sport, for list cards and map popups. */
 export function eventStats(event: Event): string[] {
-  if (event.sport === 'padel') return [formatPadelLevel(event), formatPadelLength(event)].filter(Boolean);
+  if (event.sport === 'padel') return [shortPadelLevel(event), formatPadelLength(event)].filter(Boolean);
   return [
     event.distance_km ? `${event.distance_km} km` : '',
     ...(event.sport === 'ride' ? [formatSpeed(event), formatRideType(event)] : [formatPace(event)]),

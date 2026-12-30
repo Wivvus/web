@@ -27,9 +27,9 @@ describe('ApiService', () => {
     expect('creation_key' in http.expectOne({ method: 'PUT', url: `${environment.apiUrl}/run/7` }).request.body).toBeFalse();
   });
 
-  it('asks for padel events of a level, or of any level by not naming one', () => {
-    api.getEvents(undefined, { level: 'beginner', dateFrom: '2099-01-01' }, 'padel').subscribe();
-    http.expectOne(`${environment.apiUrl}/events?sport=padel&level=beginner&date_from=2099-01-01`);
+  it('asks for padel events for someone with a level, or for any level by not naming one', () => {
+    api.getEvents(undefined, { level: 3.5, dateFrom: '2099-01-01' }, 'padel').subscribe();
+    http.expectOne(`${environment.apiUrl}/events?sport=padel&level=3.5&date_from=2099-01-01`);
     api.getEvents(undefined, {}, 'padel').subscribe();
     http.expectOne(`${environment.apiUrl}/events?sport=padel`);
   });

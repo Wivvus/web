@@ -11,9 +11,14 @@ describe('PadelDetailComponent', () => {
   let router: Router;
   let fixture: ComponentFixture<PadelDetailComponent>;
 
-  const details: PadelDetails = { level: 'intermediate', duration_minutes: 90, court_booked: true, court_payment: true, court_cost: '€6 each' };
+  const details: PadelDetails = {
+    all_levels: false, level_min: 3.4, level_max: 3.9, duration_minutes: 90,
+    court_booked: true, court_venue: 'Club Padel Sants', court_name: 'court 3', price_per_player: 6.5, currency: 'EUR',
+  };
   const missing = "We couldn't load the details of this padel event, including whether there is anything to pay. Please reload the page.";
-  const unknownCost = "Something to pay (the organiser hasn't said how much)";
+  /** In the format of the browser that runs the tests. */
+  const price = (6.5).toLocaleString(undefined, { style: 'currency', currency: 'EUR' });
+  const level = (value: number) => value.toLocaleString(undefined, { minimumFractionDigits: 1 });
 
   function open(padel?: PadelDetails, changes: Partial<Event> = {}): void {
     api.getEvent.and.returnValue(of({
@@ -31,7 +36,7 @@ describe('PadelDetailComponent', () => {
     ]));
   }
   /** What is just above the buttons to join. */
-  const courtLine = () => el().querySelector('.attend-section .court-line')!.textContent;
+  const priceLine = () => el().querySelector('.attend-section .price-line')!.textContent;
 
   beforeEach(() => {
     api = jasmine.createSpyObj('ApiService', ['getEvent', 'getRatings']);
@@ -55,50 +60,48 @@ describe('PadelDetailComponent', () => {
     expect(api.getEvent).toHaveBeenCalledOnceWith(7, 'padel');
     const { When, ...others } = stats();
     expect(When).toMatch(/0?9:30/);
-    expect(others).toEqual({ 'Level': 'Intermediate', 'Length': '90 min', 'Court': 'Booked', 'Court cost': '€6 each' });
+    expect(others).toEqual({ 'Level': `${level(3.4)} to ${level(3.9)}`, 'Length': '90 min', 'Court': 'Club Padel Sants, court 3', 'Price per player': price });
   });
 
-  for (const court_booked of [true, false]) {
-    for (const [court_payment, court_cost, cost] of [
-      [false, '', 'Nothing to pay'],
-      [true, '', unknownCost],
-      [true, '€6 Each', '€6 Each'],
-    ] as [boolean, string, string][]) {
-      it(`shows the court with ${JSON.stringify({ court_booked, court_payment, court_cost })}`, () => {
-        open({ ...details, court_booked, court_payment, court_cost });
-        expect(stats()['Court']).toBe(court_booked ? 'Booked' : 'Not booked yet');
-        expect(stats()['Court cost']).toBe(cost);
-        expect(courtLine()).toBe(`Court cost: ${cost}`);
-        expect(el().textContent).not.toContain(missing);
-      });
-    }
-  }
+  it('shows that all levels are welcome, no court is booked and there is nothing to pay', () => {
+    open({ all_levels: true, level_min: null, level_max: null, duration_minutes: 60, court_booked: false, court_venue: '', court_name: '', price_per_player: null, currency: '' });
+    const { When, ...others } = stats();
+    expect(others).toEqual({ 'Level': 'All levels welcome', 'Length': '60 min', 'Court': 'Not booked yet', 'Price per player': 'Nothing to pay' });
+    expect(priceLine()).toBe('Nothing to pay');
+    expect(el().textContent).not.toContain(missing);
+  });
+
+  it('shows the price above the buttons to join, also if no court is booked', () => {
+    open({ ...details, court_booked: false, court_venue: '', court_name: '' });
+    expect(stats()['Court']).toBe('Not booked yet');
+    expect(priceLine()).toBe(`Price per player: ${price}`);
+  });
 
   for (const [name, changes] of [
     ['without options', {}],
     ['with options', { options: [{ id: 1, text: 'Left' }, { id: 2, text: 'Right' }] }],
     ['when full', { max_attendees: 4, attendee_count: 4 }],
   ] as [string, Partial<Event>][]) {
-    it(`shows the court cost right above the buttons to join, ${name}`, () => {
+    it(`shows the price right above the buttons to join, ${name}`, () => {
       open(details, changes);
-      const next = el().querySelector('.court-line')!.nextElementSibling!;
+      const next = el().querySelector('.price-line')!.nextElementSibling!;
       expect(next.matches('.btn-attend, .attend-options')).toBeTrue();
     });
   }
 
-  it('shows the cost as plain text', () => {
-    const court_cost = '<b>€6</b> <img src=x onerror=alert(1)> https://example.com';
-    open({ ...details, court_cost });
-    expect(stats()['Court cost']).toBe(court_cost);
-    expect(courtLine()).toBe(`Court cost: ${court_cost}`);
-    expect(el().querySelector('.court-cost b, .court-cost img, .court-cost a, .court-line *')).toBeNull();
+  it('shows the court as plain text', () => {
+    const court_venue = '<b>Sants</b> <img src=x onerror=alert(1)>';
+    const court_name = '<a href="https://example.com">3</a> https://example.com';
+    open({ ...details, court_venue, court_name });
+    expect(stats()['Court']).toBe(`${court_venue}, ${court_name}`);
+    expect(el().querySelector('.court b, .court img, .court a')).toBeNull();
   });
 
   it("says so if the details couldn't be loaded, and lets people join", () => {
     open(undefined);
     expect(Object.keys(stats())).toEqual(['When']);
     expect(el().querySelector('.detail-stats .details-missing')!.textContent).toBe(missing);
-    expect(courtLine()).toBe(missing);
+    expect(priceLine()).toBe(missing);
     expect(el().textContent).not.toMatch(/nothing to pay/i);
     expect(el().querySelector<HTMLButtonElement>('.btn-attend')!.disabled).toBeFalse();
   });

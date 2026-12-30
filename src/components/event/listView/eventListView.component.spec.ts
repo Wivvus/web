@@ -45,8 +45,8 @@ describe('EventsListViewComponent', () => {
   });
 
   it('shows the level and length of a padel event', () => {
-    const padel = { level: 'beginner' as const, duration_minutes: 90, court_booked: true, court_payment: true, court_cost: '€6' };
-    expect(chipsFor({ sport: 'padel', padel, attendee_count: 4, max_attendees: 4 })).toEqual(['Beginner', '90 min', 'Full']);
+    const padel = { all_levels: false, level_min: 3.4, level_max: 3.9, duration_minutes: 90, court_booked: true, court_venue: 'Club Padel Sants', court_name: 'court 3', price_per_player: 6.5, currency: 'EUR' };
+    expect(chipsFor({ sport: 'padel', padel, attendee_count: 4, max_attendees: 4 })).toEqual([jasmine.stringMatching(/^Level 3[.,]4–3[.,]9$/), '90 min', 'Full']);
     expect(chipsFor({ sport: 'padel', padel: undefined, attendee_count: 1, max_attendees: 4 })).toEqual(['1 of 4 attending']);
   });
 

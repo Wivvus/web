@@ -56,11 +56,10 @@
     </ng-container>
 
     <div class="filter-group" *ngIf="sport === 'padel'">
-      <label class="filter-label" for="filter-level">Level</label>
-      <select class="filter-input" id="filter-level" [(ngModel)]="level" (ngModelChange)="apply()">
-        <option value="">Any</option>
-        <option *ngFor="let option of levels" [value]="option.value">{{ option.label }}</option>
-      </select>
+      <label class="filter-label" for="filter-level">Your level (1.0 to 7.0)</label>
+      <input class="filter-input" type="text" inputmode="decimal" id="filter-level" [(ngModel)]="level" (change)="onLevelChange()"
+        placeholder="Any" aria-describedby="filter-level-error">
+      <p class="filter-error" id="filter-level-error" role="status">{{ levelProblem }}</p>
     </div>
 
     <div class="filter-group">

@@ -12,7 +12,7 @@ describe('sport filter', () => {
     const common: EventFilters = { minLength: 5, maxLength: 20, ...date };
     const pace: EventFilters = { minPace: 4, maxPace: 6 };
     const speed: EventFilters = { minSpeed: 20, maxSpeed: 30, rideType: 'road' };
-    const level: EventFilters = { level: 'beginner' };
+    const level: EventFilters = { level: 3.5 };
     const filters = { ...common, ...pace, ...speed, ...level };
     expect(filtersForSport(filters, 'all')).toEqual(common);
     expect(filtersForSport(filters, 'run')).toEqual({ ...common, ...pace });

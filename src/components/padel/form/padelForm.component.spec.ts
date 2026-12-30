@@ -16,7 +16,10 @@ describe('PadelFormComponent', () => {
   let fixture: ComponentFixture<PadelFormComponent>;
   let component: PadelFormComponent;
 
-  const details: PadelDetails = { level: 'intermediate', duration_minutes: 90, court_booked: false, court_payment: true, court_cost: '€6 each' };
+  const details: PadelDetails = {
+    all_levels: false, level_min: 3.4, level_max: 4, duration_minutes: 90,
+    court_booked: true, court_venue: 'Club Padel Sants', court_name: 'court 3', price_per_player: 6.5, currency: 'EUR',
+  };
   const saved = (overrides: Partial<Event> = {}): Event => ({
     ...new Event(),
     id: 7,
@@ -70,10 +73,22 @@ describe('PadelFormComponent', () => {
 
   function fillRequired(): void {
     fillShared();
-    fill('#level', 'all', 'change');
+    choose('All levels welcome');
     fill('#duration_minutes', '90');
-    choose('Yes');
-    choose('Nothing to pay');
+    choose('No');
+  }
+
+  /** Lets new fields get their values, which would otherwise replace what is typed. */
+  async function chooseAndWait(label: string): Promise<void> {
+    choose(label);
+    await fixture.whenStable();
+  }
+
+  const sent = () => api.createEvent.calls.mostRecent().args[0].padel!;
+  function expectRefused(error: string, context = ''): void {
+    submit();
+    expect(errorText()).withContext(context).toBe(error);
+    expect(api.createEvent).not.toHaveBeenCalled();
   }
 
   beforeEach(() => {
@@ -100,35 +115,132 @@ describe('PadelFormComponent', () => {
     beforeEach(() => open());
 
     it('starts without any answers, and without distance or pace', () => {
-      expect(field('#level').value).toBe('');
       expect(field('#duration_minutes').value).toBe('');
       expect(el().querySelectorAll('input[type=radio]').length).toBe(4);
       expect(el().querySelectorAll('input[type=radio]:checked').length).toBe(0);
-      expect(el().querySelector('#court_cost')).toBeNull();
+      expect(el().querySelector('#level_min, #level_max, #court_venue, #court_name')).toBeNull();
+      expect(field('#price_per_player').value).toBe('');
+      expect(field<HTMLSelectElement>('#currency').selectedOptions[0].text).toBe('Euros (€)');
+      expect(field('#price_hint').textContent).toBe('Leave this empty only if players have nothing to pay. The page will say so.');
+      expect(field('#price_per_player').getAttribute('aria-describedby')).toBe('price_hint');
       expect(el().querySelector('#distance_km, #pace_min_km, #avg_speed_kmh')).toBeNull();
       expect(Array.from(el().querySelectorAll('fieldset')).map(set => set.querySelector('legend')!.textContent))
-        .toEqual(['Is a court booked?', 'Is there anything to pay towards the court?']);
+        .toEqual(['Which levels are welcome?', 'Is a court booked?']);
     });
 
-    it('asks for every detail in turn before sending', () => {
+    it('asks for every detail in turn before sending', async () => {
       fillShared();
-      submit();
-      expect(errorText()).toBe('Please choose a level.');
-      fill('#level', 'beginner', 'change');
-      submit();
-      expect(errorText()).toContain('Length must be');
+      expectRefused('Please say which levels are welcome.');
+      await chooseAndWait('A range of levels');
+      expect(['#level_min', '#level_max'].map(id => field(id).getAttribute('aria-describedby'))).toEqual(['level_hint', 'level_hint']);
+      expect(field('#level_hint').textContent).toBe('Levels go from 1.0 to 7.0.');
+      expectRefused('Please enter the lowest level.');
+      fill('#level_min', '3.4');
+      expectRefused('Please enter the highest level.');
+      fill('#level_max', '3.9');
+      expectRefused('Length must be a whole number of minutes between 30 and 480.');
       fill('#duration_minutes', '60');
-      submit();
-      expect(errorText()).toBe('Please say whether a court is booked.');
-      choose('No');
-      submit();
-      expect(errorText()).toBe('Please say whether there is anything to pay towards the court.');
-      expect(api.createEvent).not.toHaveBeenCalled();
-      choose('Something to pay');
+      expectRefused('Please say whether a court is booked.');
+      await chooseAndWait('Yes');
+      expectRefused('Please say where the court is.');
+      fill('#court_venue', '   ');
+      expectRefused('Please say where the court is.');
+      fill('#court_venue', ' Club Padel Sants ');
       submit();
       expect(errorText()).toBe('');
-      expect(api.createEvent.calls.mostRecent().args[0].padel)
-        .toEqual({ level: 'beginner', duration_minutes: 60, court_booked: false, court_payment: true, court_cost: '' });
+      expect(sent()).toEqual({
+        all_levels: false, level_min: 3.4, level_max: 3.9, duration_minutes: 60,
+        court_booked: true, court_venue: 'Club Padel Sants', court_name: '', price_per_player: null, currency: '',
+      });
+    });
+
+    it('only accepts levels from 1.0 to 7.0 with one decimal, in order', async () => {
+      fillRequired();
+      await chooseAndWait('A range of levels');
+      for (const [name, selector, other] of [['lowest', '#level_min', '#level_max'], ['highest', '#level_max', '#level_min']]) {
+        fill(other, name === 'lowest' ? '7' : '1');
+        for (const value of ['0.9', '7,1', '0', '-3', '34', 'abc', '1e0', '3.4 or so']) {
+          fill(selector, value);
+          expectRefused(`The ${name} level must be a number from 1.0 to 7.0.`, value);
+        }
+        for (const value of ['3.45', '3,45', '3.40']) {
+          fill(selector, value);
+          expectRefused(`The ${name} level can only have one decimal, such as 3.5.`, value);
+        }
+      }
+      fill('#level_min', '4');
+      fill('#level_max', '3.9');
+      expectRefused("The lowest level can't be above the highest level.");
+      for (const [min, max] of [['1', '7'], ['3.5', '3.5'], ['1.0', '1,1'], [' 3,4 ', '3.9']]) {
+        component.loading = false;
+        fill('#level_min', min);
+        fill('#level_max', max);
+        submit();
+        expect([sent().level_min, sent().level_max]).toEqual([min, max].map(level => Number(level.replace(',', '.'))));
+      }
+    });
+
+    it('sends nothing that was typed under an answer that no longer applies', async () => {
+      fillRequired();
+      await chooseAndWait('A range of levels');
+      await chooseAndWait('Yes');
+      fill('#level_min', '9');
+      fill('#court_venue', 'Club');
+      fill('#court_name', 'Court 3');
+      choose('All levels welcome');
+      choose('No');
+      expect(el().querySelector('#level_min, #level_max, #court_venue, #court_name')).toBeNull();
+      submit();
+      expect(sent()).toEqual({ all_levels: true, level_min: null, level_max: null, duration_minutes: 90, court_booked: false, court_venue: '', court_name: '', price_per_player: null, currency: '' });
+    });
+
+    it('limits the court to 100 and 50 characters, counted as the API does', async () => {
+      fillRequired();
+      await chooseAndWait('Yes');
+      expect([field('#court_venue').maxLength, field('#court_name').maxLength]).toEqual([100, 50]);
+      component.padel.court_venue = 'a'.repeat(101);
+      expectRefused('The answer to “Where?” must be 100 characters or fewer.');
+      component.padel.court_venue = '🎾'.repeat(100);
+      component.padel.court_name = 'a'.repeat(51);
+      expectRefused('The answer to “Which court?” must be 50 characters or fewer.');
+      component.padel.court_name = '🎾'.repeat(50);
+      submit();
+      expect(api.createEvent).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends the price with its currency', () => {
+      fillRequired();
+      for (const [value, currency] of [['6.5', 'EUR'], ['6.50', 'EUR'], ['6,50', 'EUR'], [' 6 ', 'CHF'], ['0.01', 'GBP'], ['1000', 'MAD'], ['19,99', 'PLN']]) {
+        component.loading = false;
+        fill('#price_per_player', value);
+        fill('#currency', currency, 'change');
+        submit();
+        expect([sent().price_per_player, sent().currency]).toEqual([Number(value.replace(',', '.')), currency]);
+      }
+    });
+
+    it('always says that there is nothing to pay, as the API refuses an event without a price field', () => {
+      fillRequired();
+      submit();
+      expect(JSON.parse(JSON.stringify(sent())).price_per_player).toBeNull();
+      component.loading = false;
+      fill('#price_per_player', '6.5');
+      fill('#price_per_player', '');
+      submit();
+      expect(JSON.parse(JSON.stringify(sent())).price_per_player).toBeNull();
+      expect(sent().currency).toBe('');
+    });
+
+    it('refuses other prices', () => {
+      fillRequired();
+      for (const value of ['0', '0,00', '-3', '1000.01', '1001', '1e1', '6,50 €', '€6', '1,000.50', '1 000', 'six']) {
+        fill('#price_per_player', value);
+        expectRefused('The price per player must be a number above 0, up to 1000, such as 6.50. Leave it empty if there is nothing to pay.', value);
+      }
+      for (const value of ['6.505', '1,000', '1.000']) {
+        fill('#price_per_player', value);
+        expectRefused('The price per player can only have two decimals, such as 6.50.', value);
+      }
     });
 
     it('saves the event with its limit, and opens it', () => {
@@ -137,7 +249,7 @@ describe('PadelFormComponent', () => {
       submit();
       const [event, options, sport] = api.createEvent.calls.mostRecent().args;
       expect([options, sport, event.max_attendees]).toEqual([[], 'padel', 4]);
-      expect(event.padel).toEqual({ level: 'all', duration_minutes: 90, court_booked: true, court_payment: false, court_cost: '' });
+      expect(event.padel).toEqual({ all_levels: true, level_min: null, level_max: null, duration_minutes: 90, court_booked: false, court_venue: '', court_name: '', price_per_player: null, currency: '' });
       expect(router.navigate).toHaveBeenCalledOnceWith(['/padel', 9]);
       fixture.destroy();
       expect(metrics.createEventAbandoned).not.toHaveBeenCalled();
@@ -157,40 +269,6 @@ describe('PadelFormComponent', () => {
         submit();
         expect(api.createEvent.calls.mostRecent().args[0].padel!.duration_minutes).toBe(Number(value));
       }
-    });
-
-    it('asks how much only if there is something to pay, and sends it trimmed', async () => {
-      fillRequired();
-      expect(el().querySelector('#court_cost')).toBeNull();
-      choose('Something to pay');
-      await fixture.whenStable();
-      expect(field('#court_cost').maxLength).toBe(100);
-      fill('#court_cost', ' €6 each ');
-      submit();
-      expect(api.createEvent.calls.mostRecent().args[0].padel).toEqual(jasmine.objectContaining({ court_payment: true, court_cost: '€6 each' }));
-    });
-
-    it('sends no cost after changing to nothing to pay', async () => {
-      fillRequired();
-      choose('Something to pay');
-      await fixture.whenStable();
-      fill('#court_cost', '€6 each');
-      choose('Nothing to pay');
-      expect(el().querySelector('#court_cost')).toBeNull();
-      submit();
-      expect(api.createEvent.calls.mostRecent().args[0].padel).toEqual(jasmine.objectContaining({ court_payment: false, court_cost: '' }));
-    });
-
-    it('limits the cost to 100 characters, counted as the API does', () => {
-      fillRequired();
-      choose('Something to pay');
-      component.padel.court_cost = 'a'.repeat(101);
-      submit();
-      expect(errorText()).toBe('The court cost must be 100 characters or fewer.');
-      expect(api.createEvent).not.toHaveBeenCalled();
-      component.padel.court_cost = '🎾'.repeat(100);
-      submit();
-      expect(api.createEvent).toHaveBeenCalledTimes(1);
     });
 
     it('sends one request when submitted twice before the response', () => {
@@ -256,8 +334,10 @@ describe('PadelFormComponent', () => {
       api.updateEvent.and.returnValue(of(saved()));
       await open('7');
       expect(api.getEvent).toHaveBeenCalledOnceWith(7, 'padel');
-      expect(['#level', '#duration_minutes', '#court_cost', '#start_time'].map(id => field(id).value)).toEqual(['intermediate', '90', '€6 each', '09:30']);
-      expect(Array.from(el().querySelectorAll('.answer:has(:checked)')).map(answer => answer.textContent!.trim())).toEqual(['No', 'Something to pay']);
+      expect(['#level_min', '#level_max', '#price_per_player'].map(id => field(id).value.replace(',', '.'))).toEqual(['3.4', '4.0', '6.50']);
+      expect(['#duration_minutes', '#court_venue', '#court_name', '#currency', '#start_time'].map(id => field(id).value))
+        .toEqual(['90', 'Club Padel Sants', 'court 3', 'EUR', '09:30']);
+      expect(Array.from(el().querySelectorAll('.answer:has(:checked)')).map(answer => answer.textContent!.trim())).toEqual(['A range of levels', 'Yes']);
       submit();
       const [id, event, options, sport] = api.updateEvent.calls.mostRecent().args;
       expect([id, options, sport, event.max_attendees]).toEqual([7, ['Left side'], 'padel', 8]);
@@ -271,6 +351,20 @@ describe('PadelFormComponent', () => {
       submit();
       expect(api.updateEvent.calls.mostRecent().args[1].start_time_local).toBe('2099-07-01T10:00');
     });
+
+    for (const [name, price_per_player, currency, shown] of [
+      ['keeps another currency', 60, 'SEK', 'SEK'], ['offers euros for an event without a price', null, '', 'EUR'],
+    ] as const) {
+      it(name, async () => {
+        const padel = { ...details, price_per_player, currency };
+        api.getEvent.and.returnValue(of(saved({ padel })));
+        api.updateEvent.and.returnValue(of(saved()));
+        await open('7');
+        expect(field('#currency').value).toBe(shown);
+        submit();
+        expect(api.updateEvent.calls.mostRecent().args[1].padel).toEqual(padel);
+      });
+    }
 
     it('does not open with made-up answers when the details are missing', async () => {
       api.getEvent.and.returnValue(of(saved({ padel: undefined })));

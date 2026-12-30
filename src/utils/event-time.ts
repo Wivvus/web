@@ -40,22 +40,10 @@ export function formatEventDateTime(event: Timed, locale?: string): string {
   });
 }
 
-/** Wall-clock date ("YYYY-MM-DD") and time ("HH:MM") of the event in its own timezone. */
+/**
+ * Wall-clock date ("YYYY-MM-DD") and time ("HH:MM") of the event in its own timezone. The API sends
+ * start_time on that clock, with its offset, and the browser's timezone rules can be out of date.
+ */
 export function eventLocalParts(event: Timed): { date: string; time: string } {
-  if (!event.start_time) return { date: '', time: '' };
-  const opts: Intl.DateTimeFormatOptions = {
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  };
-  let parts: Intl.DateTimeFormatPart[];
-  try {
-    parts = new Intl.DateTimeFormat('en-US', { ...opts, timeZone: tz(event) }).formatToParts(new Date(event.start_time));
-  } catch {
-    parts = new Intl.DateTimeFormat('en-US', opts).formatToParts(new Date(event.start_time));
-  }
-  const get = (type: string) => parts.find(p => p.type === type)?.value ?? '';
-  return {
-    date: `${get('year')}-${get('month')}-${get('day')}`,
-    time: `${get('hour')}:${get('minute')}`,
-  };
+  return { date: event.start_time.slice(0, 10), time: event.start_time.slice(11, 16) };
 }

@@ -260,10 +260,16 @@ describe('PadelFormComponent', () => {
       expect(Array.from(el().querySelectorAll('.answer:has(:checked)')).map(answer => answer.textContent!.trim())).toEqual(['No', 'Something to pay']);
       submit();
       const [id, event, options, sport] = api.updateEvent.calls.mostRecent().args;
-      expect([id, options, sport, event.start_time_local, event.max_attendees]).toEqual([7, ['Left side'], 'padel', '2099-07-01T09:30', 8]);
+      expect([id, options, sport, event.max_attendees]).toEqual([7, ['Left side'], 'padel', 8]);
+      expect([event.start_time, event.start_time_local]).toEqual(['2099-07-01T09:30:00+02:00', '']);
       expect(event.padel).toEqual(details);
       expect(metrics.eventEdited).toHaveBeenCalledOnceWith(7, 'padel');
       expect(router.navigate).toHaveBeenCalledOnceWith(['/padel', 7]);
+
+      component.loading = false;
+      fill('#start_time', '10:00');
+      submit();
+      expect(api.updateEvent.calls.mostRecent().args[1].start_time_local).toBe('2099-07-01T10:00');
     });
 
     it('does not open with made-up answers when the details are missing', async () => {
@@ -335,9 +341,14 @@ describe('PadelFormComponent', () => {
     it("saves someone else's past event with its date, and returns to the list", () => {
       submit();
       const [id, event, options, sport] = api.updateEventAsAdmin.calls.mostRecent().args;
-      expect([id, event.start_time_local, options, sport]).toEqual([7, '2020-07-01T09:30', ['Left side'], 'padel']);
+      expect([id, event.start_time, event.start_time_local, options, sport]).toEqual([7, '2020-07-01T09:30:00+02:00', '', ['Left side'], 'padel']);
       expect(event.padel).toEqual(details);
       expect(router.navigate).toHaveBeenCalledOnceWith(['/admin'], { ...list, state: { eventId: 7 } });
+
+      component.loading = false;
+      fill('#start_time', '10:00');
+      submit();
+      expect(api.updateEventAsAdmin.calls.mostRecent().args[1].start_time_local).toBe('2020-07-01T10:00');
     });
 
     it('returns to the list without saving', () => {

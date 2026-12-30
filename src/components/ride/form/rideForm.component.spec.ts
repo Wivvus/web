@@ -223,7 +223,7 @@ describe('RideFormComponent', () => {
 
       const [id, event, options, sport] = api.updateEvent.calls.mostRecent().args;
       expect([id, options, sport]).toEqual([7, ['Long route'], 'ride']);
-      expect(event.start_time_local).toBe('2099-07-01T09:30');
+      expect([event.start_time, event.start_time_local]).toEqual(['2099-07-01T09:30:00+02:00', '']);
       expect(event.ride).toEqual({ avg_speed_kmh: 25, all_speeds: false, ride_type: 'gravel', elevation_gain_m: null, route_url: '' });
       expect(metrics.eventEdited).toHaveBeenCalledWith(7, 'ride');
       expect(router.navigate).toHaveBeenCalledWith(['/ride', 7]);
@@ -243,7 +243,7 @@ describe('RideFormComponent', () => {
 
     for (const [who, overrides] of Object.entries({
       'a non-creator': { creator_id: 2 },
-      'the creator of a past ride': { start_time: '2020-01-01T09:00:00Z' },
+      'the creator of a past ride': { start_time: '2020-01-01T10:00:00+01:00' },
     })) {
       it(`sends ${who} to the ride page`, () => {
         api.getEvent.and.returnValue(of(savedRide(overrides)));
@@ -284,8 +284,14 @@ describe('RideFormComponent', () => {
     it("saves someone else's past ride with its date, and returns to the list", () => {
       component.onSubmit();
       const [id, event, options, sport] = api.updateEventAsAdmin.calls.mostRecent().args;
-      expect([id, event.start_time_local, options, sport]).toEqual([7, '2020-07-01T09:30', ['Long route'], 'ride']);
+      expect([id, event.start_time, event.start_time_local, options, sport]).toEqual([7, '2020-07-01T09:30:00+02:00', '', ['Long route'], 'ride']);
       expect(router.navigate).toHaveBeenCalledOnceWith(['/admin'], { ...list, state: { eventId: 7 } });
+
+      component.loading = false;
+      component.fields.startTime = '10:00';
+      component.fields.onDateTimeChange();
+      component.onSubmit();
+      expect(api.updateEventAsAdmin.calls.mostRecent().args[1].start_time_local).toBe('2020-07-01T10:00');
     });
 
     it('returns to the list without saving', () => {
@@ -507,6 +513,26 @@ describe('RideFormComponent', () => {
       expect(api.updateEvent).toHaveBeenCalledTimes(1);
       expect(api.deleteGpx.calls.allArgs()).toEqual([[7], [7]]);
       expect(metrics.eventEdited).toHaveBeenCalledTimes(1);
+    });
+
+    it('saves the start time again only if it changed after a failed upload', () => {
+      openEdit(savedRide());
+      choose();
+      api.uploadGpx.and.returnValue(throwError(() => ({ status: 503, error: { error: 'busy' } })));
+      const setTime = (time: string) => {
+        component.fields.startTime = time;
+        component.fields.onDateTimeChange();
+        component.onSubmit();
+      };
+      const sent = () => api.updateEvent.calls.allArgs().map(([, event]) => event.start_time_local);
+      setTime('10:00');
+      setTime('10:00');
+      expect(sent()).toEqual(['2099-07-01T10:00']);
+      setTime('09:30');
+      setTime('09:30');
+      expect(sent()).toEqual(['2099-07-01T10:00', '']);
+      expect(api.updateEvent.calls.mostRecent().args[1].start_time).toBe('2099-07-01T09:30:00+02:00');
+      expect(api.uploadGpx).toHaveBeenCalledTimes(4);
     });
 
     it('replaces the saved route after saving', () => {

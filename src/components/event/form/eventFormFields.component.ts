@@ -34,6 +34,8 @@ export class EventFormFieldsComponent implements OnInit {
   startTime: string = "";
   optionTexts: string[] = [];
   @ViewChild('maxAttendees') maxAttendees!: ElementRef<HTMLInputElement>;
+  /** The date, time and location that the event had when the form was opened. Missing for a new event. */
+  private savedStart?: string;
 
   ngOnInit(): void {
     this.optionTexts = (this.event.options || []).map(o => o.text);
@@ -41,6 +43,7 @@ export class EventFormFieldsComponent implements OnInit {
       const { date, time } = eventLocalParts(this.event);
       this.startDate = date;
       this.startTime = time;
+      this.savedStart = this.start;
       this.onDateTimeChange();
     }
   }
@@ -60,7 +63,7 @@ export class EventFormFieldsComponent implements OnInit {
   validate(): string | null {
     if (!this.event.name.trim()) return 'Event name is required.';
     if (!this.event.location.lat || !this.event.location.long) return 'Please pick a location on the map.';
-    if (!this.event.start_time_local) return 'Start date and time are required.';
+    if (!this.event.start_time_local && this.start !== this.savedStart) return 'Start date and time are required.';
     // Some browsers let people type text here, which then counts as an empty field.
     return limitError(this.maxAttendees.nativeElement.validity.badInput ? NaN : this.event.max_attendees);
   }
@@ -72,15 +75,22 @@ export class EventFormFieldsComponent implements OnInit {
     return `${count} people have already joined. Nobody will be removed, but nobody else can join until there is room.`;
   }
 
+  private get start(): string {
+    return JSON.stringify([this.startDate, this.startTime, this.event.location?.lat, this.event.location?.long]);
+  }
+
   onDateTimeChange(): void {
-    // Interpreted by the server in the timezone of the event's location.
-    this.event.start_time_local = this.startDate && this.startTime
+    // Interpreted by the server in the timezone of the event's location. Empty if nothing
+    // changed, and then start_time is sent as it was: this has no seconds, and can't tell which one
+    // of the hours is meant that repeat when the clocks go back.
+    this.event.start_time_local = this.startDate && this.startTime && this.start !== this.savedStart
       ? `${this.startDate}T${this.startTime}`
       : '';
   }
 
   onLocationPicked(location: LatLng): void {
     this.event.location = { lat: location.lat, long: location.lng };
+    this.onDateTimeChange();
   }
 
   addOption(): void {

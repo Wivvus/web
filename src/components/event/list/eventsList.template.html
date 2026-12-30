@@ -52,7 +52,7 @@
         <div class="map-create-cta">
           <p class="map-cta-text">Can't find the event you want?</p>
           <p class="map-cta-sub">Make it now — it's free!</p>
-          <create-event-button></create-event-button>
+          <create-event-button class="compact" [sport]="sport"></create-event-button>
         </div>
       </div>
       <events-map [filters]="activeFilters" [sport]="sport"></events-map>

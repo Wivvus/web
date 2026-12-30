@@ -1,11 +1,11 @@
 <div class="create-buttons" role="group" aria-label="Create an event">
-  @if (sport !== 'ride') {
+  @if (offers('run')) {
     <a class="btn-create" routerLink="/run/create">+ Run</a>
   }
-  @if (sport !== 'run') {
+  @if (offers('ride')) {
     <a class="btn-create" routerLink="/ride/create">+ Ride</a>
   }
-  @if (!sport) {
+  @if (offers('padel')) {
     <a class="btn-create" routerLink="/padel/create">+ Padel</a>
   }
 </div>

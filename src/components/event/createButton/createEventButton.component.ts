@@ -1,5 +1,6 @@
-import { Component, inject } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Sport, SportFilter } from '../../../models/event.model';
 import { SiteService } from '../../../services/site/site.service';
 
 @Component({
@@ -10,6 +11,12 @@ import { SiteService } from '../../../services/site/site.service';
   styleUrl: "./createEventButton.style.less"
 })
 export class CreateEventButtonComponent {
-  /** Set if only this sport can be created here. */
-  readonly sport = inject(SiteService).sport;
+  /** Which sport to offer. A site for a single sport only ever offers its own. */
+  @Input() sport: SportFilter = 'all';
+  private readonly site = inject(SiteService);
+
+  offers(sport: Sport): boolean {
+    const offered = this.site.sport ?? this.sport;
+    return offered === 'all' || offered === sport;
+  }
 }

@@ -187,6 +187,31 @@ describe('EventsListComponent', () => {
       .toEqual(['/run/create', '/ride/create', '/padel/create']);
   });
 
+  it('only offers to create the sport of the tab on the map, and every sport in the list', async () => {
+    const all = ['+ Run', '+ Ride', '+ Padel'];
+    await open('/');
+    for (const [name, onMap] of [['All', all], ['Runs', ['+ Run']], ['Rides', ['+ Ride']], ['Padel', ['+ Padel']]] as const) {
+      await select(name);
+      page.switchView('map');
+      harness.detectChanges();
+      expect(texts('.map-create-cta .btn-create')).withContext(`${name}, map`).toEqual([...onMap]);
+      page.switchView('list');
+      harness.detectChanges();
+      expect(texts('.create-cta .btn-create')).withContext(`${name}, list`).toEqual(all);
+    }
+  });
+
+  it('changes the button on the map with the tabs', async () => {
+    await open('/?sport=padel');
+    page.switchView('map');
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.querySelector('.btn-create')!.getAttribute('href')).toBe('/padel/create');
+    await select('Runs');
+    expect(texts('.btn-create')).toEqual(['+ Run']);
+    await select('All');
+    expect(texts('.btn-create')).toEqual(['+ Run', '+ Ride', '+ Padel']);
+  });
+
   for (const [host, sport, other, create] of [['run.wivvus.com', 'run', 'ride', '+ Run'], ['cycle.wivvus.com', 'ride', 'run', '+ Ride']] as const) {
     describe(`on ${host}`, () => {
       useSites('run', 'ride');
@@ -200,6 +225,9 @@ describe('EventsListComponent', () => {
         expect(api.getEvents.calls.mostRecent().args.slice(1)).toEqual([sport === 'run' ? { maxPace: 6 } : { minSpeed: 20 }, sport]);
         await harness.navigateByUrl('/');
         expect(page.sport).toBe(sport);
+        expect(texts('.btn-create')).toEqual([create]);
+        page.switchView('map');
+        harness.detectChanges();
         expect(texts('.btn-create')).toEqual([create]);
       });
 

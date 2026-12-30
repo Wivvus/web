@@ -37,6 +37,13 @@ describe('The details of a padel event', () => {
     expect(formatPadelLength(padel())).toBe('');
   });
 
+  it('are the level and length in lists, and nothing that only suits other sports', () => {
+    expect(eventStats(padel({ level: 'intermediate' }))).toEqual(['Intermediate', '90 min']);
+    expect(eventStats({ ...padel({ court_payment: true, court_cost: '€6 each' }), distance_km: 5, all_paces: true })).toEqual(['All levels', '90 min']);
+    expect(eventStats(padel({ level: '', duration_minutes: null }))).toEqual([]);
+    expect(eventStats(padel())).toEqual([]);
+  });
+
   it('only say that there is nothing to pay if the organiser did', () => {
     expect(formatCourtCost(padel({ court_payment: false }))).toBe('Nothing to pay');
     expect(formatCourtCost(padel({ court_payment: true, court_cost: '€6 each' }))).toBe('€6 each');

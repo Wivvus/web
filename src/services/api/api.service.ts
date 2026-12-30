@@ -51,6 +51,7 @@ export class ApiService {
     if (filters?.minSpeed) parts.push(`min_speed=${filters.minSpeed}`);
     if (filters?.maxSpeed) parts.push(`max_speed=${filters.maxSpeed}`);
     if (filters?.rideType) parts.push(`ride_type=${filters.rideType}`);
+    if (filters?.level) parts.push(`level=${filters.level}`);
     if (filters?.minLength) parts.push(`min_length=${filters.minLength}`);
     if (filters?.maxLength) parts.push(`max_length=${filters.maxLength}`);
     if (filters?.dateFrom) parts.push(`date_from=${filters.dateFrom}`);

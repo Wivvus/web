@@ -59,7 +59,7 @@ describe('EventsListComponent', () => {
   });
 
   for (const [url, sport, current] of [
-    ['/', 'all', 'All'], ['/?sport=run', 'run', 'Runs'], ['/?sport=ride', 'ride', 'Rides'], ['/?sport=swim', 'all', 'All'],
+    ['/', 'all', 'All'], ['/?sport=run', 'run', 'Runs'], ['/?sport=ride', 'ride', 'Rides'], ['/?sport=padel', 'padel', 'Padel'], ['/?sport=swim', 'all', 'All'],
   ] as const) {
     it(`selects ${current} for ${url}`, async () => {
       await open(url);
@@ -78,6 +78,27 @@ describe('EventsListComponent', () => {
     await select('All');
     expect(TestBed.inject(Router).url).toBe('/?ref=mail');
     expect(page.sport).toBe('all');
+    await select('Padel');
+    expect(TestBed.inject(Router).url).toBe('/?ref=mail&sport=padel');
+    expect(texts('.sport-tab')).toEqual(['All', 'Runs', 'Rides', 'Padel']);
+  });
+
+  it('only sends the level on the padel tab, where the length does not count, and remembers both', async () => {
+    const lastFilters = () => api.getEvents.calls.mostRecent().args[1];
+    await open('/?sport=padel');
+    page.onFiltersChange({ level: 'beginner', minLength: 5, dateFrom: '2099-01-01' });
+    expect(lastFilters()).toEqual({ level: 'beginner', dateFrom: '2099-01-01' });
+    expect(metrics.filterUsed).toHaveBeenCalledOnceWith({ level: 'beginner', dateFrom: '2099-01-01' }, 'padel');
+    respond();
+    expect(texts('.empty-state')).toEqual(['No padel events match your filters.']);
+    for (const name of ['All', 'Runs', 'Rides']) {
+      await select(name);
+      expect(lastFilters()).toEqual({ minLength: 5, dateFrom: '2099-01-01' });
+    }
+    page.switchView('map');
+    await select('Padel');
+    expect(lastFilters()).toEqual({ level: 'beginner', dateFrom: '2099-01-01' });
+    expect(harness.routeNativeElement!.querySelector<HTMLSelectElement>('#filter-level')!.value).toBe('beginner');
   });
 
   it('shows padel events with their icon and a link to their page', async () => {
@@ -103,6 +124,9 @@ describe('EventsListComponent', () => {
     expect(texts('.event-name')).toEqual(['ride 2']);
     respond();
     expect(texts('.empty-state').length).toBe(1);
+    respond(event(2, 'ride'));
+    await select('Padel');
+    expect(texts('.event-name')).toEqual([]);
   });
 
   it('only applies filters on the tabs that offer them, and remembers them', async () => {

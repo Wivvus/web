@@ -13,8 +13,9 @@
         <label class="form-label" for="admin-sport">Sport</label>
         <select class="form-input" id="admin-sport" name="sport" [(ngModel)]="form.sport">
           <option value="all">All</option>
-          <option value="run">Runs</option>
-          <option value="ride">Rides</option>
+          @for (sport of sports; track sport) {
+            <option [value]="sport">{{ sportNames[sport] }}</option>
+          }
         </select>
       </div>
       <div class="field">

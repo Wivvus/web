@@ -44,7 +44,13 @@ describe('EventsListViewComponent', () => {
     expect(chipsFor({ sport: 'ride', distance_km: 40, ride, attendee_count: 2 })).toEqual(['40 km', '25 km/h', 'Gravel', '2 attending']);
   });
 
-  for (const [sport, label] of [['run', 'Run'], ['ride', 'Ride']] as const) {
+  it('shows the level and length of a padel event', () => {
+    const padel = { level: 'beginner' as const, duration_minutes: 90, court_booked: true, court_payment: true, court_cost: '€6' };
+    expect(chipsFor({ sport: 'padel', padel, attendee_count: 4, max_attendees: 4 })).toEqual(['Beginner', '90 min', 'Full']);
+    expect(chipsFor({ sport: 'padel', padel: undefined, attendee_count: 1, max_attendees: 4 })).toEqual(['1 of 4 attending']);
+  });
+
+  for (const [sport, label] of [['run', 'Run'], ['ride', 'Ride'], ['padel', 'Padel']] as const) {
     it(`labels a ${sport} and links the whole card to its page`, () => {
       chipsFor({ id: 7, sport, name: 'Hill reps' });
       const card = (fixture.nativeElement as HTMLElement).firstElementChild!;

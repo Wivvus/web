@@ -3,8 +3,9 @@ import { TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
 import * as leaflet from 'leaflet';
 import { EventsMapComponent } from './eventsMap.component';
+import { SPORT_ICONS } from '../sportIcon/sportIcon.component';
 import { ApiService } from '../../../services/api/api.service';
-import { Event, EventFilters, Sport, SportFilter } from '../../../models/event.model';
+import { Event, EventFilters, SPORTS, Sport, SportFilter } from '../../../models/event.model';
 
 describe('EventsMapComponent', () => {
   const L = (leaflet as any).default ?? leaflet;
@@ -97,11 +98,35 @@ describe('EventsMapComponent', () => {
     expect(container.querySelector('.leaflet-popup a[href="/ride/3"]')).not.toBeNull();
   });
 
-  it('shows padel events with their own picture and link', () => {
-    refreshWith(run(1), { ...run(5), sport: 'padel', name: 'Padel 5' });
+  it('shows padel events with their own picture, link and stats', () => {
+    const padel = { level: 'advanced' as const, duration_minutes: 90, court_booked: true, court_payment: false, court_cost: '' };
+    refreshWith(run(1), { ...run(5, 4), sport: 'padel', name: 'Padel 5', max_attendees: 4, padel });
     expect(Array.from(container.querySelectorAll('.leaflet-marker-icon')).map(m => m.getAttribute('aria-label'))).toEqual(['Run: Run 1', 'Padel: Padel 5']);
     component.markers.get(5).openPopup();
     expect(container.querySelector('.leaflet-popup a[href="/padel/5"]')).not.toBeNull();
+    expect(Array.from(container.querySelectorAll('.leaflet-popup span[style*="border-radius"]')).map(s => s.textContent)).toEqual(['Advanced', '90 min']);
+    expect(popupText()).toContain('Full');
+    refreshWith({ ...run(5, 1), sport: 'padel', name: 'Padel 5', max_attendees: 4 });
+    expect(popupText()).toContain('1 of 4 attending');
+    expect(container.querySelectorAll('.leaflet-popup span[style*="border-radius"]').length).toBe(0);
+  });
+
+  it('draws the picture of its sport in each pin', () => {
+    refreshWith(run(1), ride(3), { ...run(5), sport: 'padel' });
+    const pictures = SPORTS.map(sport => container.querySelector(`.event-marker-${sport} path:last-child`)!.getAttribute('d'));
+    expect(pictures).toEqual(SPORTS.map(sport => SPORT_ICONS[sport].path));
+    expect(new Set(pictures).size).toBe(SPORTS.length);
+  });
+
+  it('gives the pins of two sports a different shade or outline, not only another picture or colour', () => {
+    refreshWith(run(1), ride(3), { ...run(5), sport: 'padel' });
+    const looks = ['run', 'ride', 'padel'].map(sport => {
+      const outline = container.querySelector<SVGPathElement>(`.event-marker-${sport} path:first-child`)!;
+      return { shape: outline.getAttribute('d'), fill: outline.style.fill };
+    });
+    expect(looks.map(({ fill }) => fill)).toEqual(['var(--black)', 'var(--yellow)', 'var(--white)']);
+    expect(looks[0].shape).toBe(looks[1].shape);
+    expect(looks[2].shape).not.toBe(looks[0].shape);
   });
 
   it('shows runs and rides as usual if the API also has a sport that the website does not know', () => {

@@ -34,6 +34,7 @@ export function formatCourtCost(event: Event): string {
 
 /** The stats that suit the event's sport, for list cards and map popups. */
 export function eventStats(event: Event): string[] {
+  if (event.sport === 'padel') return [formatPadelLevel(event), formatPadelLength(event)].filter(Boolean);
   return [
     event.distance_km ? `${event.distance_km} km` : '',
     ...(event.sport === 'ride' ? [formatSpeed(event), formatRideType(event)] : [formatPace(event)]),

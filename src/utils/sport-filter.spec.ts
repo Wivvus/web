@@ -3,18 +3,21 @@ import { eventsOfSport, filtersForSport, knownEvents, parseSportFilter } from '.
 
 describe('sport filter', () => {
   it('falls back to all sports', () => {
-    expect(['run', 'ride', 'all', 'Ride', 'swim', '', null].map(parseSportFilter))
-      .toEqual(['run', 'ride', 'all', 'all', 'all', 'all', 'all']);
+    expect(['run', 'ride', 'padel', 'all', 'Ride', 'swim', '', null].map(parseSportFilter))
+      .toEqual(['run', 'ride', 'padel', 'all', 'all', 'all', 'all', 'all']);
   });
 
   it('keeps only the filters offered for the sport', () => {
-    const common: EventFilters = { minLength: 5, maxLength: 20, dateFrom: '2099-01-01' };
+    const date: EventFilters = { dateFrom: '2099-01-01' };
+    const common: EventFilters = { minLength: 5, maxLength: 20, ...date };
     const pace: EventFilters = { minPace: 4, maxPace: 6 };
     const speed: EventFilters = { minSpeed: 20, maxSpeed: 30, rideType: 'road' };
-    const filters = { ...common, ...pace, ...speed };
+    const level: EventFilters = { level: 'beginner' };
+    const filters = { ...common, ...pace, ...speed, ...level };
     expect(filtersForSport(filters, 'all')).toEqual(common);
     expect(filtersForSport(filters, 'run')).toEqual({ ...common, ...pace });
     expect(filtersForSport(filters, 'ride')).toEqual({ ...common, ...speed });
+    expect(filtersForSport(filters, 'padel')).toEqual({ ...date, ...level });
   });
 
   it('picks out the events of a sport', () => {

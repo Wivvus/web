@@ -12,7 +12,7 @@
 
   <div class="filters-body">
 
-    <div class="filter-group">
+    <div class="filter-group" *ngIf="sport !== 'padel'">
       <div class="filter-label-row">
         <label class="filter-label">{{ lengthLabel }} (km)</label>
         <span class="range-values">{{ lengthLow }} – {{ lengthHigh }}</span>
@@ -54,6 +54,14 @@
         </select>
       </div>
     </ng-container>
+
+    <div class="filter-group" *ngIf="sport === 'padel'">
+      <label class="filter-label" for="filter-level">Level</label>
+      <select class="filter-input" id="filter-level" [(ngModel)]="level" (ngModelChange)="apply()">
+        <option value="">Any</option>
+        <option *ngFor="let option of levels" [value]="option.value">{{ option.label }}</option>
+      </select>
+    </div>
 
     <div class="filter-group">
       <label class="filter-label">From date</label>

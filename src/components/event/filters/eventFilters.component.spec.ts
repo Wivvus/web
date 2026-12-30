@@ -30,6 +30,32 @@ describe('EventFiltersComponent', () => {
     fixture.componentRef.setInput('sport', 'ride');
     fixture.detectChanges();
     expect(labels()).toEqual(['Ride length (km)', 'Avg speed (km/h)', 'Ride type', 'From date']);
+    fixture.componentRef.setInput('sport', 'padel');
+    fixture.detectChanges();
+    expect(labels()).toEqual(['Level', 'From date']);
+  });
+
+  it('emits the level, or nothing for any level', () => {
+    open('padel');
+    const select: HTMLSelectElement = fixture.nativeElement.querySelector('select');
+    expect(Array.from(select.options).map(option => option.text)).toEqual(['Any', 'Beginner', 'Intermediate', 'Advanced']);
+    for (const value of ['advanced', '']) {
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+    }
+    expect(emitted).toEqual([{ level: 'advanced' }, {}]);
+  });
+
+  it('starts with the level it is given, and keeps the length of the other tabs', async () => {
+    open('padel', { level: 'beginner', minLength: 5 });
+    await fixture.whenStable();
+    const select: HTMLSelectElement = fixture.nativeElement.querySelector('select');
+    expect(select.selectedOptions[0].text).toBe('Beginner');
+    select.value = '';
+    select.dispatchEvent(new Event('change'));
+    expect(emitted).toEqual([{ minLength: 5 }]);
+    fixture.detectChanges();
+    expect(clear()).toBeNull();
   });
 
   it('emits the speed and ride type', () => {
@@ -47,6 +73,16 @@ describe('EventFiltersComponent', () => {
     open('run', { minLength: 5, maxPace: 6, dateFrom: '2099-01-01' });
     expect(values()).toEqual(['5 – 50', '3 – 6']);
     expect(fixture.componentInstance.dateFrom).toBe('2099-01-01');
+  });
+
+  it('goes back to any level when cleared', async () => {
+    open('padel', { level: 'beginner' });
+    await fixture.whenStable();
+    clear()!.click();
+    expect(emitted).toEqual([{}]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('select').selectedOptions[0].text).toBe('Any');
   });
 
   it('only counts filters offered for the sport as active, but clears them all', () => {

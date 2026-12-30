@@ -53,7 +53,7 @@ make start-postgres
 **Sites:** wivvus.com has all sports. run.wivvus.com and cycle.wivvus.com have one each (`SiteSport`), and are switched on in `src/environments` (see [docs/sport-sites.md](docs/sport-sites.md)). `src/utils/sites.ts` maps exact hostnames to sports, and gives the other sports, such as padel, the main site; never use the Host header itself. `SiteService` says which site this is and goes to the others. While a sport site is off, `server.ts` redirects everything on it to wivvus.com. Canonical URLs, the sitemap and links in emails always use wivvus.com.
 
 **Routing** (`src/app/app.routes.ts`):
-- `/` — EventsListComponent (map + list); `?sport=run` or `?sport=ride` selects a tab, otherwise all sports are shown. A sport site has no tabs and only its own sport.
+- `/` — EventsListComponent (map + list); `?sport=run`, `?sport=ride` or `?sport=padel` selects a tab, otherwise all sports are shown. `filtersForSport` decides which filters count on each tab; the others are remembered but not sent. A sport site has no tabs and only its own sport.
 - `/:id` — short link to an event, only on the sport sites
 - `/run/:id`, `/ride/:id`, `/padel/:id` — EventDetailComponent, RideDetailComponent and PadelDetailComponent, all built on EventPageComponent; an event of another sport redirects to its own page
 - `/run/:id/review`, `/ride/:id/review`, `/padel/:id/review` — EventReviewComponent (auth-guarded)
@@ -86,7 +86,7 @@ The login, account and admin pages are only on wivvus.com: on a sport site, `mai
 - Two auth paths: Google OAuth2 redirect flow (via `startGoogleLogin()` + callback component, with a random `state` that is checked on return) and email/password
 - `X-Auth-Provider` header sent with requests so backend knows which token type to verify
 
-**Unknown sports:** the API can have events of a sport that this version of the website doesn't know, such as in a page opened before a release. `ApiService` and the sitemap leave them out with `knownEvents`; do the same in any new list of events. `SPORTS` in `event.model.ts` lists the sports that the website knows, and `SITE_SPORTS` in `sites.ts` those that have their own site. "Not a run" doesn't mean a ride: name the sport that something is for, and use `EVENT_NOUNS` to call an event something in a sentence.
+**Unknown sports:** the API can have events of a sport that this version of the website doesn't know, such as in a page opened before a release. `ApiService` and the sitemap leave them out with `knownEvents`; do the same in any new list of events. `SPORTS` in `event.model.ts` lists the sports that the website knows, and `SITE_SPORTS` in `sites.ts` those that have their own site. "Not a run" doesn't mean a ride: name the sport that something is for, and use `EVENT_NOUNS` to call an event something in a sentence, and `SPORT_CHOICES` for tabs and other choices between sports.
 
 **Limit on the number of people:** `max_attendees`, for every sport. `utils/event-limit.ts` says whether an event is full and has the texts about it; use it everywhere instead of comparing the numbers. The API decides who gets the last place, and answers 409 to everyone else.
 

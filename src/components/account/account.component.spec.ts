@@ -50,6 +50,11 @@ describe('AccountComponent events', () => {
     expect(rows().map(row => row.querySelector('svg')!.getAttribute('aria-label'))).toEqual(['Run', 'Ride', 'Padel']);
   });
 
+  it('opens the event of a rating through the run page, which redirects to that of its sport', () => {
+    fixture.componentInstance.viewRatingEvent({ event_id: 3, event_name: 'My padel', user_name: 'Bea', avatar_url: '', score: 5 });
+    expect(router.navigate).toHaveBeenCalledOnceWith(['/run', 3]);
+  });
+
   it('goes back to the sport site that sent the person here, or home', () => {
     const open = spyOn(TestBed.inject(SiteService), 'open');
     const back = () => fixture.nativeElement.querySelector('.btn-back').click();

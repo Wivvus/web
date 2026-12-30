@@ -27,6 +27,13 @@ describe('ApiService', () => {
     expect('creation_key' in http.expectOne({ method: 'PUT', url: `${environment.apiUrl}/run/7` }).request.body).toBeFalse();
   });
 
+  it('asks for padel events of a level, or of any level by not naming one', () => {
+    api.getEvents(undefined, { level: 'beginner', dateFrom: '2099-01-01' }, 'padel').subscribe();
+    http.expectOne(`${environment.apiUrl}/events?sport=padel&level=beginner&date_from=2099-01-01`);
+    api.getEvents(undefined, {}, 'padel').subscribe();
+    http.expectOne(`${environment.apiUrl}/events?sport=padel`);
+  });
+
   it('sends rides to the ride endpoints with their details and local start time', () => {
     const ride = { avg_speed_kmh: 25, all_speeds: false, ride_type: 'road' as const, elevation_gain_m: 300, route_url: '' };
     const event: Event = { ...new Event(), start_time: '2099-07-01T07:30:00Z', start_time_local: '2099-07-01T09:30', ride };

@@ -1,7 +1,7 @@
 import { Component, Input, Output, EventEmitter, OnInit, inject, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { EventFilters, RIDE_TYPES, RideType, SportFilter } from '../../../models/event.model';
+import { EventFilters, PADEL_LEVEL_FILTERS, PadelLevelFilter, RIDE_TYPES, RideType, SportFilter } from '../../../models/event.model';
 import { filtersForSport } from '../../../utils/sport-filter';
 
 const LENGTH_MIN = 0;
@@ -34,6 +34,7 @@ export class EventFiltersComponent implements OnInit {
   readonly speedMin = SPEED_MIN;
   readonly speedMax = SPEED_MAX;
   readonly rideTypes = RIDE_TYPES;
+  readonly levels = PADEL_LEVEL_FILTERS;
 
   lengthLow = LENGTH_MIN;
   lengthHigh = LENGTH_MAX;
@@ -42,6 +43,7 @@ export class EventFiltersComponent implements OnInit {
   speedLow = SPEED_MIN;
   speedHigh = SPEED_MAX;
   rideType: RideType | '' = '';
+  level: PadelLevelFilter | '' = '';
   dateFrom: string = '';
   collapsed = false;
   private platformId = inject(PLATFORM_ID);
@@ -113,6 +115,7 @@ export class EventFiltersComponent implements OnInit {
     if (this.speedLow > SPEED_MIN) f.minSpeed = this.speedLow;
     if (this.speedHigh < SPEED_MAX) f.maxSpeed = this.speedHigh;
     if (this.rideType) f.rideType = this.rideType;
+    if (this.level) f.level = this.level;
     if (this.dateFrom) f.dateFrom = this.dateFrom;
     return f;
   }
@@ -125,6 +128,7 @@ export class EventFiltersComponent implements OnInit {
     this.speedLow = f.minSpeed ?? SPEED_MIN;
     this.speedHigh = f.maxSpeed ?? SPEED_MAX;
     this.rideType = f.rideType ?? '';
+    this.level = f.level ?? '';
     this.dateFrom = f.dateFrom ?? '';
   }
 }

@@ -4,7 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, ParamMap, Params, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AdminEvent, AdminEventFilters, AdminEventsPage } from '../../../models/admin-event.model';
-import { EVENT_NOUNS } from '../../../models/event.model';
+import { EVENT_NOUNS, SPORTS, SPORT_CHOICES } from '../../../models/event.model';
 import { AdminListState, AdminService } from '../../../services/admin/admin.service';
 import { ApiService } from '../../../services/api/api.service';
 import { EventsLoadErrorComponent } from '../../event/loadError/eventsLoadError.component';
@@ -27,6 +27,8 @@ import { SAME_PAGE } from '../../../utils/same-page';
 export class AdminEventsComponent implements OnInit, OnDestroy {
   readonly maxSearch = MAX_SEARCH;
   readonly icons = SPORT_ICONS;
+  readonly sports = SPORTS;
+  readonly sportNames = SPORT_CHOICES;
   readonly formatDateTime = formatEventDateTime;
   /** What the list shows, from the address. */
   filters: AdminEventFilters = readFilters();

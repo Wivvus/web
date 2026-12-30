@@ -228,7 +228,7 @@ export class AccountComponent implements OnInit {
   }
 
   viewRatingEvent(rating: RatingInfoWithEvent): void {
-    // Ratings don't say which sport they are for; the run page redirects to rides.
+    // Ratings don't say which sport they are for; the run page redirects to the right one.
     this.router.navigate(['/run', rating.event_id]);
   }
 

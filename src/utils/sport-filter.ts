@@ -2,7 +2,7 @@ import { Event, EventFilters, SPORTS, Sport, SportFilter } from '../models/event
 
 /** Reads the sport from the URL. Anything unknown means all sports. */
 export function parseSportFilter(value: string | null): SportFilter {
-  return value === 'run' || value === 'ride' ? value : 'all';
+  return isKnownSport(value) ? value : 'all';
 }
 
 /**
@@ -19,6 +19,13 @@ export function filtersForSport(filters: EventFilters, sport: SportFilter): Even
     delete result.minSpeed;
     delete result.maxSpeed;
     delete result.rideType;
+  }
+  if (sport === 'padel') {
+    // Padel has no distance.
+    delete result.minLength;
+    delete result.maxLength;
+  } else {
+    delete result.level;
   }
   return result;
 }

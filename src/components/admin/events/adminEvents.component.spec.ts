@@ -71,6 +71,17 @@ describe('AdminEventsComponent', () => {
     expect(button('Edit').getAttribute('href')).toBe('/admin/padel/7/edit');
   });
 
+  it('can list only the events of one sport', async () => {
+    await open('/admin?sport=padel');
+    expect(lastFilters().sport).toBe('padel');
+    const select = el().querySelector<HTMLSelectElement>('#admin-sport')!;
+    expect(Array.from(select.options).map(option => [option.value, option.text])).toEqual([['all', 'All'], ['run', 'Runs'], ['ride', 'Rides'], ['padel', 'Padel']]);
+    expect(select.value).toBe('padel');
+    fill('admin-sport', 'run', 'change');
+    await press('Search');
+    expect(url()).toBe('/admin?sport=run');
+  });
+
   it('keeps the search in the address', async () => {
     await open();
     expect(lastFilters()).toEqual({ search: '', sport: 'all', from: '', to: '', page: 1 });

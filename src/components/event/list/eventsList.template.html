@@ -11,10 +11,10 @@
     <nav class="sport-tabs" aria-label="Sport">
       <a class="sport-tab" [routerLink]="[]" [queryParams]="{ sport: null }" queryParamsHandling="merge"
         [attr.aria-current]="sport === 'all' ? 'page' : null">All</a>
-      <a class="sport-tab" [routerLink]="[]" [queryParams]="{ sport: 'run' }" queryParamsHandling="merge"
-        [attr.aria-current]="sport === 'run' ? 'page' : null"><sport-icon sport="run" decorative></sport-icon> Runs</a>
-      <a class="sport-tab" [routerLink]="[]" [queryParams]="{ sport: 'ride' }" queryParamsHandling="merge"
-        [attr.aria-current]="sport === 'ride' ? 'page' : null"><sport-icon sport="ride" decorative></sport-icon> Rides</a>
+      @for (choice of sports; track choice) {
+        <a class="sport-tab" [routerLink]="[]" [queryParams]="{ sport: choice }" queryParamsHandling="merge"
+          [attr.aria-current]="sport === choice ? 'page' : null"><sport-icon [sport]="choice" decorative></sport-icon> {{ sportNames[choice] }}</a>
+      }
     </nav>
   }
 

@@ -13,6 +13,16 @@ import { escapeHtml } from '../../../utils/escape-html';
 import { EventsLoadErrorComponent } from '../loadError/eventsLoadError.component';
 import { SPORT_ICONS } from '../sportIcon/sportIcon.component';
 
+const ROUND_PIN = 'M17 1.5C8.4 1.5 1.5 8.3 1.5 16.8 1.5 28 17 42.5 17 42.5S32.5 28 32.5 16.8C32.5 8.3 25.6 1.5 17 1.5z';
+const SQUARE_PIN = 'M6 2h22a4 4 0 0 1 4 4v21a4 4 0 0 1-4 4h-4.5L17 42l-6.5-11H6a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4z';
+
+/** Besides the picture, each pin differs in shade or outline, as white and yellow look alike without colour. */
+const PINS: Record<Sport, { outline: string, fill: string, ink: string, edge: number }> = {
+  run: { outline: ROUND_PIN, fill: 'var(--black)', ink: 'var(--white)', edge: 2 },
+  ride: { outline: ROUND_PIN, fill: 'var(--yellow)', ink: 'var(--black)', edge: 2 },
+  padel: { outline: SQUARE_PIN, fill: 'var(--white)', ink: 'var(--black)', edge: 3 },
+};
+
 @Component({
   selector: 'events-map',
   standalone: true,
@@ -152,14 +162,14 @@ export class EventsMapComponent implements AfterViewInit, OnChanges, OnDestroy {
     previous.forEach(m => m.remove());
   }
 
-  /** A pin that differs in both picture and shade by sport. The HTML must not include any event text. */
+  /** The HTML must not include any event text. */
   private createIcon(sport: Sport): any {
-    const [fill, ink] = sport === 'ride' ? ['var(--yellow)', 'var(--black)'] : ['var(--black)', 'var(--white)'];
+    const { outline, fill, ink, edge } = PINS[sport];
     return this.L.divIcon({
       className: `event-marker event-marker-${sport}`,
       html: `
         <svg viewBox="0 0 34 44" width="34" height="44" aria-hidden="true">
-          <path d="M17 1.5C8.4 1.5 1.5 8.3 1.5 16.8 1.5 28 17 42.5 17 42.5S32.5 28 32.5 16.8C32.5 8.3 25.6 1.5 17 1.5z" style="fill:${fill};stroke:${ink};stroke-width:2"/>
+          <path d="${outline}" style="fill:${fill};stroke:${ink};stroke-width:${edge};stroke-linejoin:round"/>
           <path d="${SPORT_ICONS[sport].path}" transform="translate(6 5.5) scale(0.92)" style="fill:${ink}"/>
         </svg>`,
       iconSize: [34, 44],

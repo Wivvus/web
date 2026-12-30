@@ -70,7 +70,7 @@ curl -sI https://cycle.wivvus.com/login | grep -i '^location'        # https://w
 
 Then in a browser:
 
-1. Open cycle.wivvus.com. It lists only rides, has no All/Runs/Rides tabs, and links to all events on wivvus.com.
+1. Open cycle.wivvus.com. It lists only rides, has no All/Runs/Rides/Padel tabs, and links to all events on wivvus.com.
 2. Log out, open a ride and press "Join this ride". Log in on wivvus.com, once by email and once with Google. Each time you should come back to the ride and have joined it.
 3. Open wivvus.com and run.wivvus.com in other tabs. You should be logged in there too. Log out in one, and the others follow when you go back to them.
 4. Delete the browser's data for wivvus.com and its sites, then open wivvus.com, run.wivvus.com and cycle.wivvus.com. Each asks about optional cookies. Accept on one, and the others stop asking when you go back to them. Reject on the Cookies page of another, and the first one's Cookies page says so too.

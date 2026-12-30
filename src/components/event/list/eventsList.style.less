@@ -55,17 +55,21 @@
 
 .sport-tabs {
   display: flex;
+  flex-wrap: wrap; // for large text
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  height: var(--sport-tabs-height);
+  min-height: var(--sport-tabs-height);
+  padding: 6px 0.25rem;
   background: var(--white);
 }
 
 .sport-tab {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.35rem;
+  min-width: 44px;
   min-height: 44px;
   padding: 0 1rem;
   border: 1.5px solid var(--border);
@@ -90,6 +94,12 @@
     border-color: var(--black);
     color: var(--white);
   }
+}
+
+// Keeps the tabs in one row on phones. A sport site only has one link here, which has room.
+@media (max-width: 479px) {
+  .sport-tabs { gap: 0.4rem; }
+  .sport-tab:not(:only-child) { padding: 0 0.5rem; }
 }
 
 .view-tabs {

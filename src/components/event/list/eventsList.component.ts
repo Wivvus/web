@@ -5,7 +5,7 @@ import { Subscription } from 'rxjs';
 import { distinctUntilChanged, map } from 'rxjs/operators';
 import { ApiService } from '../../../services/api/api.service';
 import { EventsListViewComponent } from "../listView/eventListView.component";
-import { Event, EventFilters, SportFilter } from '../../../models/event.model';
+import { Event, EventFilters, SPORTS, SPORT_CHOICES, SportFilter } from '../../../models/event.model';
 import { CreateEventButtonComponent } from '../createButton/createEventButton.component';
 import { EventsMapComponent } from '../map/eventsMap.component';
 import { EventsLoadErrorComponent } from '../loadError/eventsLoadError.component';
@@ -37,6 +37,8 @@ export class EventsListComponent implements OnInit {
     loading = false;
     loadFailed = false;
     flashMessage: string | null = null;
+    readonly sports = SPORTS;
+    readonly sportNames = SPORT_CHOICES;
     readonly site = inject(SiteService);
     readonly mainSite = { url: environment.appUrl, name: new URL(environment.appUrl).hostname };
     private platformId = inject(PLATFORM_ID);

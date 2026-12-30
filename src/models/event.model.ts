@@ -11,6 +11,9 @@ export type Sport = typeof SPORTS[number];
 /** What to call an event of the sport in a sentence. An s makes it plural. */
 export const EVENT_NOUNS: Record<Sport, string> = { run: 'run', ride: 'ride', padel: 'padel event' };
 
+/** What to call the sport's events in a choice between sports, such as the tabs. */
+export const SPORT_CHOICES: Record<Sport, string> = { run: 'Runs', ride: 'Rides', padel: 'Padel' };
+
 /** Which sports to list. */
 export type SportFilter = Sport | 'all';
 
@@ -46,6 +49,12 @@ export const PADEL_LEVELS: { value: PadelLevel, label: string }[] = [
   { value: 'all', label: 'All levels' },
 ];
 
+/** The levels to choose from in the filter. The API also gives the events for all levels with each of them. */
+export type PadelLevelFilter = Exclude<PadelLevel, 'all'>;
+
+export const PADEL_LEVEL_FILTERS = PADEL_LEVELS.filter(
+  (level): level is { value: PadelLevelFilter, label: string } => level.value !== 'all');
+
 /** The API always gives every answer. Empty and null are for a form that isn't filled in yet. */
 export interface PadelDetails {
   level: PadelLevel | '';
@@ -71,6 +80,8 @@ export interface EventFilters {
   minSpeed?: number;
   maxSpeed?: number;
   rideType?: RideType;
+  /** Missing for any level. */
+  level?: PadelLevelFilter;
   minLength?: number;
   maxLength?: number;
   dateFrom?: string;

@@ -68,6 +68,8 @@ describe('MetricsService', () => {
     metrics.consentGiven(null);
     metrics.filterUsed({ rideType: 'road' }, 'ride');
     expect(instances[0].capture).toHaveBeenCalledOnceWith('filter_used', { filters: { rideType: 'road' }, sport: 'ride' });
+    metrics.filterUsed({ level: 'advanced' }, 'padel');
+    expect(instances[0].capture.calls.mostRecent().args).toEqual(['filter_used', { filters: { level: 'advanced' }, sport: 'padel' }]);
   });
 
   it('does nothing on the server', () => {

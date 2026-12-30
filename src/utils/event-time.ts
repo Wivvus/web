@@ -41,6 +41,29 @@ export function formatEventDateTime(event: Timed, locale?: string): string {
 }
 
 /**
+ * When an event of this length ends, in the format of start_time: on the clock of the event's own
+ * timezone, with its offset at that moment. Empty if the start, length or timezone isn't known.
+ */
+export function eventEndTime(event: Timed, minutes: number | null | undefined): string {
+  if (!event.start_time || !event.timezone || !minutes) return '';
+  const end = new Date(new Date(event.start_time).getTime() + minutes * 60 * 1000);
+  try {
+    // Swedish dates are in this format, but with a space, such as "2027-01-09 11:00:00".
+    return end.toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'medium', timeZone: event.timezone })
+      .replace(' ', 'T') + utcOffset(end, event.timezone);
+  } catch {
+    // Unknown timezone in this runtime.
+    return '';
+  }
+}
+
+/** Such as "+01:00", or "Z" for UTC, which is "GMT" in some browsers and "GMT+00:00" in others. */
+function utcOffset(date: Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat('en', { timeZone, timeZoneName: 'longOffset' }).formatToParts(date);
+  return parts.find(part => part.type === 'timeZoneName')!.value.replace(/^GMT(\+00:00)?/, '') || 'Z';
+}
+
+/**
  * Wall-clock date ("YYYY-MM-DD") and time ("HH:MM") of the event in its own timezone. The API sends
  * start_time on that clock, with its offset, and the browser's timezone rules can be out of date.
  */

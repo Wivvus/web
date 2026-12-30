@@ -3,8 +3,8 @@ import { DOCUMENT } from '@angular/common';
 import { Meta, Title } from '@angular/platform-browser';
 import { Event } from '../../models/event.model';
 import { environment } from '../../environments/environment.development';
-import { formatRideType, formatSpeed } from '../../utils/event-stats';
-import { formatEventDate } from '../../utils/event-time';
+import { formatPadelLength, formatPadelLevel, formatRideType, formatSpeed } from '../../utils/event-stats';
+import { eventEndTime, formatEventDate } from '../../utils/event-time';
 import { SiteSport } from '../../utils/sites';
 
 export function homeTitle(sport: SiteSport | null): string {
@@ -33,7 +33,7 @@ export class SeoService {
 
   /** For the home page, which has the same address for search engines on every site. */
   setDefault(sport: SiteSport | null = null): void {
-    const events = sport ? `${sport}s` : 'runs and rides';
+    const events = sport ? `${sport}s` : 'runs, rides and padel events';
     const title = homeTitle(sport);
     this.title.setTitle(title);
     this.setTags({ title, description: `Find and join local ${events} near you.`, url: environment.appUrl });
@@ -54,6 +54,7 @@ export class SeoService {
       '@type': 'Event',
       name: event.name,
       startDate: event.start_time, // already has the event's own UTC offset
+      endDate: eventEndTime(event, event.padel?.duration_minutes) || undefined, // only padel events say how long they are
       description: event.description || undefined,
       url,
       eventStatus: 'https://schema.org/EventScheduled',
@@ -98,10 +99,13 @@ export class SeoService {
     if (event.sport === 'ride') {
       const type = formatRideType(event);
       parts.push(...[formatSpeed(event).toLowerCase(), type && `${type} ride`].filter(Boolean));
+    } else if (event.sport === 'padel') {
+      const level = formatPadelLevel(event).toLowerCase();
+      parts.push(...[level && `${level} ${event.padel?.level === 'all' ? 'welcome' : 'level'}`, formatPadelLength(event)].filter(Boolean));
     } else if (event.all_paces) parts.push('all paces welcome');
     else if (event.pace_min_km) parts.push(`${event.pace_min_km} min/km`);
     if (event.description) parts.push(event.description);
-    return parts.slice(0, event.sport === 'ride' ? 4 : 3).join(' · ');
+    return parts.slice(0, event.sport === 'ride' || event.sport === 'padel' ? 4 : 3).join(' · ');
   }
 
   private setCanonical(url: string): void {

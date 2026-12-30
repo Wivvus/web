@@ -1,13 +1,15 @@
 import { DOCUMENT } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { SeoService } from './seo.service';
-import { Event, EventAddress } from '../../models/event.model';
+import { Event, EventAddress, PadelDetails, PadelLevel } from '../../models/event.model';
 import { environment } from '../../environments/environment.development';
+
+const padel: PadelDetails = { level: 'intermediate', duration_minutes: 90, court_booked: true, court_payment: true, court_cost: '8 euros each' };
 
 describe('SeoService', () => {
   const content = (selector: string) => document.querySelector(selector)?.getAttribute('content');
 
-  for (const [sport, title, events] of [[null, 'Wivvus', 'runs and rides'], ['run', 'Runs | Wivvus', 'runs'], ['ride', 'Rides | Wivvus', 'rides']] as const) {
+  for (const [sport, title, events] of [[null, 'Wivvus', 'runs, rides and padel events'], ['run', 'Runs | Wivvus', 'runs'], ['ride', 'Rides | Wivvus', 'rides']] as const) {
     it(`describes the home page for ${events}, always as the page of the main site`, () => {
       TestBed.inject(SeoService).setDefault(sport);
       expect(document.title).toBe(title);
@@ -43,6 +45,37 @@ describe('SeoService', () => {
     }
     seo.setEvent({ ...event, ride: { ...ride, all_speeds: true } });
     expect(content('meta[name="description"]')).toContain('all speeds welcome');
+  });
+
+  describe('for a padel event', () => {
+    const event: Event = { ...new Event(), id: 7, sport: 'padel', name: 'Friday padel', start_time: '2099-07-05T09:30:00Z', timezone: 'UTC', description: 'Bring water', padel };
+
+    it('gives the level and length, but nothing about paying', () => {
+      TestBed.inject(SeoService).setEvent(event);
+      expect(document.title).toBe('Friday padel | Wivvus');
+      expect(content('meta[property="og:url"]')).toBe(`${environment.appUrl}/padel/7`);
+      expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(`${environment.appUrl}/padel/7`);
+      for (const tag of ['meta[name="description"]', 'meta[property="og:description"]', 'meta[name="twitter:description"]']) {
+        expect(content(tag)).toMatch(/^Sunday,? 5 July 2099 · intermediate level · 90 min · Bring water$/);
+      }
+    });
+
+    for (const [level, text] of [
+      ['beginner', 'beginner level'], ['intermediate', 'intermediate level'], ['advanced', 'advanced level'], ['all', 'all levels welcome'],
+    ] as [PadelLevel, string][]) {
+      it(`reads naturally for level "${level}"`, () => {
+        TestBed.inject(SeoService).setEvent({ ...event, start_time: '', padel: { ...padel, level } });
+        expect(content('meta[name="description"]')).toBe(`${text} · 90 min · Bring water`);
+      });
+    }
+
+    it('leaves out missing details', () => {
+      const seo = TestBed.inject(SeoService);
+      seo.setEvent({ ...event, start_time: '', padel: undefined });
+      expect(content('meta[name="description"]')).toBe('Bring water');
+      seo.setEvent({ ...event, start_time: '', description: '' });
+      expect(content('meta[name="description"]')).toBe('intermediate level · 90 min');
+    });
   });
 });
 
@@ -101,6 +134,33 @@ describe('SeoService structured data', () => {
     seo.setEvent(run({ sport: 'ride', name: 'Sunday loop', description: 'Two climbs' }));
     expect(data().url).toBe(`${environment.appUrl}/ride/7`);
     expect(scripts()[0].textContent).not.toMatch(/\brun\b/i);
+  });
+
+  for (const [when, start_time, timezone, minutes, end] of [
+    ['on the same day', '2027-01-09T09:30:00+01:00', 'Europe/Madrid', 90, '2027-01-09T11:00:00+01:00'],
+    ['after midnight', '2027-12-31T23:00:00-05:00', 'America/New_York', 90, '2028-01-01T00:30:00-05:00'],
+    ['at midnight', '2027-01-09T22:30:00+05:30', 'Asia/Kolkata', 90, '2027-01-10T00:00:00+05:30'],
+    ['in UTC', '2027-01-09T09:30:00Z', 'Europe/London', 60, '2027-01-09T10:30:00Z'],
+    ['after the clock goes forward', '2027-03-28T01:30:00+01:00', 'Europe/Madrid', 90, '2027-03-28T04:00:00+02:00'],
+    ['after the clock goes back', '2027-10-31T02:30:00+02:00', 'Europe/Madrid', 90, '2027-10-31T03:00:00+01:00'],
+  ] as const) {
+    it(`says when a padel event ends: ${when}`, () => {
+      seo.setEvent(run({ sport: 'padel', start_time, timezone, padel: { ...padel, duration_minutes: minutes } }));
+      expect(data().startDate).toBe(start_time);
+      expect(data().endDate).toBe(end);
+      expect(Date.parse(end) - Date.parse(start_time)).toBe(minutes * 60 * 1000);
+      expect(data().url).toBe(`${environment.appUrl}/padel/7`);
+      expect(scripts()[0].textContent).not.toMatch(/euros|offer|price/i);
+    });
+  }
+
+  it("doesn't say when an event ends if that isn't known", () => {
+    for (const changes of [
+      { sport: 'run' }, { sport: 'ride' }, { sport: 'padel' }, { sport: 'padel', padel, timezone: '' }, { sport: 'padel', padel, timezone: 'Mars/Olympus' },
+    ] as Partial<Event>[]) {
+      seo.setEvent(run({ timezone: 'Europe/Madrid', ...changes }));
+      expect('endDate' in data()).withContext(JSON.stringify(changes)).toBeFalse();
+    }
   });
 
   it('leaves out unknown details', () => {

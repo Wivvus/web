@@ -11,6 +11,9 @@ Disallow: /run/*/review
 Disallow: /ride/create
 Disallow: /ride/*/edit
 Disallow: /ride/*/review
+Disallow: /padel/create
+Disallow: /padel/*/edit
+Disallow: /padel/*/review
 Disallow: /auth/
 
 Sitemap: https://wivvus.com/sitemap.xml

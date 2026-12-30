@@ -55,8 +55,8 @@ make start-postgres
 **Routing** (`src/app/app.routes.ts`):
 - `/` — EventsListComponent (map + list); `?sport=run` or `?sport=ride` selects a tab, otherwise all sports are shown. A sport site has no tabs and only its own sport.
 - `/:id` — short link to an event, only on the sport sites
-- `/run/:id`, `/ride/:id` — EventDetailComponent and RideDetailComponent, both built on EventPageComponent; an event of the other sport redirects to its own page
-- `/run/:id/review`, `/ride/:id/review` — EventReviewComponent (auth-guarded)
+- `/run/:id`, `/ride/:id`, `/padel/:id` — EventDetailComponent, RideDetailComponent and PadelDetailComponent, all built on EventPageComponent; an event of another sport redirects to its own page
+- `/run/:id/review`, `/ride/:id/review`, `/padel/:id/review` — EventReviewComponent (auth-guarded)
 - `/run/create`, `/run/:id/edit` — create/edit forms (auth-guarded)
 - `/ride/create`, `/ride/:id/edit` — RideFormComponent, for both creating and editing (auth-guarded)
 - `/padel/create`, `/padel/:id/edit` — PadelFormComponent, for both creating and editing (auth-guarded)

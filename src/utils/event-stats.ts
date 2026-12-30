@@ -1,5 +1,5 @@
 // Text for an event's sport-specific details. Each returns '' for details that weren't given.
-import { Event, RIDE_TYPES } from '../models/event.model';
+import { Event, PADEL_LEVELS, RIDE_TYPES } from '../models/event.model';
 
 export function formatPace(event: Event): string {
   if (event.all_paces) return 'All paces welcome';
@@ -13,6 +13,23 @@ export function formatSpeed(event: Event): string {
 
 export function formatRideType(event: Event): string {
   return RIDE_TYPES.find(type => type.value === event.ride?.ride_type)?.label ?? '';
+}
+
+export function formatPadelLevel(event: Event): string {
+  return PADEL_LEVELS.find(level => level.value === event.padel?.level)?.label ?? '';
+}
+
+export function formatPadelLength(event: Event): string {
+  return event.padel?.duration_minutes ? `${event.padel.duration_minutes} min` : '';
+}
+
+/** What people pay towards the court. An empty text means that it isn't known, never that there is nothing to pay. */
+export function formatCourtCost(event: Event): string {
+  switch (event.padel?.court_payment) {
+    case false: return 'Nothing to pay';
+    case true: return event.padel.court_cost || "Something to pay (the organiser hasn't said how much)";
+    default: return '';
+  }
 }
 
 /** The stats that suit the event's sport, for list cards and map popups. */

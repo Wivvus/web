@@ -1,0 +1,37 @@
+:host {
+  display: block;
+}
+
+// Organisers can use up to 100 characters for the cost
+.court-cost {
+  column-gap: 1rem;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.court-line {
+  margin-bottom: 0.75rem;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.details-missing {
+  color: var(--text);
+}
+
+// The summary has three columns
+@media (min-width: 768px) {
+  .court-cost,
+  .details-missing {
+    grid-column: span 2;
+  }
+
+  .court-cost {
+    text-align: center;
+  }
+
+  .details-missing {
+    padding-left: 1rem;
+  }
+}

@@ -15,6 +15,7 @@ import { EventReviewComponent } from '../components/event/review/eventReview.com
 import { EventsListComponent } from '../components/event/list/eventsList.component';
 import { LoginComponent } from '../components/login/login.component';
 import { NotFoundComponent } from '../components/not-found/notFound.component';
+import { PadelDetailComponent } from '../components/padel/detail/padelDetail.component';
 import { PadelFormComponent } from '../components/padel/form/padelForm.component';
 import { RegisterComponent } from '../components/register/register.component';
 import { RideDetailComponent } from '../components/ride/detail/rideDetail.component';
@@ -78,7 +79,9 @@ describe('Routes', () => {
     ['/events/create', CreateEventComponent], ['/events/7/edit', EditEventComponent], ['/events/7', EventDetailComponent],
   ];
 
-  const padelPages: [string, unknown][] = [['/padel/create', PadelFormComponent], ['/padel/7/edit', PadelFormComponent]];
+  const padelPages: [string, unknown][] = [
+    ['/padel/create', PadelFormComponent], ['/padel/7/edit', PadelFormComponent], ['/padel/7/review', EventReviewComponent], ['/padel/7', PadelDetailComponent],
+  ];
 
   describe('to the cookie page', () => {
     useSites('run', 'ride');

@@ -9,9 +9,12 @@ import { AuthService } from '../../../services/authentication/auth.service';
 import { MetricsService } from '../../../services/metrics/metrics.service';
 import { SeoService } from '../../../services/seo/seo.service';
 import { environment } from '../../../environments/environment.development';
-import { Event, Sport } from '../../../models/event.model';
+import { EVENT_NOUNS, Event, PadelDetails, SPORTS, Sport } from '../../../models/event.model';
+import { formatEventDate } from '../../../utils/event-time';
 import { useSites } from '../../../utils/sites.testing';
 import { EventPageComponent } from './eventPage.component';
+
+const ATTENDEES = { run: 'runner', ride: 'rider', padel: 'player' };
 
 describe('EventPageComponent', () => {
   useSites();
@@ -67,22 +70,25 @@ describe('EventPageComponent', () => {
     });
   });
 
-  for (const sport of ['run', 'ride'] as const) {
+  for (const sport of SPORTS) {
     describe(`for a ${sport}`, () => {
-      const other = sport === 'run' ? /\brid(e|er|ers)\b/i : /\brun(ner|ners)?\b/i;
+      const noun = EVENT_NOUNS[sport];
+      const other = {
+        run: /\b(rid(e|er|ers)|padel|players?)\b/i, ride: /\b(run(ner|ners)?|padel|players?)\b/i, padel: /\b(rid(e|er|ers)|run(ner|ners)?|padel(?! event))\b/i,
+      }[sport];
 
       it('joins and drops out', () => {
         jasmine.clock().install();
         open(sport);
         expect(metrics.eventViewed).toHaveBeenCalledWith(7, 'Sunday outing', sport);
         expect(api.getRatings).toHaveBeenCalledWith(7, sport);
-        expect(button('.btn-attend').textContent).toBe(`Join this ${sport}`);
+        expect(button('.btn-attend').textContent).toBe(`Join this ${noun}`);
         attending(true);
         button('.btn-attend').click();
         fixture.detectChanges();
         expect(api.attend).toHaveBeenCalledOnceWith(7, undefined, sport);
         expect(api.getAttendees).toHaveBeenCalledWith(7, sport);
-        expect(text()).toContain(`1 ${sport === 'run' ? 'runner' : 'rider'} attending`);
+        expect(text()).toContain(`1 ${ATTENDEES[sport]} attending`);
 
         jasmine.clock().tick(500);
         button('.btn-drop').click();
@@ -95,13 +101,13 @@ describe('EventPageComponent', () => {
       it('links to its own page when sharing and in calendars', () => {
         open(sport);
         const page = fixture.componentInstance;
-        expect(page.shareUrl).toBe(sport === 'run' ? 'https://run.wivvus.com/7' : 'https://wivvus.com/ride/7');
-        expect(page.shareText).toContain(page.shareUrl);
-        expect(page.shareText).not.toMatch(sport === 'run' ? /\bride\b/i : /\brun\b/i);
+        expect(page.shareUrl).toBe(sport === 'run' ? 'https://run.wivvus.com/7' : `https://wivvus.com/${sport}/7`);
+        const invitation = { run: 'Run with us', ride: 'Ride with us', padel: 'Play padel with us' }[sport];
+        expect(page.shareText).toBe(`${invitation} at Sunday outing on ${formatEventDate(page.event)}, more info here: ${page.shareUrl}`);
         expect(new URL(page.googleCalendarUrl!).searchParams.get('details')).toBe(`https://wivvus.com/${sport}/7`);
       });
 
-      it("shares the address on the sport's site when it is on", () => {
+      if (sport !== 'padel') it("shares the address on the sport's site when it is on", () => {
         environment.sportSites[sport].enabled = true;
         open(sport);
         expect(fixture.componentInstance.shareUrl).toBe(`https://${sport === 'run' ? 'run' : 'cycle'}.wivvus.com/7`);
@@ -124,7 +130,7 @@ describe('EventPageComponent', () => {
         open(sport);
         button('.btn-attend').click();
         expect(router.navigate).toHaveBeenCalledOnceWith(['/login'], {
-          queryParams: { returnUrl: `/${sport}/7?attend=true`, message: `Login to join a ${sport}` }
+          queryParams: { returnUrl: `/${sport}/7?attend=true`, message: `Login to join a ${noun}` }
         });
         expect(api.getAttendees).not.toHaveBeenCalled();
       });
@@ -134,7 +140,7 @@ describe('EventPageComponent', () => {
         open(sport, { options: [{ id: 21, text: '5 km' }, { id: 22, text: '10 km' }] });
         button('.btn-option:nth-child(2)').click();
         expect(router.navigate).toHaveBeenCalledOnceWith(['/login'], {
-          queryParams: { returnUrl: `/${sport}/7?attend=true&option=22`, message: `Login to join a ${sport}` }
+          queryParams: { returnUrl: `/${sport}/7?attend=true&option=22`, message: `Login to join a ${noun}` }
         });
       });
 
@@ -162,7 +168,7 @@ describe('EventPageComponent', () => {
         attending(true);
         open(sport, { start_time: past });
         fixture.detectChanges();
-        expect(text()).toContain(`This ${sport} has already taken place.`);
+        expect(text()).toContain(`This ${noun} has already taken place.`);
         expect(button('.btn-drop').disabled).toBeTrue();
         button('.btn-rate').click();
         expect(router.navigate).toHaveBeenCalledOnceWith([`/${sport}`, 7, 'review']);
@@ -170,9 +176,36 @@ describe('EventPageComponent', () => {
       });
     });
   }
+
+  describe('in calendars', () => {
+    const padel = (duration_minutes: number): PadelDetails =>
+      ({ level: 'all', duration_minutes, court_booked: true, court_payment: false, court_cost: '' });
+    for (const [name, sport, start_time, details, dates] of [
+      ['a run lasts an hour', 'run', future, undefined, '20990701T073000Z/20990701T083000Z'],
+      ['a ride lasts an hour', 'ride', future, undefined, '20990701T073000Z/20990701T083000Z'],
+      ['a padel event lasts as long as it says', 'padel', future, padel(90), '20990701T073000Z/20990701T090000Z'],
+      ['a padel event without details lasts an hour', 'padel', future, undefined, '20990701T073000Z/20990701T083000Z'],
+      ['a padel event can end the next day', 'padel', '2098-12-31T23:30:00+01:00', padel(120), '20981231T223000Z/20990101T003000Z'],
+      // In Madrid the clock goes from 01:59 to 03:00, and from 02:59 back to 02:00.
+      ['a padel event can last through the start of summer time', 'padel', '2027-03-28T01:30:00+01:00', padel(90), '20270328T003000Z/20270328T020000Z'],
+      ['a padel event can last through the end of summer time', 'padel', '2027-10-31T01:30:00+02:00', padel(90), '20271030T233000Z/20271031T010000Z'],
+    ] as [string, Sport, string, PadelDetails | undefined, string][]) {
+      it(name, async () => {
+        open(sport, { start_time, padel: details });
+        expect(new URL(fixture.componentInstance.googleCalendarUrl!).searchParams.get('dates')).toBe(dates);
+        const createUrl = spyOn(URL, 'createObjectURL').and.returnValue('blob:x');
+        spyOn(HTMLAnchorElement.prototype, 'click');
+        fixture.componentInstance.downloadIcs();
+        const lines = (await (createUrl.calls.mostRecent().args[0] as Blob).text()).split('\r\n');
+        const [start, end] = dates.split('/');
+        expect(lines).toContain(`DTSTART:${start}`);
+        expect(lines).toContain(`DTEND:${end}`);
+      });
+    }
+  });
 });
 
-for (const sport of ['run', 'ride'] as Sport[]) {
+for (const sport of SPORTS as readonly Sport[]) {
   describe(`EventPageComponent when an action fails on a ${sport}`, () => {
     let fixture: ComponentFixture<EventPageComponent>;
     let http: HttpTestingController;
@@ -180,7 +213,8 @@ for (const sport of ['run', 'ride'] as Sport[]) {
     let metrics: jasmine.SpyObj<MetricsService>;
     let el: HTMLElement;
 
-    const attendee = sport === 'run' ? 'runner' : 'rider';
+    const attendee = ATTENDEES[sport];
+    const noun = EVENT_NOUNS[sport];
     const tryAgain = 'Sorry, something went wrong while updating your attendance. Please try again.';
     const notRefreshed = `Your attendance was updated, but we couldn't refresh the list of ${attendee}s.`;
     const options = [{ id: 1, text: '5 km' }, { id: 2, text: '10 km' }];
@@ -337,8 +371,8 @@ for (const sport of ['run', 'ride'] as Sport[]) {
 
     for (const [status, message] of [
       [401, 'Your session has expired. Please log in again.'],
-      [403, `This ${sport} has already taken place.`],
-      [404, `This ${sport} no longer exists.`],
+      [403, `This ${noun} has already taken place.`],
+      [404, `This ${noun} no longer exists.`],
       [0, tryAgain],
     ] as const) {
       it(`explains a ${status} when the attendance can't be loaded either`, () => {
@@ -461,7 +495,7 @@ for (const sport of ['run', 'ride'] as Sport[]) {
     });
 
     describe('with a limit', () => {
-      const full = `Sorry, this ${sport} is full, so you can't join it.`;
+      const full = `Sorry, this ${noun} is full, so you can't join it.`;
       const places = () => el.querySelector('.places')?.textContent?.replace(/\s+/g, ' ').trim();
       const fullPlaces = 'Full 2 of 2 places taken. Nobody else can join unless a place becomes free.';
       const limited = { max_attendees: 2, attendee_count: 2 };
@@ -653,13 +687,13 @@ for (const sport of ['run', 'ride'] as Sport[]) {
       it('lets people choose if the event has options since', () => {
         open({ options }, { attend: 'true' });
         loadAttendance(false);
-        expect(attendAlert()).toBe(`This ${sport} now has options. Please choose one to join.`);
+        expect(attendAlert()).toBe(`This ${noun} now has options. Please choose one to join.`);
       });
 
       it('lets people join if the event has no options any more', () => {
         open({}, { attend: 'true', option: '2' });
         loadAttendance(false);
-        expect(attendAlert()).toBe(`The option you picked is no longer available. You can still join this ${sport}.`);
+        expect(attendAlert()).toBe(`The option you picked is no longer available. You can still join this ${noun}.`);
         click('.btn-attend');
         expect(alerts()).toEqual([]);
         const joining = attendRequest();
@@ -712,7 +746,7 @@ for (const sport of ['run', 'ride'] as Sport[]) {
         it(`does not ask to choose once it has taken place, with ${JSON.stringify(query)}`, () => {
           open({ options, ...past }, { attend: 'true', ...query });
           loadAttendance(false);
-          expect(attendAlert()).toBe(`This ${sport} has already taken place.`);
+          expect(attendAlert()).toBe(`This ${noun} has already taken place.`);
         });
       }
     });
@@ -723,7 +757,7 @@ for (const sport of ['run', 'ride'] as Sport[]) {
       loadAttendance(false);
       click('.btn-delete');
       fail(deleteRequest(), 500);
-      expect(alerts()).toEqual([`Sorry, something went wrong while deleting this ${sport}. Please try again.`]);
+      expect(alerts()).toEqual([`Sorry, something went wrong while deleting this ${noun}. Please try again.`]);
       expect(attendAlert()).toBeUndefined();
       expect(metrics.eventDeleted).not.toHaveBeenCalled();
       expect(router.navigate).not.toHaveBeenCalled();

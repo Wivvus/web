@@ -7,7 +7,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService } from '../../../services/api/api.service';
 import { AuthService } from '../../../services/authentication/auth.service';
 import { SportRedirectService } from '../../../services/sport-redirect/sport-redirect.service';
-import { Event, Sport } from '../../../models/event.model';
+import { EVENT_NOUNS, Event, Sport } from '../../../models/event.model';
 import { HeaderComponent } from '../../header/header.component';
 
 @Component({
@@ -19,6 +19,7 @@ import { HeaderComponent } from '../../header/header.component';
 })
 export class EventReviewComponent implements OnInit {
   readonly sport: Sport = this.route.snapshot.data['sport'];
+  readonly noun = EVENT_NOUNS[this.sport];
   event?: Event;
   isOwner = false;
   myRating = 0;

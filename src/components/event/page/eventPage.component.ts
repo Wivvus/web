@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, Subscription, tap } from 'rxjs';
 import { ApiService } from '../../../services/api/api.service';
 import { AuthService } from '../../../services/authentication/auth.service';
-import { Event, EventOption, RatingInfo, RatingInfoWithEvent, Sport } from '../../../models/event.model';
+import { EVENT_NOUNS, Event, EventOption, RatingInfo, RatingInfoWithEvent, Sport } from '../../../models/event.model';
 import { MapComponent, LatLng } from '../../map/map.component';
 import { HeaderComponent } from '../../header/header.component';
 import { EventStatComponent } from '../stat/eventStat.component';
@@ -18,10 +18,18 @@ import { SAME_PAGE } from '../../../utils/same-page';
 import { shareUrl } from '../../../utils/sites';
 import { environment } from '../../../environments/environment.development';
 
+const ATTENDEE_WORDS: Record<Sport, string> = { run: 'runner', ride: 'rider', padel: 'player' };
+
+const INVITATIONS: Record<Sport, string> = { run: 'Run with us', ride: 'Ride with us', padel: 'Play padel with us' };
+
+/** How long an event is in a calendar if it doesn't say. */
+const DEFAULT_MINUTES = 60;
+
 /**
  * The detail page shared by all sports. Stats for a particular sport are passed
  * as content, as <event-stat> elements, and shown after the start time. Content with a
- * "section" attribute is shown after the description.
+ * "section" attribute is shown after the description, and with an "attend" attribute
+ * just above the buttons to join.
  */
 @Component({
   selector: 'event-page',
@@ -123,10 +131,10 @@ export class EventPageComponent implements OnInit, OnDestroy {
     } else if (this.isInPast) {
       this.attendError = this.attendFailure({ status: 403 });
     } else if (pickedOption === null) {
-      this.attendError = `This ${this.sport} now has options. Please choose one to join.`;
+      this.attendError = `This ${this.noun} now has options. Please choose one to join.`;
     } else {
       this.attendError = 'The option you picked is no longer available. '
-        + (options.length ? 'Please choose again.' : `You can still join this ${this.sport}.`);
+        + (options.length ? 'Please choose again.' : `You can still join this ${this.noun}.`);
     }
   }
 
@@ -246,15 +254,20 @@ export class EventPageComponent implements OnInit, OnDestroy {
   private failureMessage(err: { status: number }, action: string): string {
     switch (err.status) {
       case 401: return 'Your session has expired. Please log in again.';
-      case 403: return `This ${this.sport} has already taken place.`;
-      case 404: return `This ${this.sport} no longer exists.`;
-      case 409: return `Sorry, this ${this.sport} is full, so you can't join it.`;
+      case 403: return `This ${this.noun} has already taken place.`;
+      case 404: return `This ${this.noun} no longer exists.`;
+      case 409: return `Sorry, this ${this.noun} is full, so you can't join it.`;
       default: return `Sorry, something went wrong while ${action}. Please try again.`;
     }
   }
 
+  /** What to call this event in a sentence. */
+  get noun(): string {
+    return EVENT_NOUNS[this.sport];
+  }
+
   get attendeeWord(): string {
-    return this.sport === 'run' ? 'runner' : 'rider';
+    return ATTENDEE_WORDS[this.sport];
   }
 
   get pin(): LatLng | undefined {
@@ -276,7 +289,7 @@ export class EventPageComponent implements OnInit, OnDestroy {
   goToLogin(option?: EventOption): void {
     const returnUrl = `/${this.sport}/${this.event.id}?attend=true${option ? `&option=${option.id}` : ''}`;
     this.router.navigate(['/login'], {
-      queryParams: { returnUrl, message: `Login to join a ${this.sport}` }
+      queryParams: { returnUrl, message: `Login to join a ${this.noun}` }
     });
   }
 
@@ -289,17 +302,24 @@ export class EventPageComponent implements OnInit, OnDestroy {
     this.onAttend(option.id);
   }
 
+  /** The start and end for calendars, in UTC. Only padel events say how long they are. */
+  private get calendarTimes(): { start: string, end: string } {
+    const start = new Date(this.event.start_time);
+    const minutes = this.event.padel?.duration_minutes || DEFAULT_MINUTES;
+    const end = new Date(start.getTime() + minutes * 60 * 1000);
+    const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    return { start: fmt(start), end: fmt(end) };
+  }
+
   get googleCalendarUrl(): string | null {
     if (!this.event.start_time) return null;
-    const start = new Date(this.event.start_time);
-    const end = new Date(start.getTime() + 60 * 60 * 1000);
-    const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    const { start, end } = this.calendarTimes;
     const location = this.event.location?.lat && this.event.location?.long
       ? `${this.event.location.lat},${this.event.location.long}` : '';
     const params = new URLSearchParams({
       action: 'TEMPLATE',
       text: `wivvus.com - ${this.event.name}`,
-      dates: `${fmt(start)}/${fmt(end)}`,
+      dates: `${start}/${end}`,
       details: `${environment.appUrl}/${this.sport}/${this.event.id}`,
       location
     });
@@ -308,9 +328,7 @@ export class EventPageComponent implements OnInit, OnDestroy {
 
   downloadIcs(): void {
     if (!this.event.start_time) return;
-    const start = new Date(this.event.start_time);
-    const end = new Date(start.getTime() + 60 * 60 * 1000);
-    const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    const { start, end } = this.calendarTimes;
     const location = this.event.location?.lat && this.event.location?.long
       ? `${this.event.location.lat},${this.event.location.long}` : '';
     const lines = [
@@ -318,8 +336,8 @@ export class EventPageComponent implements OnInit, OnDestroy {
       'VERSION:2.0',
       'PRODID:-//Wivvus//Wivvus//EN',
       'BEGIN:VEVENT',
-      `DTSTART:${fmt(start)}`,
-      `DTEND:${fmt(end)}`,
+      `DTSTART:${start}`,
+      `DTEND:${end}`,
       `SUMMARY:wivvus.com - ${escapeIcs(this.event.name)}`,
       `DESCRIPTION:${environment.appUrl}/${this.sport}/${this.event.id}`,
       location ? `LOCATION:${escapeIcs(location)}` : '',
@@ -353,7 +371,7 @@ export class EventPageComponent implements OnInit, OnDestroy {
         if (this.destroyed) return;
         this.router.navigate(['/']);
       },
-      error: err => this.deleteError = this.failureMessage(err, `deleting this ${this.sport}`)
+      error: err => this.deleteError = this.failureMessage(err, `deleting this ${this.noun}`)
     });
   }
 
@@ -377,7 +395,7 @@ export class EventPageComponent implements OnInit, OnDestroy {
     const date = this.event.start_time
       ? formatEventDate(this.event)
       : '';
-    return `${this.sport === 'run' ? 'Run' : 'Ride'} with us at ${this.event.name} on ${date}, more info here: ${this.shareUrl}`;
+    return `${INVITATIONS[this.sport]} at ${this.event.name} on ${date}, more info here: ${this.shareUrl}`;
   }
 
   shareTelegram(): void {

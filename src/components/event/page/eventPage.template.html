@@ -8,11 +8,11 @@
   <div class="detail-content">
     <h1 class="event-title">{{ event.name }}</h1>
 
-    <div class="past-event-banner" *ngIf="isInPast">This {{ sport }} has already taken place.</div>
+    <div class="past-event-banner" *ngIf="isInPast">This {{ noun }} has already taken place.</div>
 
     <div class="detail-main">
       <h2 class="section-heading">Summary</h2>
-      <div class="detail-stats" [class.detail-stats-ride]="sport === 'ride'">
+      <div class="detail-stats" [class.detail-stats-grid]="sport === 'ride' || sport === 'padel'">
         <event-stat label="When">{{ formattedStartTime }}</event-stat>
         <event-stat label="Distance" *ngIf="event.distance_km">{{ event.distance_km }} km</event-stat>
         <ng-content></ng-content>
@@ -27,15 +27,15 @@
 
       <ng-content select="[section]"></ng-content>
 
-      <div class="owner-actions-panel" *ngIf="isOwner" [attr.title]="isInPast ? 'This ' + sport + ' has already taken place' : null">
-        <button class="btn-edit" (click)="onEdit()" [disabled]="isInPast">Edit this {{ sport }}</button>
-        <button class="btn-delete" (click)="onDelete()" [disabled]="isInPast">Delete this {{ sport }}</button>
+      <div class="owner-actions-panel" *ngIf="isOwner" [attr.title]="isInPast ? 'This ' + noun + ' has already taken place' : null">
+        <button class="btn-edit" (click)="onEdit()" [disabled]="isInPast">Edit this {{ noun }}</button>
+        <button class="btn-delete" (click)="onDelete()" [disabled]="isInPast">Delete this {{ noun }}</button>
       </div>
       <p class="action-error" role="alert" *ngIf="deleteError">{{ deleteError }}</p>
     </div>
 
     <h2 class="section-heading">Attend</h2>
-    <div class="attend-section" [attr.title]="isInPast ? 'This ' + sport + ' has already taken place' : null">
+    <div class="attend-section" [attr.title]="isInPast ? 'This ' + noun + ' has already taken place' : null">
       <p class="places" id="places" *ngIf="placesTaken">
         <span class="places-full" *ngIf="isFull">Full</span>
         {{ placesTaken }}<ng-container *ngIf="isFull">. Nobody else can join unless a place becomes free.</ng-container>
@@ -44,6 +44,7 @@
       <a class="places-login" *ngIf="isFull && !isLoggedIn" routerLink="/login"
         [queryParams]="{ returnUrl: '/' + sport + '/' + event.id, message: 'Log in to ' + leaveActions }"
       >Already joined? Log in to {{ leaveActions }}</a>
+      <ng-content select="[attend]"></ng-content>
       <ng-container *ngIf="isLoggedIn; else notLoggedIn">
         <!-- Event has custom options -->
         <ng-container *ngIf="event.options && event.options.length > 0; else defaultJoin">
@@ -62,7 +63,7 @@
         </ng-container>
         <!-- Default single join button -->
         <ng-template #defaultJoin>
-          <button class="btn-attend" *ngIf="!isAttending" [disabled]="isInPast || noPlace" [attr.aria-describedby]="noPlace ? 'places' : null" [attr.aria-disabled]="changingAttendance || null" (click)="onAttend()">Join this {{ sport }}</button>
+          <button class="btn-attend" *ngIf="!isAttending" [disabled]="isInPast || noPlace" [attr.aria-describedby]="noPlace ? 'places' : null" [attr.aria-disabled]="changingAttendance || null" (click)="onAttend()">Join this {{ noun }}</button>
           <button class="btn-drop" *ngIf="isAttending" [disabled]="isInPast" [attr.aria-disabled]="changingAttendance || null" (click)="onDrop()">Drop out</button>
         </ng-template>
       </ng-container>
@@ -73,7 +74,7 @@
           </div>
         </ng-container>
         <ng-template #defaultJoinGuest>
-          <button class="btn-attend" [disabled]="isInPast || noPlace" [attr.aria-describedby]="noPlace ? 'places' : null" (click)="goToLogin()">Join this {{ sport }}</button>
+          <button class="btn-attend" [disabled]="isInPast || noPlace" [attr.aria-describedby]="noPlace ? 'places' : null" (click)="goToLogin()">Join this {{ noun }}</button>
         </ng-template>
       </ng-template>
       <p class="action-error" role="alert" *ngIf="attendError">{{ attendError }}</p>
@@ -108,7 +109,7 @@
       </div>
 
       <div class="share-section">
-        <span class="share-label">Share this {{ sport }}</span>
+        <span class="share-label">Share this {{ noun }}</span>
         <div class="share-buttons">
           <button class="btn-share btn-share-telegram" (click)="shareTelegram()" title="Share on Telegram">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.447 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.12L7.19 13.267l-2.96-.924c-.64-.203-.654-.64.136-.954l11.566-4.46c.537-.194 1.006.131.962.292z"/></svg>
@@ -137,7 +138,7 @@
 
     <!-- Rating CTA: past events, attendees only, not owner -->
     <div class="rating-cta" *ngIf="canRate">
-      <button class="btn-rate" (click)="goToReview()">Rate this {{ sport }}</button>
+      <button class="btn-rate" (click)="goToReview()">Rate this {{ noun }}</button>
     </div>
 
     <!-- Ratings list -->

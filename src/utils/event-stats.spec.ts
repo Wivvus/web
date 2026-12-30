@@ -1,5 +1,5 @@
-import { Event, RideDetails } from '../models/event.model';
-import { eventStats } from './event-stats';
+import { Event, PADEL_LEVELS, PadelDetails, RideDetails } from '../models/event.model';
+import { eventStats, formatCourtCost, formatPadelLength, formatPadelLevel } from './event-stats';
 
 describe('eventStats', () => {
   const none: RideDetails = { avg_speed_kmh: 0, all_speeds: false, ride_type: '', elevation_gain_m: 0, route_url: '' };
@@ -21,5 +21,27 @@ describe('eventStats', () => {
     expect(run({ distance_km: 0, pace_min_km: 0 })).toEqual([]);
     expect(ride({})).toEqual([]);
     expect(ride(undefined, 40)).toEqual(['40 km']);
+  });
+});
+
+describe('The details of a padel event', () => {
+  const padel = (details?: Partial<PadelDetails>): Event => ({
+    ...new Event(), sport: 'padel',
+    padel: details && { level: 'all', duration_minutes: 90, court_booked: true, court_payment: false, court_cost: '', ...details },
+  });
+
+  it('have texts for the level and length', () => {
+    for (const { value, label } of PADEL_LEVELS) expect(formatPadelLevel(padel({ level: value }))).toBe(label);
+    expect(formatPadelLength(padel({}))).toBe('90 min');
+    expect(formatPadelLevel(padel())).toBe('');
+    expect(formatPadelLength(padel())).toBe('');
+  });
+
+  it('only say that there is nothing to pay if the organiser did', () => {
+    expect(formatCourtCost(padel({ court_payment: false }))).toBe('Nothing to pay');
+    expect(formatCourtCost(padel({ court_payment: true, court_cost: '€6 each' }))).toBe('€6 each');
+    expect(formatCourtCost(padel({ court_payment: true }))).toBe("Something to pay (the organiser hasn't said how much)");
+    expect(formatCourtCost(padel({ court_payment: null }))).toBe('');
+    expect(formatCourtCost(padel())).toBe('');
   });
 });

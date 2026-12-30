@@ -41,6 +41,8 @@ button[aria-disabled="true"] {
   box-shadow: var(--shadow-sm);
   padding: 1rem 1.25rem;
   display: flex;
+  // The buttons of a padel event don't fit next to each other on a phone
+  flex-wrap: wrap;
   gap: 0.75rem;
 }
 
@@ -798,8 +800,8 @@ button[aria-disabled="true"] {
     gap: 0;
   }
 
-  // Rides have too many stats for one row
-  .detail-stats-ride {
+  // Rides and padel events have too many stats for one row
+  .detail-stats-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     row-gap: 1rem;

@@ -22,6 +22,7 @@ import { CookiesComponent } from '../components/cookies/cookies.component';
 import { EventReviewComponent } from '../components/event/review/eventReview.component';
 import { RideDetailComponent } from '../components/ride/detail/rideDetail.component';
 import { RideFormComponent } from '../components/ride/form/rideForm.component';
+import { PadelDetailComponent } from '../components/padel/detail/padelDetail.component';
 import { PadelFormComponent } from '../components/padel/form/padelForm.component';
 
 export const routes: Routes = [
@@ -150,6 +151,18 @@ export const routes: Routes = [
         title: 'Edit padel event',
         canActivate: [authGuard],
         data: { message: 'You need to be logged in to edit padel events' }
+      },
+      {
+        path: 'padel/:id/review',
+        component: EventReviewComponent,
+        title: 'Rate this padel event',
+        canActivate: [authGuard],
+        data: { message: 'You need to be logged in to rate a padel event' }
+      },
+      {
+        path: 'padel/:id',
+        component: PadelDetailComponent,
+        title: 'Padel event'
       }
     ]
   },

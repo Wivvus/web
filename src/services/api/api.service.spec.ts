@@ -42,6 +42,16 @@ describe('ApiService', () => {
     http.expectOne({ method: 'PUT', url: `${environment.apiUrl}/ride/7` });
   });
 
+  it('sends the start time as it was if there is no local one, also for admins', () => {
+    const event: Event = { ...new Event(), start_time: '2099-07-01T07:30:20Z', start_time_local: '' };
+    api.updateEvent(7, event).subscribe();
+    api.updateEventAsAdmin(7, event, [], 'run').subscribe();
+    for (const path of ['/run/7', '/admin/run/7']) {
+      const { body } = http.expectOne({ method: 'PUT', url: environment.apiUrl + path }).request;
+      expect([body.start_time, body.start_time_local]).toEqual(['2099-07-01T07:30:20Z', '']);
+    }
+  });
+
   it('sends GPX files as form data', () => {
     const file = new File(['<gpx/>'], 'loop.gpx');
     api.parseGpx(file).subscribe();

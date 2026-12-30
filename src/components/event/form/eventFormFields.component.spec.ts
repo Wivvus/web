@@ -9,14 +9,14 @@ describe('EventFormFieldsComponent', () => {
   let fixture: ComponentFixture<EventFormFieldsComponent>;
   let event: Event;
 
-  async function show(startTime = ''): Promise<void> {
+  async function show(startTime = '', timezone = 'Europe/London'): Promise<void> {
     TestBed.configureTestingModule({ imports: [EventFormFieldsComponent] });
     // Leaves the map as an empty element.
     TestBed.overrideComponent(EventFormFieldsComponent, {
       set: { imports: [CommonModule, FormsModule], schemas: [CUSTOM_ELEMENTS_SCHEMA] },
     });
     event = Object.assign(new Event(), {
-      name: 'Hill reps', location: { lat: 51.5, long: -0.1 }, timezone: 'Europe/London', start_time: startTime,
+      name: 'Hill reps', location: { lat: 51.5, long: -0.1 }, timezone, start_time: startTime,
     });
     fixture = TestBed.createComponent(EventFormFieldsComponent);
     fixture.componentInstance.event = event;
@@ -52,7 +52,7 @@ describe('EventFormFieldsComponent', () => {
 
   for (const id of ['start_date', 'start_time']) {
     it(`asks again after ${id} is cleared on an existing event`, async () => {
-      await show('2099-06-01T08:00:00Z');
+      await show('2099-06-01T09:00:00+01:00');
       expect([input('start_date').value, input('start_time').value]).toEqual(['2099-06-01', '09:00']);
       expect(fixture.componentInstance.validate()).toBeNull();
       fill(id, '');
@@ -60,8 +60,52 @@ describe('EventFormFieldsComponent', () => {
     });
   }
 
+  describe('the start time of an existing event', () => {
+    const fields = () => fixture.componentInstance;
+
+    beforeEach(() => show('2099-06-01T09:00:20+01:00'));
+
+    it('stays as it is when nothing changed', () => {
+      fill('name', 'Hill sprints');
+      expect(fields().validate()).toBeNull();
+      expect([event.start_time, event.start_time_local]).toEqual(['2099-06-01T09:00:20+01:00', '']);
+    });
+
+    const changes: [string, () => void, () => void, string][] = [
+      ['date', () => fill('start_date', '2099-06-02'), () => fill('start_date', '2099-06-01'), '2099-06-02T09:00'],
+      ['time', () => fill('start_time', '10:30'), () => fill('start_time', '09:00'), '2099-06-01T10:30'],
+      ['location', () => fields().onLocationPicked({ lat: 51.6, lng: -0.1 }), () => fields().onLocationPicked({ lat: 51.5, lng: -0.1 }), '2099-06-01T09:00'],
+    ];
+    for (const [what, change, changeBack, expected] of changes) {
+      it(`is sent as local time when the ${what} changed, but not after changing it back`, () => {
+        change();
+        expect(fields().validate()).toBeNull();
+        expect(event.start_time_local).toBe(expected);
+        changeBack();
+        expect(fields().validate()).toBeNull();
+        expect(event.start_time_local).toBe('');
+      });
+    }
+
+    it('stays as it is after clearing the time and filling it in again', () => {
+      fill('start_time', '');
+      expect(fields().validate()).toBe(required);
+      fill('start_time', '09:00');
+      expect(fields().validate()).toBeNull();
+      expect(event.start_time_local).toBe('');
+    });
+  });
+
+  it("shows the time that the API sent, also if the browser's timezone rules differ", async () => {
+    // As if Spain had moved to another offset since the browser was released.
+    await show('2099-06-01T09:30:00Z', 'Europe/Madrid');
+    expect([input('start_date').value, input('start_time').value]).toEqual(['2099-06-01', '09:30']);
+    fill('start_date', '2099-06-02');
+    expect(event.start_time_local).toBe('2099-06-02T09:30');
+  });
+
   it('treats a null time as cleared', async () => {
-    await show('2099-06-01T08:00:00Z');
+    await show('2099-06-01T09:00:00+01:00');
     fixture.componentInstance.startTime = null as any;
     fixture.componentInstance.onDateTimeChange();
     expect(event.start_time_local).toBe('');
@@ -70,7 +114,7 @@ describe('EventFormFieldsComponent', () => {
   describe('the limit on the number of people', () => {
     const problem = 'The maximum number of people must be a whole number between 2 and 10,000, or empty for no limit.';
 
-    beforeEach(() => show('2099-06-01T08:00:00Z'));
+    beforeEach(() => show('2099-06-01T09:00:00+01:00'));
 
     it('is optional and can be removed', () => {
       expect(input('max_attendees').value).toBe('');

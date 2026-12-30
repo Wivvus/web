@@ -41,9 +41,14 @@ describe('EditEventComponent', () => {
     fixture.componentInstance.onSubmit();
 
     const [id, event, options] = api.updateEvent.calls.mostRecent().args;
-    expect([id, event.start_time_local, options, event.max_attendees]).toEqual([7, '2099-07-01T09:30', ['5km'], 8]);
+    expect([id, event.start_time, event.start_time_local, options, event.max_attendees]).toEqual([7, '2099-07-01T09:30:00+02:00', '', ['5km'], 8]);
     expect(metrics.eventEdited).toHaveBeenCalledWith(7, 'run');
     expect(router.navigate).toHaveBeenCalledWith(['/run', 7]);
+
+    fixture.componentInstance.fields.startTime = '10:00';
+    fixture.componentInstance.fields.onDateTimeChange();
+    fixture.componentInstance.onSubmit();
+    expect(api.updateEvent.calls.mostRecent().args[1].start_time_local).toBe('2099-07-01T10:00');
   });
 
   describe('in the admin panel', () => {
@@ -66,12 +71,17 @@ describe('EditEventComponent', () => {
     it("saves someone else's past run with its date, and returns to the list", () => {
       api.getEvent.and.returnValue(of(past));
       api.updateEventAsAdmin.and.returnValue(of(past));
-      open().onSubmit();
+      const component = open();
+      component.onSubmit();
       const [id, event, options, sport] = api.updateEventAsAdmin.calls.mostRecent().args;
-      expect([id, event.start_time_local, options, sport]).toEqual([7, '2020-07-01T09:30', [], 'run']);
+      expect([id, event.start_time, event.start_time_local, options, sport]).toEqual([7, '2020-07-01T09:30:00+02:00', '', [], 'run']);
       expect(api.updateEvent).not.toHaveBeenCalled();
       expect(metrics.eventEdited).not.toHaveBeenCalled();
       expect(router.navigate).toHaveBeenCalledOnceWith(['/admin'], { ...list, state: { eventId: 7 } });
+
+      component.fields.onLocationPicked({ lat: 40.5, lng: -3.7 });
+      component.onSubmit();
+      expect(api.updateEventAsAdmin.calls.mostRecent().args[1].start_time_local).toBe('2020-07-01T09:30');
     });
 
     it('returns to the list without saving', () => {

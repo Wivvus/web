@@ -128,6 +128,18 @@ describe('PadelFormComponent', () => {
         .toEqual(['Which levels are welcome?', 'Is a court booked?']);
     });
 
+    it('says what an empty price means, depending on whether a court is booked', () => {
+      const booked = ['Nothing to pay', 'Leave this empty only if players have nothing to pay. The page will say so.'];
+      const notBooked = ['Unknown price', "Leave this empty if you don't know the price yet. The page will say so."];
+      const texts = () => [field('#price_per_player').placeholder, field('#price_hint').textContent!];
+      expect(texts()).toEqual(booked);
+      for (const [answer, expected] of [['No', notBooked], ['Yes', booked], ['No', notBooked]] as [string, string[]][]) {
+        choose(answer);
+        expect(texts()).withContext(answer).toEqual(expected);
+        expect(field('#price_per_player').getAttribute('aria-describedby')).toBe('price_hint');
+      }
+    });
+
     it('asks for every detail in turn before sending', async () => {
       fillShared();
       expectRefused('Please say which levels are welcome.');
@@ -219,7 +231,7 @@ describe('PadelFormComponent', () => {
       }
     });
 
-    it('always says that there is nothing to pay, as the API refuses an event without a price field', () => {
+    it('always sends the price, also if it is empty, as the API refuses an event without a price field', () => {
       fillRequired();
       submit();
       expect(JSON.parse(JSON.stringify(sent())).price_per_player).toBeNull();
@@ -235,7 +247,7 @@ describe('PadelFormComponent', () => {
       fillRequired();
       for (const value of ['0', '0,00', '-3', '1000.01', '1001', '1e1', '6,50 €', '€6', '1,000.50', '1 000', 'six']) {
         fill('#price_per_player', value);
-        expectRefused('The price per player must be a number above 0, up to 1000, such as 6.50. Leave it empty if there is nothing to pay.', value);
+        expectRefused('The price per player must be a number above 0, up to 1000, such as 6.50. You can also leave it empty.', value);
       }
       for (const value of ['6.505', '1,000', '1.000']) {
         fill('#price_per_player', value);

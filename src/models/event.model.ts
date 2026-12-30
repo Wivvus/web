@@ -64,7 +64,7 @@ export interface PadelDetails {
   /** Where the court is, and which one, in the organiser's words. Empty if none is booked; the name is optional. */
   court_venue: string;
   court_name: string;
-  /** Null if there is nothing to pay. */
+  /** Null if there is nothing to pay or, while no court is booked, if the price isn't known. */
   price_per_player: number | null;
   /** Empty without a price. */
   currency: string;

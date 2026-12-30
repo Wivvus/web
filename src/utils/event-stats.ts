@@ -43,9 +43,9 @@ export function formatCourt({ padel }: Event): string {
   return padel.court_booked ? [padel.court_venue, padel.court_name].filter(Boolean).join(', ') : 'Not booked yet';
 }
 
-/** An empty text means that the price isn't known, never that there is nothing to pay. */
+/** Without a court, no price means that the organiser may not know it yet. An empty text means that the details couldn't be loaded. */
 export function formatPadelPrice({ padel }: Event): string {
-  if (padel?.price_per_player === null) return 'Nothing to pay';
+  if (padel?.price_per_player === null) return padel.court_booked ? 'Nothing to pay' : 'Unknown price';
   if (!padel?.price_per_player) return '';
   const { price_per_player: price, currency } = padel;
   try {

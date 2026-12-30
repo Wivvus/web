@@ -233,5 +233,5 @@ function priceError(text: string): string | null {
   if (hasMoreDecimals(text, 2)) return 'The price per player can only have two decimals, such as 6.50.';
   const price = parseDecimal(text, 2);
   return price === null || (price > 0 && price <= MAX_PRICE) ? null
-    : `The price per player must be a number above 0, up to ${MAX_PRICE}, such as 6.50. Leave it empty if there is nothing to pay.`;
+    : `The price per player must be a number above 0, up to ${MAX_PRICE}, such as 6.50. You can also leave it empty.`;
 }

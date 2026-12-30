@@ -64,8 +64,8 @@
           <div class="form-group">
             <label class="form-label" for="price_per_player">Price per player <span class="form-label-hint">(optional)</span></label>
             <input class="form-input" type="text" inputmode="decimal" id="price_per_player" name="price_per_player" [(ngModel)]="price"
-              placeholder="Nothing to pay" aria-describedby="price_hint">
-            <p class="options-hint" id="price_hint">Leave this empty only if players have nothing to pay. The page will say so.</p>
+              [placeholder]="padel.court_booked === false ? 'Unknown price' : 'Nothing to pay'" aria-describedby="price_hint">
+            <p class="options-hint" id="price_hint">{{ padel.court_booked === false ? "Leave this empty if you don't know the price yet." : 'Leave this empty only if players have nothing to pay.' }} The page will say so.</p>
           </div>
           <div class="form-group">
             <label class="form-label" for="currency">Currency</label>

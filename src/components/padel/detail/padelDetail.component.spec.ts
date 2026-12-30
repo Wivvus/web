@@ -63,17 +63,24 @@ describe('PadelDetailComponent', () => {
     expect(others).toEqual({ 'Level': `${level(3.4)} to ${level(3.9)}`, 'Length': '90 min', 'Court': 'Club Padel Sants, court 3', 'Price per player': price });
   });
 
-  it('shows that all levels are welcome, no court is booked and there is nothing to pay', () => {
+  it('shows that all levels are welcome, no court is booked and the price is unknown', () => {
     open({ all_levels: true, level_min: null, level_max: null, duration_minutes: 60, court_booked: false, court_venue: '', court_name: '', price_per_player: null, currency: '' });
     const { When, ...others } = stats();
-    expect(others).toEqual({ 'Level': 'All levels welcome', 'Length': '60 min', 'Court': 'Not booked yet', 'Price per player': 'Nothing to pay' });
-    expect(priceLine()).toBe('Nothing to pay');
+    expect(others).toEqual({ 'Level': 'All levels welcome', 'Length': '60 min', 'Court': 'Not booked yet', 'Price per player': 'Unknown price' });
+    expect(priceLine()).toBe('Unknown price');
     expect(el().textContent).not.toContain(missing);
+  });
+
+  it('shows that there is nothing to pay if a court is booked', () => {
+    open({ ...details, price_per_player: null, currency: '' });
+    expect(stats()['Price per player']).toBe('Nothing to pay');
+    expect(priceLine()).toBe('Nothing to pay');
   });
 
   it('shows the price above the buttons to join, also if no court is booked', () => {
     open({ ...details, court_booked: false, court_venue: '', court_name: '' });
     expect(stats()['Court']).toBe('Not booked yet');
+    expect(stats()['Price per player']).toBe(price);
     expect(priceLine()).toBe(`Price per player: ${price}`);
   });
 
@@ -102,7 +109,7 @@ describe('PadelDetailComponent', () => {
     expect(Object.keys(stats())).toEqual(['When']);
     expect(el().querySelector('.detail-stats .details-missing')!.textContent).toBe(missing);
     expect(priceLine()).toBe(missing);
-    expect(el().textContent).not.toMatch(/nothing to pay/i);
+    expect(el().textContent).not.toMatch(/nothing to pay|unknown/i);
     expect(el().querySelector<HTMLButtonElement>('.btn-attend')!.disabled).toBeFalse();
   });
 

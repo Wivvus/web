@@ -81,8 +81,11 @@ describe('The details of a padel event', () => {
     expect(formatPadelPrice(padel({}))).toMatch(/^6,50\s€$/);
   });
 
-  it('only say that there is nothing to pay if the API did', () => {
+  it('only say that there is nothing to pay if a court is booked and the API gave no price', () => {
     expect(formatPadelPrice(padel({ price_per_player: null, currency: '' }))).toBe('Nothing to pay');
+    expect(formatPadelPrice(padel({ court_booked: false, price_per_player: null, currency: '' }))).toBe('Unknown price');
+    expect(formatPadelPrice(padel({ court_booked: false }))).toBe(formatPadelPrice(padel({})));
+    expect(formatPadelPrice(padel({ court_booked: false, price_per_player: undefined }))).toBe('');
     expect(formatPadelPrice(padel())).toBe('');
     expect(formatPadelPrice(padel({ price_per_player: undefined }))).toBe('');
     expect(formatPadelPrice(padel({ currency: '' }))).toBe('6.50');

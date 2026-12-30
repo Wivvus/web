@@ -56,7 +56,7 @@ export class EventFiltersComponent implements OnInit {
   }
 
   get lengthLabel(): string {
-    return { all: 'Length', run: 'Run length', ride: 'Ride length' }[this.sport];
+    return { all: 'Length', run: 'Run length', ride: 'Ride length', padel: 'Length' }[this.sport];
   }
 
   trackFill(low: number, high: number, min: number, max: number): string {

@@ -22,6 +22,7 @@ import { CookiesComponent } from '../components/cookies/cookies.component';
 import { EventReviewComponent } from '../components/event/review/eventReview.component';
 import { RideDetailComponent } from '../components/ride/detail/rideDetail.component';
 import { RideFormComponent } from '../components/ride/form/rideForm.component';
+import { PadelFormComponent } from '../components/padel/form/padelForm.component';
 
 export const routes: Routes = [
   // Before the groups below, which would match the home page too
@@ -57,13 +58,14 @@ export const routes: Routes = [
           { path: 'users', component: AdminUsersComponent },
           { path: 'user/:id', component: AdminUserComponent },
           { path: 'run/:id/edit', component: EditEventComponent, data: { admin: true } },
-          { path: 'ride/:id/edit', component: RideFormComponent, data: { admin: true } }
+          { path: 'ride/:id/edit', component: RideFormComponent, data: { admin: true } },
+          { path: 'padel/:id/edit', component: PadelFormComponent, data: { admin: true } }
         ]
       }
     ]
   },
 
-  // The pages of a sport, which the other sport's site doesn't have
+  // The pages of a sport, which another sport's site doesn't have
   {
     path: '',
     canActivate: [sportGuard],
@@ -127,6 +129,27 @@ export const routes: Routes = [
         path: 'ride/:id',
         component: RideDetailComponent,
         title: 'Ride'
+      }
+    ]
+  },
+  {
+    path: '',
+    canActivate: [sportGuard],
+    data: { sport: 'padel' },
+    children: [
+      {
+        path: 'padel/create',
+        component: PadelFormComponent,
+        title: 'Create a padel event',
+        canActivate: [authGuard],
+        data: { message: 'You need to be logged in to create padel events' }
+      },
+      {
+        path: 'padel/:id/edit',
+        component: PadelFormComponent,
+        title: 'Edit padel event',
+        canActivate: [authGuard],
+        data: { message: 'You need to be logged in to edit padel events' }
       }
     ]
   },

@@ -24,6 +24,12 @@ describe('Sites', () => {
       expect(siteUrlFor('ride')).toBe('https://wivvus.com');
     });
 
+    it('has no site for padel, so uses the main one', () => {
+      expect(sportOfHost('padel.wivvus.com')).toBeNull();
+      expect(siteUrlFor('padel')).toBe('https://wivvus.com');
+      expect(shareUrl('padel', 7)).toBe('https://wivvus.com/padel/7');
+    });
+
     for (const [path, run, ride] of [
       ['/7', '/run/7', '/ride/7'],
       ['/7/', '/run/7', '/ride/7'],

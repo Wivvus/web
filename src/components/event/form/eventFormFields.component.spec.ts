@@ -67,6 +67,19 @@ describe('EventFormFieldsComponent', () => {
     expect(event.start_time_local).toBe('');
   });
 
+  for (const [sport, join, example] of [
+    ['run', 'Join this run', '5km'], ['ride', 'Join this ride', 'Short route'], ['padel', 'Join this padel event', 'Left side'],
+  ] as const) {
+    it(`words the sign-up options for a ${sport} event`, async () => {
+      await show();
+      fixture.componentInstance.sport = sport;
+      fixture.componentInstance.addOption();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain(`"${join}"`);
+      expect(fixture.nativeElement.querySelector('.option-input').placeholder).toContain(example);
+    });
+  }
+
   describe('the limit on the number of people', () => {
     const problem = 'The maximum number of people must be a whole number between 2 and 10,000, or empty for no limit.';
 

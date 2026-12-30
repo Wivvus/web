@@ -75,8 +75,9 @@ export class AppComponent implements OnInit {
     const isProtected = url.startsWith('/dashboard') ||
                         url.startsWith('/run/create') ||
                         url.startsWith('/ride/create') ||
+                        url.startsWith('/padel/create') ||
                         url.startsWith('/admin') ||
-                        /\/(run|ride)\/\d+\/edit/.test(url);
+                        /\/(run|ride|padel)\/\d+\/edit/.test(url);
     this.authService.logout(isProtected ? '/' : url);
   }
 

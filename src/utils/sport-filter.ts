@@ -1,4 +1,4 @@
-import { Event, EventFilters, SPORTS, SportFilter } from '../models/event.model';
+import { Event, EventFilters, SPORTS, Sport, SportFilter } from '../models/event.model';
 
 /** Reads the sport from the URL. Anything unknown means all sports. */
 export function parseSportFilter(value: string | null): SportFilter {
@@ -27,11 +27,15 @@ export function eventsOfSport(events: Event[], sport: SportFilter): Event[] {
   return sport === 'all' ? events : events.filter(event => (event.sport ?? 'run') === sport);
 }
 
+export function isKnownSport(value: unknown): value is Sport {
+  return SPORTS.some(sport => sport === value);
+}
+
 /**
  * Leaves out events of sports that this version of the website doesn't know, which it can't show.
  * The API has them when a page was opened before a new sport was released, or after going back to
  * an older version of the website.
  */
 export function knownEvents<T extends { sport?: string }>(events: T[]): T[] {
-  return events.filter(event => SPORTS.some(sport => sport === (event.sport ?? 'run')));
+  return events.filter(event => isKnownSport(event.sport ?? 'run'));
 }

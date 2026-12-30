@@ -121,7 +121,7 @@ describe('AppComponent', () => {
     expect(navigate).toHaveBeenCalledOnceWith(['/login'], { queryParams: { returnUrl: '/run/5' } });
   });
 
-  ['/run/create', '/run/5/edit', '/admin?page=2'].forEach(url => {
+  ['/run/create', '/run/5/edit', '/padel/create', '/padel/5/edit', '/admin?page=2'].forEach(url => {
     it(`goes home on logout from ${url}`, async () => {
       await router.navigateByUrl(url);
       fixture.componentInstance.logout();

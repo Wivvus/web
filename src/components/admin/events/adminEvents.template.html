@@ -45,7 +45,7 @@
         @for (event of page.events; track event.id) {
           <li class="event">
             <h2 class="event-name" [id]="'event-' + event.id" tabindex="-1">{{ event.name }}</h2>
-            <p><sport-icon [sport]="event.sport" decorative></sport-icon> {{ event.sport === 'run' ? 'Run' : 'Ride' }}, {{ formatDateTime(event) }}</p>
+            <p><sport-icon [sport]="event.sport" decorative></sport-icon> {{ icons[event.sport].label }}, {{ formatDateTime(event) }}</p>
             <p>Organiser: {{ event.creator_name || 'unknown' }}, {{ event.attendee_count }} attending</p>
             <div class="event-actions">
               <a class="btn-secondary" [routerLink]="['/' + event.sport, event.id]" [attr.aria-label]="'Open ' + event.name">Open</a>

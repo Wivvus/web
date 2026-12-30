@@ -4,7 +4,7 @@ import { of, Subject, throwError } from 'rxjs';
 import * as leaflet from 'leaflet';
 import { EventsMapComponent } from './eventsMap.component';
 import { ApiService } from '../../../services/api/api.service';
-import { Event, EventFilters, SportFilter } from '../../../models/event.model';
+import { Event, EventFilters, Sport, SportFilter } from '../../../models/event.model';
 
 describe('EventsMapComponent', () => {
   const L = (leaflet as any).default ?? leaflet;
@@ -97,8 +97,15 @@ describe('EventsMapComponent', () => {
     expect(container.querySelector('.leaflet-popup a[href="/ride/3"]')).not.toBeNull();
   });
 
+  it('shows padel events with their own picture and link', () => {
+    refreshWith(run(1), { ...run(5), sport: 'padel', name: 'Padel 5' });
+    expect(Array.from(container.querySelectorAll('.leaflet-marker-icon')).map(m => m.getAttribute('aria-label'))).toEqual(['Run: Run 1', 'Padel: Padel 5']);
+    component.markers.get(5).openPopup();
+    expect(container.querySelector('.leaflet-popup a[href="/padel/5"]')).not.toBeNull();
+  });
+
   it('shows runs and rides as usual if the API also has a sport that the website does not know', () => {
-    const answer = [{ ...run(4), sport: 'padel' }, run(1), ride(3)];
+    const answer = [{ ...run(4), sport: 'chess' as Sport }, run(1), ride(3)];
     const api = new ApiService({ get: () => of(answer) } as unknown as HttpClient);
     getEvents.and.callFake((...args: Parameters<ApiService['getEvents']>) => api.getEvents(...args));
     component.ngOnChanges();

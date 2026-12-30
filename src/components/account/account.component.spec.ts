@@ -26,7 +26,7 @@ describe('AccountComponent events', () => {
   beforeEach(() => {
     api = jasmine.createSpyObj('ApiService', ['getUserProfile', 'getUserEvents', 'getAttendees', 'deleteEvent']);
     api.getUserProfile.and.returnValue(of({ name: 'Ana', email: '', picture: '', role: '' }));
-    api.getUserEvents.and.returnValue(of([event(1, 'run'), event(2, 'ride')]));
+    api.getUserEvents.and.returnValue(of([event(1, 'run'), event(2, 'ride'), event(3, 'padel')]));
     api.getAttendees.and.returnValue(of({ attendees: [], is_attending: true, my_option_id: null }));
     api.deleteEvent.and.returnValue(of({}));
     router = jasmine.createSpyObj('Router', ['navigate']);
@@ -47,7 +47,7 @@ describe('AccountComponent events', () => {
   });
 
   it('labels each event with its sport', () => {
-    expect(rows().map(row => row.querySelector('svg')!.getAttribute('aria-label'))).toEqual(['Run', 'Ride']);
+    expect(rows().map(row => row.querySelector('svg')!.getAttribute('aria-label'))).toEqual(['Run', 'Ride', 'Padel']);
   });
 
   it('goes back to the sport site that sent the person here, or home', () => {
@@ -62,7 +62,7 @@ describe('AccountComponent events', () => {
     }
   });
 
-  for (const [index, id, sport] of [[0, 1, 'run'], [1, 2, 'ride']] as const) {
+  for (const [index, id, sport] of [[0, 1, 'run'], [1, 2, 'ride'], [2, 3, 'padel']] as const) {
     it(`uses the ${sport} pages and endpoints for a ${sport}`, () => {
       spyOn(window, 'confirm').and.returnValue(true);
       const click = (action: string) => rows()[index].querySelector<HTMLButtonElement>(`.btn-row-${action}`)!.click();

@@ -50,7 +50,7 @@ make start-postgres
 - `src/environments/` — `environment.development.ts` is used in source imports; Angular's `fileReplacements` in `angular.json` swaps it for `environment.ts` during production builds. **Do not change the import path.**
 - `src/guards/auth/` — `authGuard` for route protection
 
-**Sites:** wivvus.com has all sports. run.wivvus.com and cycle.wivvus.com have one each, and are switched on in `src/environments` (see [docs/sport-sites.md](docs/sport-sites.md)). `src/utils/sites.ts` maps exact hostnames to sports; never use the Host header itself. `SiteService` says which site this is and goes to the others. While a sport site is off, `server.ts` redirects everything on it to wivvus.com. Canonical URLs, the sitemap and links in emails always use wivvus.com.
+**Sites:** wivvus.com has all sports. run.wivvus.com and cycle.wivvus.com have one each (`SiteSport`), and are switched on in `src/environments` (see [docs/sport-sites.md](docs/sport-sites.md)). `src/utils/sites.ts` maps exact hostnames to sports, and gives the other sports, such as padel, the main site; never use the Host header itself. `SiteService` says which site this is and goes to the others. While a sport site is off, `server.ts` redirects everything on it to wivvus.com. Canonical URLs, the sitemap and links in emails always use wivvus.com.
 
 **Routing** (`src/app/app.routes.ts`):
 - `/` — EventsListComponent (map + list); `?sport=run` or `?sport=ride` selects a tab, otherwise all sports are shown. A sport site has no tabs and only its own sport.
@@ -59,11 +59,12 @@ make start-postgres
 - `/run/:id/review`, `/ride/:id/review` — EventReviewComponent (auth-guarded)
 - `/run/create`, `/run/:id/edit` — create/edit forms (auth-guarded)
 - `/ride/create`, `/ride/:id/edit` — RideFormComponent, for both creating and editing (auth-guarded)
+- `/padel/create`, `/padel/:id/edit` — PadelFormComponent, for both creating and editing (auth-guarded)
 - `/events/:id`, `/events/create`, `/events/:id/edit` — legacy redirects to `/run/...`
 - `/account` — AccountComponent (auth-guarded)
 - `/admin` — AdminComponent, whose child routes are the pages of the admin panel. It asks the API for the user's `role`, and shows "page not found" to everyone who isn't an admin. The server doesn't know who is logged in, so it always answers with "Loading…" and a 404, and the browser decides what to show. The 404 keeps it out of search engines. This counts for every page of the panel, so add new ones as children, without a guard or title
-  - `/admin` — AdminEventsComponent, the list of all runs and rides. The search and page are in the address, and stay there on the other pages of the panel, to return to the same list
-  - `/admin/run/:id/edit`, `/admin/ride/:id/edit` — the ordinary edit forms with `data: { admin: true }`, which use the API's admin routes, allow past events and return to the list. The ordinary edit pages are only for the organiser
+  - `/admin` — AdminEventsComponent, the list of the events of all sports. The search and page are in the address, and stay there on the other pages of the panel, to return to the same list
+  - `/admin/run/:id/edit`, `/admin/ride/:id/edit`, `/admin/padel/:id/edit` — the ordinary edit forms with `data: { admin: true }`, which use the API's admin routes, allow past events and return to the list. The ordinary edit pages are only for the organiser
   - `/admin/users` — AdminUsersComponent, the list of all users. Only the page is in the address: the search can be an email address, so it is in the history state (`AdminUsersState`) and in the body of the request. Never put email addresses in the address of a page or request
   - `/admin/user/:id` — AdminUserComponent: a user with their events, to change the name or delete them, which emails them and everyone attending their upcoming events. Edit forms opened from there return there
   - Pages that show users have the class `ph-no-capture`, which keeps names and email addresses out of PostHog's statistics about clicks
@@ -72,7 +73,7 @@ make start-postgres
 - `/login`, `/register`, `/set-password` — auth flows
 - `/auth/google/callback` — OAuth2 code exchange
 
-The login, account and admin pages are only on wivvus.com: on a sport site, `mainSiteGuard` goes there with a `returnUrl`. Likewise `sportGuard` sends the other sport's pages to their own site.
+The login, account and admin pages are only on wivvus.com: on a sport site, `mainSiteGuard` goes there with a `returnUrl`. Likewise `sportGuard` sends the pages of other sports to their own site, or to wivvus.com if they have none.
 
 **Auth flow:**
 - The login is in a cookie that wivvus.com shares with the sport sites (`login-storage.ts`): the token, provider and picture. Everything else comes from the token. Elsewhere, such as on localhost, the cookie is only for that host. Logins from before are moved from `localStorage`.
@@ -85,7 +86,7 @@ The login, account and admin pages are only on wivvus.com: on a sport site, `mai
 - Two auth paths: Google OAuth2 redirect flow (via `startGoogleLogin()` + callback component, with a random `state` that is checked on return) and email/password
 - `X-Auth-Provider` header sent with requests so backend knows which token type to verify
 
-**Unknown sports:** the API can have events of a sport that this version of the website doesn't know, such as in a page opened before a release. `ApiService` and the sitemap leave them out with `knownEvents`; do the same in any new list of events. `SPORTS` in `event.model.ts` lists the sports that the website knows, and `sites.ts` those that have their own site.
+**Unknown sports:** the API can have events of a sport that this version of the website doesn't know, such as in a page opened before a release. `ApiService` and the sitemap leave them out with `knownEvents`; do the same in any new list of events. `SPORTS` in `event.model.ts` lists the sports that the website knows, and `SITE_SPORTS` in `sites.ts` those that have their own site. "Not a run" doesn't mean a ride: name the sport that something is for, and use `EVENT_NOUNS` to call an event something in a sentence.
 
 **Limit on the number of people:** `max_attendees`, for every sport. `utils/event-limit.ts` says whether an event is full and has the texts about it; use it everywhere instead of comparing the numbers. The API decides who gets the last place, and answers 409 to everyone else.
 

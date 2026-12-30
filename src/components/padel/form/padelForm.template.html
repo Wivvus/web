@@ -1,0 +1,59 @@
+<div class="padel-form-page">
+  <app-header [showBack]="id !== null" [onBack]="goBack.bind(this)"></app-header>
+
+  <div class="padel-form-content" *ngIf="detailsMissing">
+    <h1 class="page-title">Edit Padel Event</h1>
+    <p class="form-error" role="alert">We couldn't load this padel event's details, so it can't be edited right now.</p>
+    <button type="button" class="btn-submit" (click)="load(id!)">Try again</button>
+  </div>
+
+  <div class="padel-form-content" *ngIf="event">
+    <h1 class="page-title">{{ id === null ? 'Create Padel Event' : 'Edit Padel Event' }}</h1>
+    <form class="padel-form" (ngSubmit)="onSubmit()">
+      <event-form-fields [event]="event" sport="padel">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="level">Level</label>
+            <select class="form-input" id="level" name="level" [(ngModel)]="padel.level">
+              <option value="" disabled>Choose…</option>
+              <option *ngFor="let level of levels" [value]="level.value">{{ level.label }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="duration_minutes">Length (minutes)</label>
+            <input class="form-input" type="number" id="duration_minutes" name="duration_minutes"
+              [(ngModel)]="padel.duration_minutes" placeholder="e.g. 90" [min]="minMinutes" [max]="maxMinutes" step="1">
+          </div>
+        </div>
+
+        <fieldset class="question">
+          <legend class="form-label">Is a court booked?</legend>
+          <div class="answers">
+            <label class="answer"><input type="radio" name="court_booked" [value]="true" [(ngModel)]="padel.court_booked"> Yes</label>
+            <label class="answer"><input type="radio" name="court_booked" [value]="false" [(ngModel)]="padel.court_booked"> No</label>
+          </div>
+        </fieldset>
+
+        <fieldset class="question">
+          <legend class="form-label">Is there anything to pay towards the court?</legend>
+          <div class="answers">
+            <label class="answer"><input type="radio" name="court_payment" [value]="false" [(ngModel)]="padel.court_payment"> Nothing to pay</label>
+            <label class="answer"><input type="radio" name="court_payment" [value]="true" [(ngModel)]="padel.court_payment"> Something to pay</label>
+          </div>
+        </fieldset>
+
+        <div class="form-group" *ngIf="padel.court_payment">
+          <label class="form-label" for="court_cost">How much? <span class="form-label-hint">(optional)</span></label>
+          <input class="form-input" type="text" id="court_cost" name="court_cost"
+            [(ngModel)]="padel.court_cost" placeholder="e.g. €6 each" [maxlength]="maxCostLength">
+        </div>
+      </event-form-fields>
+
+      <p *ngIf="error" class="form-error" role="alert">{{ error }}</p>
+      <button type="submit" class="btn-submit" [disabled]="loading">
+        <ng-container *ngIf="id === null">{{ loading ? 'Creating...' : 'Create Padel Event' }}</ng-container>
+        <ng-container *ngIf="id !== null">{{ loading ? 'Saving...' : 'Save Changes' }}</ng-container>
+      </button>
+    </form>
+  </div>
+</div>

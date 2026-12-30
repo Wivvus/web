@@ -4,9 +4,12 @@ export interface EventOption {
 }
 
 /** The sports that this version of the website knows. The API may have more: see knownEvents. */
-export const SPORTS = ['run', 'ride'] as const;
+export const SPORTS = ['run', 'ride', 'padel'] as const;
 
 export type Sport = typeof SPORTS[number];
+
+/** What to call an event of the sport in a sentence. An s makes it plural. */
+export const EVENT_NOUNS: Record<Sport, string> = { run: 'run', ride: 'ride', padel: 'padel event' };
 
 /** Which sports to list. */
 export type SportFilter = Sport | 'all';
@@ -32,6 +35,26 @@ export interface RideDetails {
   route_url: string;
   /** From the uploaded GPX file. Set by the server; missing if there is no file. */
   route_polyline?: RouteLines;
+}
+
+export type PadelLevel = 'beginner' | 'intermediate' | 'advanced' | 'all';
+
+export const PADEL_LEVELS: { value: PadelLevel, label: string }[] = [
+  { value: 'beginner', label: 'Beginner' },
+  { value: 'intermediate', label: 'Intermediate' },
+  { value: 'advanced', label: 'Advanced' },
+  { value: 'all', label: 'All levels' },
+];
+
+/** The API always gives every answer. Empty and null are for a form that isn't filled in yet. */
+export interface PadelDetails {
+  level: PadelLevel | '';
+  duration_minutes: number | null;
+  court_booked: boolean | null;
+  /** Whether there is anything to pay towards the court. */
+  court_payment: boolean | null;
+  /** How much, in the organiser's words. Empty if they didn't say, or if there is nothing to pay. */
+  court_cost: string;
 }
 
 /** What the API found in a GPX file. */
@@ -93,6 +116,8 @@ export class Event {
     public address: EventAddress | null = null,
     /** How many people can join, including the organiser. Null, or missing from an older API, for no limit. */
     public max_attendees?: number | null,
+    /** Padel only. Missing if the server failed to load the details. */
+    public padel?: PadelDetails,
   ) { }
 }
 

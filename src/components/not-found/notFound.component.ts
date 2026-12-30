@@ -9,6 +9,7 @@ const COPY = {
   page: { tagline: 'Are you Wivvus?', name: 'File Not Found', message: 'We hit a dead-end looking for that page' },
   run: { tagline: 'Running Wivvus', name: 'Run Not Found', message: 'We ran into a dead-end looking for that run' },
   ride: { tagline: 'Riding Wivvus', name: 'Ride Not Found', message: 'We rode into a dead-end looking for that ride' },
+  padel: { tagline: 'Playing Wivvus', name: 'Padel Event Not Found', message: 'We hit a dead-end looking for that padel event' },
 };
 
 @Component({

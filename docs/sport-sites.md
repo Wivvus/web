@@ -1,6 +1,6 @@
 # Sport sites: run.wivvus.com and cycle.wivvus.com
 
-run.wivvus.com shows only runs and cycle.wivvus.com only rides. wivvus.com shows both. All three are the same app, which reads the sport from the hostname. Each sport site has its own switch in `src/environments/environment.ts`, and both are off to begin with.
+run.wivvus.com shows only runs and cycle.wivvus.com only rides. wivvus.com shows the events of all sports, including padel, which has no site of its own. All three are the same app, which reads the sport from the hostname. Each sport site has its own switch in `src/environments/environment.ts`, and both are off to begin with.
 
 | | Site off | Site on |
 |---|---|---|

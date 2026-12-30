@@ -80,6 +80,16 @@ describe('EventsListComponent', () => {
     expect(page.sport).toBe('all');
   });
 
+  it('shows padel events with their icon and a link to their page', async () => {
+    await open('/');
+    respond(event(1, 'run'), event(2, 'padel'));
+    expect(texts('.event-name')).toEqual(['run 1', 'padel 2']);
+    const card = harness.routeNativeElement!.querySelectorAll('.event-card')[1];
+    expect(card.getAttribute('href')).toBe('/padel/2');
+    expect(card.querySelector('svg')!.getAttribute('aria-label')).toBe('Padel');
+    expect(Array.from(card.querySelectorAll('.meta-chip')).map(chip => chip.textContent)).toEqual(['0 attending']);
+  });
+
   it('never shows events of another sport on a tab', async () => {
     await open('/');
     respond(event(1, 'run'), event(2, 'ride'));
@@ -146,9 +156,11 @@ describe('EventsListComponent', () => {
     expect(texts('.load-error-text')).toEqual([]);
   });
 
-  it('offers to create both on the main site', async () => {
+  it('offers to create every sport on the main site', async () => {
     await open('/?sport=ride');
-    expect(texts('.btn-create')).toEqual(['+ Run', '+ Ride']);
+    expect(texts('.btn-create')).toEqual(['+ Run', '+ Ride', '+ Padel']);
+    expect(Array.from(harness.routeNativeElement!.querySelectorAll('.btn-create')).map(link => link.getAttribute('href')))
+      .toEqual(['/run/create', '/ride/create', '/padel/create']);
   });
 
   for (const [host, sport, other, create] of [['run.wivvus.com', 'run', 'ride', '+ Run'], ['cycle.wivvus.com', 'ride', 'run', '+ Ride']] as const) {
@@ -180,7 +192,7 @@ describe('EventsListComponent', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     await open('/');
     TestBed.inject(HttpTestingController).expectOne(({ url }) => url.includes('/events?'))
-      .flush([{ ...event(1, 'run'), sport: 'padel', name: 'Padel 1' }, event(2, 'run'), event(3, 'ride')]);
+      .flush([{ ...event(1, 'run'), sport: 'chess', name: 'Chess 1' }, event(2, 'run'), event(3, 'ride')]);
     harness.detectChanges();
     expect(texts('.event-name')).toEqual(['run 2', 'ride 3']);
     expect(Array.from(harness.routeNativeElement!.querySelectorAll('.event-name svg')).map(icon => icon.getAttribute('aria-label'))).toEqual(['Run', 'Ride']);

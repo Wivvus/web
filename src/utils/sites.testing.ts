@@ -1,10 +1,10 @@
 import { PlatformLocation } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../environments/environment.development';
-import { Sport } from '../models/event.model';
+import { SiteSport } from './sites';
 
 /** For specs: uses the addresses of production, with these sport sites on, for the current describe block. */
-export function useSites(...on: Sport[]): void {
+export function useSites(...on: SiteSport[]): void {
   const { appUrl, sportSites } = environment;
   beforeEach(() => {
     environment.appUrl = 'https://wivvus.com';

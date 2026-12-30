@@ -4,18 +4,19 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, ParamMap, Params, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AdminEvent, AdminEventFilters, AdminEventsPage } from '../../../models/admin-event.model';
+import { EVENT_NOUNS } from '../../../models/event.model';
 import { AdminListState, AdminService } from '../../../services/admin/admin.service';
 import { ApiService } from '../../../services/api/api.service';
 import { EventsLoadErrorComponent } from '../../event/loadError/eventsLoadError.component';
 import { HeaderComponent } from '../../header/header.component';
-import { SportIconComponent } from '../../event/sportIcon/sportIcon.component';
+import { SPORT_ICONS, SportIconComponent } from '../../event/sportIcon/sportIcon.component';
 import { AdminNavComponent } from '../nav/adminNav.component';
 import { formatEventDateTime } from '../../../utils/event-time';
 import { MAX_SEARCH, cleanSearch, count, pageCount, readPage } from '../../../utils/admin-list';
 import { parseSportFilter } from '../../../utils/sport-filter';
 import { SAME_PAGE } from '../../../utils/same-page';
 
-/** All runs and rides, for admins. The address holds the search and page. */
+/** The events of all sports, for admins. The address holds the search and page. */
 @Component({
   selector: 'admin-events',
   standalone: true,
@@ -25,6 +26,7 @@ import { SAME_PAGE } from '../../../utils/same-page';
 })
 export class AdminEventsComponent implements OnInit, OnDestroy {
   readonly maxSearch = MAX_SEARCH;
+  readonly icons = SPORT_ICONS;
   readonly formatDateTime = formatEventDateTime;
   /** What the list shows, from the address. */
   filters: AdminEventFilters = readFilters();
@@ -170,7 +172,7 @@ export class AdminEventsComponent implements OnInit, OnDestroy {
     ].filter(Boolean);
     const upcoming = new Date(event.start_time) > new Date();
     return [
-      `Delete the ${event.sport} “${event.name}” on ${formatEventDateTime(event)}?`,
+      `Delete the ${EVENT_NOUNS[event.sport]} “${event.name}” on ${formatEventDateTime(event)}?`,
       removed.length ? `This also removes from Wivvus:\n${removed.map(what => `- ${what}`).join('\n')}` : '',
       upcoming ? 'The organiser and everyone attending will get an email saying that it is cancelled.' : 'It has already started, so nobody will get an email.',
       'This cannot be undone.',

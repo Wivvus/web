@@ -13,6 +13,7 @@ import { EventFormFieldsComponent } from '../../event/form/eventFormFields.compo
 import { HeaderComponent } from '../../header/header.component';
 import { newCreationKey } from '../../../utils/creation-key';
 import { parseRouteLink } from '../../../utils/route-link';
+import { isKnownSport } from '../../../utils/sport-filter';
 import { gpxError, gpxUnchanged, RouteFileComponent } from '../routeFile/routeFile.component';
 
 /** Creates a ride, or edits an existing one if the route has an ID. In the admin panel that can be anyone's, including a past one. */
@@ -110,8 +111,8 @@ export class RideFormComponent implements OnInit, OnDestroy {
       error: (err) => {
         if (this.asAdmin) {
           this.admin.openList({ message: err.status === 404 ? "We couldn't find that ride." : "Sorry, we couldn't load that ride. Please try again." });
-        } else if (err.error?.sport === 'run') {
-          this.router.navigate(['/run', id, 'edit'], { replaceUrl: true });
+        } else if (isKnownSport(err.error?.sport)) {
+          this.router.navigate([`/${err.error.sport}`, id, 'edit'], { replaceUrl: true });
         } else {
           this.router.navigate(['/']);
         }

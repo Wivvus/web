@@ -67,7 +67,7 @@ describe('EventPageComponent', () => {
     });
   });
 
-  for (const sport of ['run', 'ride'] as Sport[]) {
+  for (const sport of ['run', 'ride'] as const) {
     describe(`for a ${sport}`, () => {
       const other = sport === 'run' ? /\brid(e|er|ers)\b/i : /\brun(ner|ners)?\b/i;
 

@@ -64,6 +64,13 @@ describe('AdminEventsComponent', () => {
     expect(text('.status')).toBe('2 events');
   });
 
+  it('names a padel event, and links to its form', async () => {
+    api.getAdminEvents.and.returnValue(pageOf([event({ sport: 'padel' })]));
+    await open();
+    expect(text('.event')).toMatch(/Padel, .*2099/);
+    expect(button('Edit').getAttribute('href')).toBe('/admin/padel/7/edit');
+  });
+
   it('keeps the search in the address', async () => {
     await open();
     expect(lastFilters()).toEqual({ search: '', sport: 'all', from: '', to: '', page: 1 });
@@ -207,6 +214,7 @@ describe('AdminEventsComponent', () => {
         [{}, [/^Delete the run “Hill reps” on .*2099/, /attendance of 3 people/, /organiser and everyone attending will get an email/, /cannot be undone/], /rating|GPX|nobody/],
         [{ sport: 'ride', start_time: '2020-07-01T09:30:00Z', attendee_count: 1, rating_count: 2, has_route: true },
           [/^Delete the ride/, /attendance of 1 person\n/, /2 ratings, which won't count for the organiser/, /uploaded GPX route/, /nobody will get an email/], /everyone attending/],
+        [{ sport: 'padel' }, [/^Delete the padel event “Hill reps” on/], /GPX/],
         [{ attendee_count: 0 }, [/The organiser and everyone attending/], /also removes/],
       ];
       await open();

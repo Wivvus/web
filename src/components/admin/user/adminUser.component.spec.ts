@@ -78,6 +78,13 @@ describe('AdminUserComponent', () => {
       ['/run/5', '/admin/run/5/edit', '/ride/6', '/admin/ride/6/edit']);
   });
 
+  it('names padel events, and links to their form', async () => {
+    api.getAdminUserEvents.and.returnValue(of({ events: [event({ sport: 'padel' })], total: 1, page: 1, per_page: 25 }));
+    await open();
+    expect(events()[0]).toMatch(/Upcoming padel event, .*2099/);
+    expect(el().querySelector('.event a[href="/admin/padel/5/edit"]')).not.toBeNull();
+  });
+
   it('goes through the pages of their events', async () => {
     await open();
     expect(text('admin-user-events .status')).toBe('26 events, page 1 of 2');

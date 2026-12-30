@@ -74,7 +74,7 @@
 </div>
 
 <div class="form-group">
-  <label class="form-label">Sign-up Options <span class="form-label-hint">(optional — adds choices beyond "Join this {{ sport }}")</span></label>
+  <label class="form-label">Sign-up Options <span class="form-label-hint">(optional — adds choices beyond "Join this {{ nouns[sport] }}")</span></label>
   <div class="options-list">
     <div class="option-row" *ngFor="let opt of optionTexts; let i = index; trackBy: trackByIndex">
       <span class="option-default-badge" *ngIf="i === 0">Default</span>
@@ -83,7 +83,7 @@
         type="text"
         [name]="'option_' + i"
         [(ngModel)]="optionTexts[i]"
-        [placeholder]="sport === 'ride' ? 'e.g. Short route, Long route…' : 'e.g. 5km, 10km, Half marathon…'"
+        [placeholder]="optionExamples[sport]"
       >
       <button type="button" class="btn-remove-option" (click)="removeOption(i)">✕</button>
     </div>

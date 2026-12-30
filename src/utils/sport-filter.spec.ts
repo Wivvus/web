@@ -25,8 +25,8 @@ describe('sport filter', () => {
   });
 
   it('leaves out events of sports that the website does not know', () => {
-    const events = ['run', 'padel', 'ride', undefined, null, '', 'Run', 'constructor'].map((sport, id) => ({ id, sport: sport as string | undefined }));
-    expect(knownEvents(events).map(({ id }) => id)).toEqual([0, 2, 3, 4]);
+    const events = ['run', 'chess', 'ride', undefined, null, '', 'Run', 'constructor', 'padel'].map((sport, id) => ({ id, sport: sport as string | undefined }));
+    expect(knownEvents(events).map(({ id }) => id)).toEqual([0, 2, 3, 4, 8]);
     expect(knownEvents([])).toEqual([]);
   });
 });

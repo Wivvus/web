@@ -5,4 +5,7 @@
   @if (sport !== 'run') {
     <a class="btn-create" routerLink="/ride/create">+ Ride</a>
   }
+  @if (!sport) {
+    <a class="btn-create" routerLink="/padel/create">+ Padel</a>
+  }
 </div>

@@ -126,7 +126,7 @@ describe('ApiService', () => {
   }
 
   describe('with events of a sport that the website does not know', () => {
-    const events = [{ id: 1, sport: 'run' }, { id: 2, sport: 'padel' }, { id: 3, sport: 'ride' }, { id: 4 }];
+    const events = [{ id: 1, sport: 'run' }, { id: 2, sport: 'chess' }, { id: 3, sport: 'ride' }, { id: 4 }];
     const known = [events[0], events[2], events[3]] as any[];
 
     it('leaves them out of the list, the map and the account page', () => {

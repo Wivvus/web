@@ -253,11 +253,13 @@ describe('RideFormComponent', () => {
       });
     }
 
-    it("sends a run to the run's edit page", () => {
-      api.getEvent.and.returnValue(throwError(() => ({ status: 404, error: { error: 'event not found', sport: 'run' } })));
-      open('7');
-      expect(router.navigate).toHaveBeenCalledOnceWith(['/run', 7, 'edit'], { replaceUrl: true });
-    });
+    for (const sport of ['run', 'padel']) {
+      it(`sends a ${sport} event to its own edit page`, () => {
+        api.getEvent.and.returnValue(throwError(() => ({ status: 404, error: { error: 'event not found', sport } })));
+        open('7');
+        expect(router.navigate).toHaveBeenCalledOnceWith([`/${sport}`, 7, 'edit'], { replaceUrl: true });
+      });
+    }
   });
 
   describe('in the admin panel', () => {

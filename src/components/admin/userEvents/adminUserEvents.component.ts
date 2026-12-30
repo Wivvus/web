@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AdminEvent, AdminEventsPage } from '../../../models/admin-event.model';
+import { EVENT_NOUNS } from '../../../models/event.model';
 import { AdminService, AdminUsersState } from '../../../services/admin/admin.service';
 import { ApiService } from '../../../services/api/api.service';
 import { count, pageCount } from '../../../utils/admin-list';
@@ -82,6 +83,6 @@ export class AdminUserEventsComponent implements OnInit, OnDestroy {
   }
 
   kind(event: AdminEvent): string {
-    return new Date(event.start_time) > new Date() ? `Upcoming ${event.sport}` : `Past ${event.sport}`;
+    return `${new Date(event.start_time) > new Date() ? 'Upcoming' : 'Past'} ${EVENT_NOUNS[event.sport]}`;
   }
 }

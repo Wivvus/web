@@ -1,12 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { Meta, Title } from '@angular/platform-browser';
-import { Event, Sport } from '../../models/event.model';
+import { Event } from '../../models/event.model';
 import { environment } from '../../environments/environment.development';
 import { formatRideType, formatSpeed } from '../../utils/event-stats';
 import { formatEventDate } from '../../utils/event-time';
+import { SiteSport } from '../../utils/sites';
 
-export function homeTitle(sport: Sport | null): string {
+export function homeTitle(sport: SiteSport | null): string {
   return sport ? `${sport === 'run' ? 'Runs' : 'Rides'} | Wivvus` : 'Wivvus';
 }
 
@@ -31,7 +32,7 @@ export class SeoService {
   }
 
   /** For the home page, which has the same address for search engines on every site. */
-  setDefault(sport: Sport | null = null): void {
+  setDefault(sport: SiteSport | null = null): void {
     const events = sport ? `${sport}s` : 'runs and rides';
     const title = homeTitle(sport);
     this.title.setTitle(title);

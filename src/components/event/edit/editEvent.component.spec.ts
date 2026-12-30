@@ -113,9 +113,20 @@ describe('EditEventComponent', () => {
     });
   });
 
-  it("sends a ride to the ride's edit page", () => {
-    api.getEvent.and.returnValue(throwError(() => ({ status: 404, error: { error: 'event not found', sport: 'ride' } })));
-    TestBed.createComponent(EditEventComponent).detectChanges();
-    expect(router.navigate).toHaveBeenCalledOnceWith(['/ride', 7, 'edit'], { replaceUrl: true });
+  for (const [sport, target] of [['ride', ['/ride', 7, 'edit']], ['padel', ['/padel', 7, 'edit']]] as const) {
+    it(`sends a ${sport} event to its own edit page`, () => {
+      api.getEvent.and.returnValue(throwError(() => ({ status: 404, error: { error: 'event not found', sport } })));
+      TestBed.createComponent(EditEventComponent).detectChanges();
+      expect(router.navigate).toHaveBeenCalledOnceWith([...target], { replaceUrl: true });
+    });
+  }
+
+  it('goes home for an event that is gone, or of a sport that the website does not know', () => {
+    for (const error of [{ error: 'event not found' }, { error: 'event not found', sport: 'chess' }]) {
+      router.navigate.calls.reset();
+      api.getEvent.and.returnValue(throwError(() => ({ status: 404, error })));
+      TestBed.createComponent(EditEventComponent).detectChanges();
+      expect(router.navigate).toHaveBeenCalledOnceWith(['/']);
+    }
   });
 });

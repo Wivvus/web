@@ -10,6 +10,7 @@ import { Event } from '../../../models/event.model';
 import { EventFormFieldsComponent } from '../form/eventFormFields.component';
 import { HeaderComponent } from '../../header/header.component';
 import { MetricsService } from '../../../services/metrics/metrics.service';
+import { isKnownSport } from '../../../utils/sport-filter';
 
 /** Edits a run. In the admin panel this can be anyone's, including a past one. */
 @Component({
@@ -61,8 +62,8 @@ export class EditEventComponent implements OnInit, OnDestroy {
       error: (err) => {
         if (this.asAdmin) {
           this.admin.openList({ message: err.status === 404 ? "We couldn't find that run." : "Sorry, we couldn't load that run. Please try again." });
-        } else if (err.error?.sport === 'ride') {
-          this.router.navigate(['/ride', id, 'edit'], { replaceUrl: true });
+        } else if (isKnownSport(err.error?.sport)) {
+          this.router.navigate([`/${err.error.sport}`, id, 'edit'], { replaceUrl: true });
         } else {
           this.router.navigate(['/']);
         }

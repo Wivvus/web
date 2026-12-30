@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { SSR_RESPONSE } from '../../tokens/ssr.tokens';
-import { Sport } from '../../models/event.model';
+import { SiteSport } from '../../utils/sites';
 import { useSites, visit } from '../../utils/sites.testing';
 import { SiteService } from '../site/site.service';
 import { SportRedirectService } from './sport-redirect.service';
@@ -36,7 +36,7 @@ describe('SportRedirectService', () => {
     expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 
-  for (const [name, on, target] of [['the other site', ['run', 'ride'], 'https://cycle.wivvus.com'], ['the main site if the other one is off', ['run'], 'https://wivvus.com']] as [string, Sport[], string][]) {
+  for (const [name, on, target] of [['the other site', ['run', 'ride'], 'https://cycle.wivvus.com'], ['the main site if the other one is off', ['run'], 'https://wivvus.com']] as [string, SiteSport[], string][]) {
     describe(`on a sport site, goes to ${name}`, () => {
       useSites(...on);
       for (const [url, path] of [['/7?attend=true&option=2', '/ride/7?attend=true&option=2'], ['/run/7', '/ride/7'], ['/run/7/review', '/ride/7/review']]) {

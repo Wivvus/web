@@ -15,6 +15,7 @@ import { EventReviewComponent } from '../components/event/review/eventReview.com
 import { EventsListComponent } from '../components/event/list/eventsList.component';
 import { LoginComponent } from '../components/login/login.component';
 import { NotFoundComponent } from '../components/not-found/notFound.component';
+import { PadelFormComponent } from '../components/padel/form/padelForm.component';
 import { RegisterComponent } from '../components/register/register.component';
 import { RideDetailComponent } from '../components/ride/detail/rideDetail.component';
 import { RideFormComponent } from '../components/ride/form/rideForm.component';
@@ -68,7 +69,7 @@ describe('Routes', () => {
   const mainPages: [string, unknown][] = [
     ['/login', LoginComponent], ['/register', RegisterComponent], ['/set-password', SetPasswordComponent],
     ['/auth/google/callback', AuthGoogleCallbackComponent], ['/account', AccountComponent], ['/admin', AdminEventsComponent],
-    ['/admin/run/7/edit', EditEventComponent], ['/admin/ride/7/edit', RideFormComponent],
+    ['/admin/run/7/edit', EditEventComponent], ['/admin/ride/7/edit', RideFormComponent], ['/admin/padel/7/edit', PadelFormComponent],
     ['/admin/users', AdminUsersComponent], ['/admin/user/7', AdminUserComponent],
   ];
   const sportPages: [string, unknown][] = [
@@ -76,6 +77,8 @@ describe('Routes', () => {
     ['/ride/create', RideFormComponent], ['/ride/7/edit', RideFormComponent], ['/ride/7/review', EventReviewComponent], ['/ride/7', RideDetailComponent],
     ['/events/create', CreateEventComponent], ['/events/7/edit', EditEventComponent], ['/events/7', EventDetailComponent],
   ];
+
+  const padelPages: [string, unknown][] = [['/padel/create', PadelFormComponent], ['/padel/7/edit', PadelFormComponent]];
 
   describe('to the cookie page', () => {
     useSites('run', 'ride');
@@ -97,7 +100,7 @@ describe('Routes', () => {
       for (const host of hosts) {
         it(`has all pages on ${host}, but no short links`, async () => {
           start(host);
-          for (const [url, page] of [...mainPages, ...sportPages]) expect(await open(url)).withContext(url).toBe(page as any);
+          for (const [url, page] of [...mainPages, ...sportPages, ...padelPages]) expect(await open(url)).withContext(url).toBe(page as any);
           expect(await open('/')).toBe(EventsListComponent);
           expect(TestBed.inject(Title).getTitle()).toBe('Wivvus');
           for (const url of ['/7', '/admin/run/7', '/admin/user', '/admin/users/7']) expect(await open(url)).withContext(url).toBe(NotFoundComponent);
@@ -131,6 +134,10 @@ describe('Routes', () => {
         for (const [url] of sportPages.filter(([url]) => !isOurs(url))) {
           expect((await leaveTo(`${url}?x=1`)).href).toBe(`${other}${url.replace('/events/', '/run/')}?x=1`);
         }
+      });
+
+      it('sends padel, which has no site of its own, to the main site', async () => {
+        for (const [url] of padelPages) expect((await leaveTo(`${url}?x=1`)).href).toBe(`https://wivvus.com${url}?x=1`);
       });
 
       it('sends login and account pages to the main site, to return to the current page', async () => {

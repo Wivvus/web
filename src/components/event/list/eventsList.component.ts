@@ -77,7 +77,7 @@ export class EventsListComponent implements OnInit {
   }
 
   get emptyMessage(): string {
-    const events = { all: 'events', run: 'runs', ride: 'rides' }[this.sport];
+    const events = { all: 'events', run: 'runs', ride: 'rides', padel: 'padel events' }[this.sport];
     return Object.keys(this.activeFilters).length > 0
       ? `No ${events} match your filters.`
       : `No ${events} yet. Be the first to create one!`;

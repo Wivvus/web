@@ -1,7 +1,7 @@
 import { Component, ElementRef, Input, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Event, Sport } from '../../../models/event.model';
+import { EVENT_NOUNS, Event, Sport } from '../../../models/event.model';
 import { MapComponent, LatLng } from '../../map/map.component';
 import { limitError } from '../../../utils/event-limit';
 import { eventLocalParts } from '../../../utils/event-time';
@@ -22,6 +22,13 @@ export class EventFormFieldsComponent implements OnInit {
   @Input({ required: true }) event!: Event;
   @Input() sport: Sport = 'run';
   @Input() mapWidth?: number;
+
+  readonly nouns = EVENT_NOUNS;
+  readonly optionExamples: Record<Sport, string> = {
+    run: 'e.g. 5km, 10km, Half marathon…',
+    ride: 'e.g. Short route, Long route…',
+    padel: 'e.g. Left side, Right side…',
+  };
 
   startDate: string = "";
   startTime: string = "";

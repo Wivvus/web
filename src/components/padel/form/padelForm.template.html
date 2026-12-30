@@ -11,7 +11,7 @@
     <h1 class="page-title">{{ id === null ? 'Create Padel Event' : 'Edit Padel Event' }}</h1>
     <form class="padel-form" (ngSubmit)="onSubmit()">
       <event-form-fields [event]="event" sport="padel">
-        <div class="form-row">
+        <div class="form-row form-row-wrap">
           <div class="form-group">
             <label class="form-label" for="level">Level</label>
             <select class="form-input" id="level" name="level" [(ngModel)]="padel.level">

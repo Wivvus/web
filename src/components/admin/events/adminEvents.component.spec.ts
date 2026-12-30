@@ -133,6 +133,17 @@ describe('AdminEventsComponent', () => {
     expect(names()).toEqual(['Hill reps']);
   });
 
+  it('can go past a page with only events that are left out', async () => {
+    api.getAdminEvents.and.callFake(({ page }) => pageOf(page === 2 ? [] : [event()], { page, total: 60 }));
+    await open('/admin?page=2');
+    expect(names()).toEqual([]);
+    expect(text('.status')).toBe('60 events, page 2 of 3');
+    expect(button('Previous page')).toBeDefined();
+    await press('Next page');
+    expect(url()).toBe('/admin?page=3');
+    expect(names()).toEqual(['Hill reps']);
+  });
+
   it('says that there is nothing', async () => {
     api.getAdminEvents.and.returnValue(pageOf([]));
     await open();

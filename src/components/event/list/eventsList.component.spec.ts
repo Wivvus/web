@@ -1,3 +1,5 @@
+import { HttpClient, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -172,4 +174,15 @@ describe('EventsListComponent', () => {
       });
     });
   }
+
+  it('shows runs and rides as usual if the API also has a sport that the website does not know', async () => {
+    TestBed.overrideProvider(ApiService, { useFactory: (http: HttpClient) => new ApiService(http), deps: [HttpClient] } as any);
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    await open('/');
+    TestBed.inject(HttpTestingController).expectOne(({ url }) => url.includes('/events?'))
+      .flush([{ ...event(1, 'run'), sport: 'padel', name: 'Padel 1' }, event(2, 'run'), event(3, 'ride')]);
+    harness.detectChanges();
+    expect(texts('.event-name')).toEqual(['run 2', 'ride 3']);
+    expect(Array.from(harness.routeNativeElement!.querySelectorAll('.event-name svg')).map(icon => icon.getAttribute('aria-label'))).toEqual(['Run', 'Ride']);
+  });
 });

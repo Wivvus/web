@@ -1,5 +1,5 @@
 import { Event, EventFilters } from '../models/event.model';
-import { eventsOfSport, filtersForSport, parseSportFilter } from './sport-filter';
+import { eventsOfSport, filtersForSport, knownEvents, parseSportFilter } from './sport-filter';
 
 describe('sport filter', () => {
   it('falls back to all sports', () => {
@@ -22,5 +22,11 @@ describe('sport filter', () => {
     expect(eventsOfSport([run, ride, unknown], 'all')).toEqual([run, ride, unknown]);
     expect(eventsOfSport([run, ride, unknown], 'run')).toEqual([run, unknown]);
     expect(eventsOfSport([run, ride, unknown], 'ride')).toEqual([ride]);
+  });
+
+  it('leaves out events of sports that the website does not know', () => {
+    const events = ['run', 'padel', 'ride', undefined, null, '', 'Run', 'constructor'].map((sport, id) => ({ id, sport: sport as string | undefined }));
+    expect(knownEvents(events).map(({ id }) => id)).toEqual([0, 2, 3, 4]);
+    expect(knownEvents([])).toEqual([]);
   });
 });

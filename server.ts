@@ -7,6 +7,7 @@ import bootstrap from './src/main.server';
 import { SSR_RESPONSE } from './src/tokens/ssr.tokens';
 import { environment } from './src/environments/environment.development';
 import { mainUrlFor, siteUrlFor, sportOfHost } from './src/utils/sites';
+import { knownEvents } from './src/utils/sport-filter';
 
 const SITEMAP_TTL_MS = 60 * 60 * 1000;
 let sitemapCache: { xml: string; at: number } | null = null;
@@ -23,8 +24,8 @@ async function buildSitemap(): Promise<string> {
   const res = await fetch(`${apiUrl}/events`);
   if (!res.ok) throw new Error(`GET /events returned ${res.status}`);
   const events = await res.json() as Array<{ id: number; sport?: string }>;
-  const eventUrls = events.map(e =>
-    `<url><loc>${siteUrl}/${e.sport === 'ride' ? 'ride' : 'run'}/${e.id}</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>`
+  const eventUrls = knownEvents(events).map(e =>
+    `<url><loc>${siteUrl}/${e.sport ?? 'run'}/${e.id}</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>`
   );
 
   const urls = [...staticUrls, ...eventUrls].join('');

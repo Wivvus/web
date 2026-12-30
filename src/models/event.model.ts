@@ -3,7 +3,10 @@ export interface EventOption {
   text: string;
 }
 
-export type Sport = 'run' | 'ride';
+/** The sports that this version of the website knows. The API may have more: see knownEvents. */
+export const SPORTS = ['run', 'ride'] as const;
+
+export type Sport = typeof SPORTS[number];
 
 /** Which sports to list. */
 export type SportFilter = Sport | 'all';

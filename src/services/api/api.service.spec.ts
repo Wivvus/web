@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from '../../environments/environment.development';
+import { AdminEventsPage } from '../../models/admin-event.model';
 import { Event } from '../../models/event.model';
 import { ApiService } from './api.service';
 
@@ -123,4 +124,32 @@ describe('ApiService', () => {
       expect(http.expectOne({ method: 'POST', url: `${url}/rate` }).request.body).toEqual({ score: 5, comment: 'Great' });
     });
   }
+
+  describe('with events of a sport that the website does not know', () => {
+    const events = [{ id: 1, sport: 'run' }, { id: 2, sport: 'padel' }, { id: 3, sport: 'ride' }, { id: 4 }];
+    const known = [events[0], events[2], events[3]] as any[];
+
+    it('leaves them out of the list, the map and the account page', () => {
+      const bbox = { latMin: 1, latMax: 2, lngMin: 3, lngMax: 4 };
+      for (const request of [api.getEvents(), api.getEvents(bbox), api.getUserEvents()]) {
+        let result: Event[] | undefined;
+        request.subscribe(answer => result = answer);
+        http.expectOne(({ method }) => method === 'GET').flush(events);
+        expect(result).toEqual(known);
+      }
+    });
+
+    it('leaves them out of the lists for admins, but not out of the total', () => {
+      for (const request of [
+        api.getAdminEvents({ search: '', sport: 'all', from: '', to: '', page: 2 }),
+        api.getAdminUserEvents(7, 'organiser', 2),
+        api.getAdminUserEvents(7, 'attendee', 2),
+      ]) {
+        let result: AdminEventsPage | undefined;
+        request.subscribe(answer => result = answer);
+        http.expectOne(({ method }) => method === 'GET').flush({ events, total: 29, page: 2, per_page: 25 });
+        expect(result).toEqual({ events: known, total: 29, page: 2, per_page: 25 });
+      }
+    });
+  });
 });

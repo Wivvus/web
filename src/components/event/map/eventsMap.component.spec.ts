@@ -1,3 +1,4 @@
+import { HttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
 import * as leaflet from 'leaflet';
@@ -94,6 +95,16 @@ describe('EventsMapComponent', () => {
     component.markers.get(3).openPopup();
     expect(Array.from(container.querySelectorAll('.leaflet-popup span[style*="border-radius"]')).map(s => s.textContent)).toEqual(['40 km', '25 km/h', 'Road']);
     expect(container.querySelector('.leaflet-popup a[href="/ride/3"]')).not.toBeNull();
+  });
+
+  it('shows runs and rides as usual if the API also has a sport that the website does not know', () => {
+    const answer = [{ ...run(4), sport: 'padel' }, run(1), ride(3)];
+    const api = new ApiService({ get: () => of(answer) } as unknown as HttpClient);
+    getEvents.and.callFake((...args: Parameters<ApiService['getEvents']>) => api.getEvents(...args));
+    component.ngOnChanges();
+    expect(Array.from(component.markers.keys())).toEqual([1, 3]);
+    expect(Array.from(container.querySelectorAll('.leaflet-marker-icon')).map(m => m.getAttribute('aria-label'))).toEqual(['Run: Run 1', 'Ride: Ride 3']);
+    expect(component.loadFailed).toBeFalse();
   });
 
   it('removes markers of other sports at once when the sport changes, keeping open popups', () => {

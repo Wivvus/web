@@ -1,10 +1,12 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { AdminEventFilters, AdminEventsPage } from '../../models/admin-event.model';
 import { AdminUser, AdminUserDetails, AdminUsersPage } from '../../models/admin-user.model';
 import { environment } from '../../environments/environment.development';
 import { Event, EventFilters, GpxSummary, RatingInfo, RatingInfoWithEvent, Sport, SportFilter } from '../../models/event.model';
+import { knownEvents } from '../../utils/sport-filter';
+
 export interface UserData {
   message: string;
   user: {
@@ -52,7 +54,7 @@ export class ApiService {
     if (filters?.minLength) parts.push(`min_length=${filters.minLength}`);
     if (filters?.maxLength) parts.push(`max_length=${filters.maxLength}`);
     if (filters?.dateFrom) parts.push(`date_from=${filters.dateFrom}`);
-    return this.http.get<Event[]>(`${this.apiUrl}/events?${parts.join('&')}`);
+    return this.http.get<Event[]>(`${this.apiUrl}/events?${parts.join('&')}`).pipe(map(knownEvents));
   }
 
   getEvent(id: number, sport: Sport = 'run'): Observable<Event> {
@@ -81,12 +83,12 @@ export class ApiService {
     if (search) parts.push(`q=${encodeURIComponent(search)}`);
     if (from) parts.push(`date_from=${from}`);
     if (to) parts.push(`date_to=${to}`);
-    return this.http.get<AdminEventsPage>(`${this.apiUrl}/admin/events?${parts.join('&')}`);
+    return this.http.get<AdminEventsPage>(`${this.apiUrl}/admin/events?${parts.join('&')}`).pipe(map(knownEventsOfPage));
   }
 
   /** The events that a user organises, or those of others that they attend. */
   getAdminUserEvents(userId: number, role: 'organiser' | 'attendee', page: number): Observable<AdminEventsPage> {
-    return this.http.get<AdminEventsPage>(`${this.apiUrl}/admin/events?${role}=${userId}&page=${page}`);
+    return this.http.get<AdminEventsPage>(`${this.apiUrl}/admin/events?${role}=${userId}&page=${page}`).pipe(map(knownEventsOfPage));
   }
 
   /** The search isn't in the address, because it can be an email address and the API logs addresses. */
@@ -201,7 +203,7 @@ export class ApiService {
   }
 
   getUserEvents(): Observable<Event[]> {
-    return this.http.get<Event[]>(`${this.apiUrl}/user/events`);
+    return this.http.get<Event[]>(`${this.apiUrl}/user/events`).pipe(map(knownEvents));
   }
 
   /**
@@ -210,4 +212,9 @@ export class ApiService {
   healthCheck(): Observable<{ status: string }> {
     return this.http.get<{ status: string }>(`${this.apiUrl}/health`);
   }
+}
+
+/** The total still counts the events that are left out, as the API's pages do. */
+function knownEventsOfPage(page: AdminEventsPage): AdminEventsPage {
+  return { ...page, events: knownEvents(page.events) };
 }

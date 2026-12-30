@@ -85,6 +85,8 @@ The login, account and admin pages are only on wivvus.com: on a sport site, `mai
 - Two auth paths: Google OAuth2 redirect flow (via `startGoogleLogin()` + callback component, with a random `state` that is checked on return) and email/password
 - `X-Auth-Provider` header sent with requests so backend knows which token type to verify
 
+**Unknown sports:** the API can have events of a sport that this version of the website doesn't know, such as in a page opened before a release. `ApiService` and the sitemap leave them out with `knownEvents`; do the same in any new list of events. `SPORTS` in `event.model.ts` lists the sports that the website knows, and `sites.ts` those that have their own site.
+
 **Limit on the number of people:** `max_attendees`, for every sport. `utils/event-limit.ts` says whether an event is full and has the texts about it; use it everywhere instead of comparing the numbers. The API decides who gets the last place, and answers 409 to everyone else.
 
 **Styling:** LESS with CSS custom properties defined globally (`--red`, `--yellow`, `--font`, `--radius-sm`, `--shadow-sm`, etc.). Component styles are scoped via Angular's view encapsulation.

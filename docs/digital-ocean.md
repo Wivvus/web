@@ -87,7 +87,7 @@ https://wivvus-web-xxxx.ondigitalocean.app
 
 1. In the App settings, go to **Domains → Add Domain**.
 2. Enter your domain (e.g. `wivvus.com`).
-   For run.wivvus.com and cycle.wivvus.com, follow [sport-sites.md](sport-sites.md) as well.
+   For run.wivvus.com, cycle.wivvus.com and padel.wivvus.com, follow [sport-sites.md](sport-sites.md) as well.
 3. Add a CNAME record in your DNS provider pointing to the App Platform URL.
 4. App Platform provisions a Let's Encrypt certificate automatically.
 

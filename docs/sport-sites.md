@@ -1,11 +1,11 @@
-# Sport sites: run.wivvus.com and cycle.wivvus.com
+# Sport sites: run.wivvus.com, cycle.wivvus.com and padel.wivvus.com
 
-run.wivvus.com shows only runs and cycle.wivvus.com only rides. wivvus.com shows the events of all sports, including padel, which has no site of its own. All three are the same app, which reads the sport from the hostname. Each sport site has its own switch in `src/environments/environment.ts`, and both are off to begin with.
+run.wivvus.com shows only runs, cycle.wivvus.com only rides and padel.wivvus.com only padel events. wivvus.com shows the events of all sports. All four are the same app, which reads the sport from the hostname. Each sport site has its own switch in `src/environments/environment.ts`, and all are off to begin with.
 
 | | Site off | Site on |
 |---|---|---|
-| Every page on it | Goes to the same page on wivvus.com (302) | Shows the app, for that sport only |
-| Share links | `run.wivvus.com/7`, `wivvus.com/ride/7` | `run.wivvus.com/7`, `cycle.wivvus.com/7` |
+| Every page on it | Goes to the same page on wivvus.com (302), and the home page to the sport's tab | Shows the app, for that sport only |
+| Share links | `run.wivvus.com/7`, `wivvus.com/ride/7`, `wivvus.com/padel/7` | `run.wivvus.com/7`, `cycle.wivvus.com/7`, `padel.wivvus.com/7` |
 
 Login and account pages are always on wivvus.com, so **Google needs no changes**: its redirect address stays `https://wivvus.com/auth/google/callback`. Links in emails, search results and the sitemap also stay on wivvus.com, so the API's `APP_URL` and the web app's `CANONICAL_URL` stay `https://wivvus.com`.
 
@@ -13,7 +13,7 @@ Login and account pages are always on wivvus.com, so **Google needs no changes**
 
 ## Switching a site on
 
-Do the steps in this order, for one site at a time. Nothing changes for visitors until step 4. The examples are for cycle.wivvus.com; run.wivvus.com already has a domain, so check steps 1 and 2 for it rather than repeating them.
+Do the steps in this order, for one site at a time. Nothing changes for visitors until step 4. The examples are for cycle.wivvus.com. All three sites already have a domain, so check steps 1 and 2 rather than repeating them.
 
 ### 1. Add the domain to the web app
 

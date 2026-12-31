@@ -7,6 +7,7 @@ export const environment = {
   sportSites: {
     run: { url: 'https://run.wivvus.com', enabled: false },
     ride: { url: 'https://cycle.wivvus.com', enabled: false },
+    padel: { url: 'https://padel.wivvus.com', enabled: false },
   },
   posthogKey: 'phc_vVksfmPZRSeioYMrgEUjgkvzXZ5C8EEMuxqBYkGi9bZK',
   posthogHost: 'https://eu.posthog.com'

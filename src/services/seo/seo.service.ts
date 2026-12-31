@@ -1,14 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { Meta, Title } from '@angular/platform-browser';
-import { Event } from '../../models/event.model';
+import { EVENT_NOUNS, Event, SPORT_CHOICES, Sport } from '../../models/event.model';
 import { environment } from '../../environments/environment.development';
 import { formatPadelLength, formatPadelLevel, formatRideType, formatSpeed } from '../../utils/event-stats';
 import { eventEndTime, formatEventDate } from '../../utils/event-time';
-import { SiteSport } from '../../utils/sites';
 
-export function homeTitle(sport: SiteSport | null): string {
-  return sport ? `${sport === 'run' ? 'Runs' : 'Rides'} | Wivvus` : 'Wivvus';
+export function homeTitle(sport: Sport | null): string {
+  return sport ? `${SPORT_CHOICES[sport]} | Wivvus` : 'Wivvus';
 }
 
 @Injectable({ providedIn: 'root' })
@@ -32,8 +31,8 @@ export class SeoService {
   }
 
   /** For the home page, which has the same address for search engines on every site. */
-  setDefault(sport: SiteSport | null = null): void {
-    const events = sport ? `${sport}s` : 'runs, rides and padel events';
+  setDefault(sport: Sport | null = null): void {
+    const events = sport ? `${EVENT_NOUNS[sport]}s` : 'runs, rides and padel events';
     const title = homeTitle(sport);
     this.title.setTitle(title);
     this.setTags({ title, description: `Find and join local ${events} near you.`, url: environment.appUrl });

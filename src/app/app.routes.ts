@@ -173,6 +173,7 @@ export const routes: Routes = [
   // Short links, only on the sport sites
   { path: ':id', component: EventDetailComponent, title: 'Event', canMatch: [shortLink('run')] },
   { path: ':id', component: RideDetailComponent, title: 'Ride', canMatch: [shortLink('ride')] },
+  { path: ':id', component: PadelDetailComponent, title: 'Padel event', canMatch: [shortLink('padel')] },
 
   // Legacy redirects
   { path: 'events/create', redirectTo: 'run/create', pathMatch: 'full' },

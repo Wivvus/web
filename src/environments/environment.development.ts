@@ -7,6 +7,7 @@ export const environment = {
   sportSites: {
     run: { url: 'http://run.localhost:4000', enabled: false },
     ride: { url: 'http://cycle.localhost:4000', enabled: false },
+    padel: { url: 'http://padel.localhost:4000', enabled: false },
   },
   posthogKey: '',
   posthogHost: 'https://app.posthog.com'

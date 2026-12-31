@@ -21,7 +21,7 @@ describe('Shared cookies', () => {
   describe('on our sites', () => {
     useSites();
 
-    for (const hostname of ['wivvus.com', 'run.wivvus.com', 'cycle.wivvus.com']) {
+    for (const hostname of ['wivvus.com', 'run.wivvus.com', 'cycle.wivvus.com', 'padel.wivvus.com']) {
       it(`are shared when set on ${hostname}`, () => {
         expect(sharedCookie('test', 'v', 60, { protocol: 'https:', hostname }))
           .toBe('__Secure-test=v; Path=/; Max-Age=60; SameSite=Lax; Domain=wivvus.com; Secure');

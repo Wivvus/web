@@ -11,7 +11,7 @@ const padel: PadelDetails = {
 describe('SeoService', () => {
   const content = (selector: string) => document.querySelector(selector)?.getAttribute('content');
 
-  for (const [sport, title, events] of [[null, 'Wivvus', 'runs, rides and padel events'], ['run', 'Runs | Wivvus', 'runs'], ['ride', 'Rides | Wivvus', 'rides']] as const) {
+  for (const [sport, title, events] of [[null, 'Wivvus', 'runs, rides and padel events'], ['run', 'Runs | Wivvus', 'runs'], ['ride', 'Rides | Wivvus', 'rides'], ['padel', 'Padel | Wivvus', 'padel events']] as const) {
     it(`describes the home page for ${events}, always as the page of the main site`, () => {
       TestBed.inject(SeoService).setDefault(sport);
       expect(document.title).toBe(title);

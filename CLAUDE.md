@@ -50,7 +50,7 @@ make start-postgres
 - `src/environments/` — `environment.development.ts` is used in source imports; Angular's `fileReplacements` in `angular.json` swaps it for `environment.ts` during production builds. **Do not change the import path.**
 - `src/guards/auth/` — `authGuard` for route protection
 
-**Sites:** wivvus.com has all sports. run.wivvus.com and cycle.wivvus.com have one each (`SiteSport`), and are switched on in `src/environments` (see [docs/sport-sites.md](docs/sport-sites.md)). `src/utils/sites.ts` maps exact hostnames to sports, and gives the other sports, such as padel, the main site; never use the Host header itself. `SiteService` says which site this is and goes to the others. While a sport site is off, `server.ts` redirects everything on it to wivvus.com. Canonical URLs, the sitemap and links in emails always use wivvus.com.
+**Sites:** wivvus.com has all sports. run.wivvus.com, cycle.wivvus.com and padel.wivvus.com have one each, and are switched on in `src/environments` (see [docs/sport-sites.md](docs/sport-sites.md)). `src/utils/sites.ts` maps exact hostnames to sports; never use the Host header itself. `SiteService` says which site this is and goes to the others. While a sport site is off, `server.ts` redirects everything on it to wivvus.com. Canonical URLs, the sitemap and links in emails always use wivvus.com.
 
 **Routing** (`src/app/app.routes.ts`):
 - `/` — EventsListComponent (map + list); `?sport=run`, `?sport=ride` or `?sport=padel` selects a tab, otherwise all sports are shown. `filtersForSport` decides which filters count on each tab; the others are remembered but not sent. A sport site has no tabs and only its own sport.
@@ -73,7 +73,7 @@ make start-postgres
 - `/login`, `/register`, `/set-password` — auth flows
 - `/auth/google/callback` — OAuth2 code exchange
 
-The login, account and admin pages are only on wivvus.com: on a sport site, `mainSiteGuard` goes there with a `returnUrl`. Likewise `sportGuard` sends the pages of other sports to their own site, or to wivvus.com if they have none.
+The login, account and admin pages are only on wivvus.com: on a sport site, `mainSiteGuard` goes there with a `returnUrl`. Likewise `sportGuard` sends the pages of other sports to their own site, or to wivvus.com if that is off.
 
 **Auth flow:**
 - The login is in a cookie that wivvus.com shares with the sport sites (`login-storage.ts`): the token, provider and picture. Everything else comes from the token. Elsewhere, such as on localhost, the cookie is only for that host. Logins from before are moved from `localStorage`.
@@ -86,7 +86,7 @@ The login, account and admin pages are only on wivvus.com: on a sport site, `mai
 - Two auth paths: Google OAuth2 redirect flow (via `startGoogleLogin()` + callback component, with a random `state` that is checked on return) and email/password
 - `X-Auth-Provider` header sent with requests so backend knows which token type to verify
 
-**Unknown sports:** the API can have events of a sport that this version of the website doesn't know, such as in a page opened before a release. `ApiService` and the sitemap leave them out with `knownEvents`; do the same in any new list of events. `SPORTS` in `event.model.ts` lists the sports that the website knows, and `SITE_SPORTS` in `sites.ts` those that have their own site. "Not a run" doesn't mean a ride: name the sport that something is for, and use `EVENT_NOUNS` to call an event something in a sentence, and `SPORT_CHOICES` for tabs and other choices between sports.
+**Unknown sports:** the API can have events of a sport that this version of the website doesn't know, such as in a page opened before a release. `ApiService` and the sitemap leave them out with `knownEvents`; do the same in any new list of events. `SPORTS` in `event.model.ts` lists the sports that the website knows, and each needs a site in `sportSites` in `src/environments`, on or off. "Not a run" doesn't mean a ride: name the sport that something is for, and use `EVENT_NOUNS` to call an event something in a sentence, and `SPORT_CHOICES` for tabs and other choices between sports.
 
 **Sign-up options:** `sign_up_options`, for every sport: all the ways to join, each with a `text`, `max_attendees` and, for padel, `price_per_player`. There is always at least one. The text is only empty if there is a single one, which then has no `id` and is shown as an ordinary button to join.
 - `utils/event-limit.ts` says whether an option or the whole event is full, and has the texts about it; use it everywhere instead of comparing the numbers. An event is only full if every option is. The API decides who gets the last place, and answers 409 to everyone else, or 400 if the option is gone. The page then reloads the options with the attendance

@@ -209,6 +209,7 @@ describe('AuthService login', () => {
       auth.handleLocalAuthResponse(testToken(), user);
       expect(auth.returnAddress('https://run.wivvus.com/run/7?attend=true&option=2')).toBe('https://wivvus.com/run/7?attend=true&option=2');
       expect(auth.returnAddress('https://cycle.wivvus.com/7')).toBe('https://wivvus.com/ride/7');
+      expect(auth.returnAddress('https://padel.wivvus.com/7')).toBe('https://wivvus.com/padel/7');
       expect(auth.returnAddress('https://wivvus.com/run/7')).toBe('https://wivvus.com/run/7');
       expect(auth.returnAddress('/run/7')).toBe('/run/7');
     });

@@ -109,10 +109,10 @@ describe('EventPageComponent', () => {
         expect(new URL(page.googleCalendarUrl!).searchParams.get('details')).toBe(`https://wivvus.com/${sport}/7`);
       });
 
-      if (sport !== 'padel') it("shares the address on the sport's site when it is on", () => {
+      it("shares the address on the sport's site when it is on", () => {
         environment.sportSites[sport].enabled = true;
         open(sport);
-        expect(fixture.componentInstance.shareUrl).toBe(`https://${sport === 'run' ? 'run' : 'cycle'}.wivvus.com/7`);
+        expect(fixture.componentInstance.shareUrl).toBe(`https://${{ run: 'run', ride: 'cycle', padel: 'padel' }[sport]}.wivvus.com/7`);
         expect(new URL(fixture.componentInstance.googleCalendarUrl!).searchParams.get('details')).toBe(`https://wivvus.com/${sport}/7`);
       });
 

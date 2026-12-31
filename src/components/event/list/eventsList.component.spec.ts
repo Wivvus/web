@@ -7,7 +7,7 @@ import { Subject } from 'rxjs';
 import { ApiService } from '../../../services/api/api.service';
 import { AuthService } from '../../../services/authentication/auth.service';
 import { MetricsService } from '../../../services/metrics/metrics.service';
-import { Event, Sport } from '../../../models/event.model';
+import { EVENT_NOUNS, Event, Sport } from '../../../models/event.model';
 import { useSites, visit } from '../../../utils/sites.testing';
 import { EventsListComponent } from './eventsList.component';
 
@@ -213,17 +213,17 @@ describe('EventsListComponent', () => {
     expect(texts('.btn-create')).toEqual(['+ Run', '+ Ride', '+ Padel']);
   });
 
-  for (const [host, sport, other, create] of [['run.wivvus.com', 'run', 'ride', '+ Run'], ['cycle.wivvus.com', 'ride', 'run', '+ Ride']] as const) {
+  for (const [host, sport, other, create] of [['run.wivvus.com', 'run', 'ride', '+ Run'], ['cycle.wivvus.com', 'ride', 'run', '+ Ride'], ['padel.wivvus.com', 'padel', 'run', '+ Padel']] as const) {
     describe(`on ${host}`, () => {
-      useSites('run', 'ride');
+      useSites('run', 'ride', 'padel');
       beforeEach(() => visit(host));
 
-      it(`only has ${sport}s, whatever the address says`, async () => {
+      it(`only has ${EVENT_NOUNS[sport]}s, whatever the address says`, async () => {
         await open(`/?sport=${other}`);
         expect(api.getEvents).toHaveBeenCalledOnceWith(undefined, {}, sport);
         expect(page.sport).toBe(sport);
-        page.onFiltersChange({ maxPace: 6, minSpeed: 20 });
-        expect(api.getEvents.calls.mostRecent().args.slice(1)).toEqual([sport === 'run' ? { maxPace: 6 } : { minSpeed: 20 }, sport]);
+        page.onFiltersChange({ maxPace: 6, minSpeed: 20, level: 3 });
+        expect(api.getEvents.calls.mostRecent().args.slice(1)).toEqual([{ run: { maxPace: 6 }, ride: { minSpeed: 20 }, padel: { level: 3 } }[sport], sport]);
         await harness.navigateByUrl('/');
         expect(page.sport).toBe(sport);
         expect(texts('.btn-create')).toEqual([create]);

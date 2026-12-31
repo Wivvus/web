@@ -2,8 +2,9 @@ import { Injectable, inject } from '@angular/core';
 import { DOCUMENT, PlatformLocation } from '@angular/common';
 import { Router } from '@angular/router';
 import { environment } from '../../environments/environment.development';
+import { Sport } from '../../models/event.model';
 import { SSR_RESPONSE } from '../../tokens/ssr.tokens';
-import { SiteSport, siteUrlFor, sportOfHost } from '../../utils/sites';
+import { siteUrlFor, sportOfHost } from '../../utils/sites';
 
 /** Knows which of our sites this is, and goes to the others. */
 @Injectable({ providedIn: 'root' })
@@ -16,7 +17,7 @@ export class SiteService {
   readonly sport = this.currentSport(inject(PlatformLocation).hostname);
   readonly url = this.sport ? siteUrlFor(this.sport) : environment.appUrl;
 
-  private currentSport(hostname: string): SiteSport | null {
+  private currentSport(hostname: string): Sport | null {
     const sport = sportOfHost(hostname);
     return sport && environment.sportSites[sport].enabled ? sport : null;
   }

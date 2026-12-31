@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from '../../environments/environment.development';
 import { AdminEventsPage } from '../../models/admin-event.model';
-import { Event } from '../../models/event.model';
+import { Event, plainOption } from '../../models/event.model';
 import { ApiService } from './api.service';
 
 describe('ApiService', () => {
@@ -18,11 +18,13 @@ describe('ApiService', () => {
 
   afterEach(() => http.verify());
 
+  const longRoute = { ...plainOption(), text: 'Long route', max_attendees: 8 };
+
   it('uses the run endpoints unless told otherwise', () => {
-    api.createEvent(new Event(), [], 'run', 'key').subscribe();
+    api.createEvent(new Event(), 'run', 'key').subscribe();
     api.updateEvent(7, new Event()).subscribe();
     api.attend(7).subscribe();
-    expect(http.match({ method: 'POST', url: `${environment.apiUrl}/run/7/attend` }).length).toBe(1);
+    expect(http.expectOne({ method: 'POST', url: `${environment.apiUrl}/run/7/attend` }).request.body).toEqual({});
     expect(http.expectOne({ method: 'POST', url: `${environment.apiUrl}/run` }).request.body.creation_key).toBe('key');
     expect('creation_key' in http.expectOne({ method: 'PUT', url: `${environment.apiUrl}/run/7` }).request.body).toBeFalse();
   });
@@ -36,13 +38,13 @@ describe('ApiService', () => {
 
   it('sends rides to the ride endpoints with their details and local start time', () => {
     const ride = { avg_speed_kmh: 25, all_speeds: false, ride_type: 'road' as const, elevation_gain_m: 300, route_url: '' };
-    const event: Event = { ...new Event(), start_time: '2099-07-01T07:30:00Z', start_time_local: '2099-07-01T09:30', ride };
-    api.createEvent(event, ['Long route'], 'ride', 'key').subscribe();
-    api.updateEvent(7, event, [], 'ride').subscribe();
+    const event: Event = { ...new Event(), start_time: '2099-07-01T07:30:00Z', start_time_local: '2099-07-01T09:30', ride, sign_up_options: [longRoute] };
+    api.createEvent(event, 'ride', 'key').subscribe();
+    api.updateEvent(7, event, 'ride').subscribe();
 
     const { body } = http.expectOne({ method: 'POST', url: `${environment.apiUrl}/ride` }).request;
     expect(body.ride).toEqual(ride);
-    expect(body.options).toEqual(['Long route']);
+    expect(body.sign_up_options).toEqual([{ id: null, text: 'Long route', max_attendees: 8, price_per_player: null }]);
     expect(body.start_time_local).toBe('2099-07-01T09:30');
     expect(body.start_time).toBeUndefined();
     expect(body.creation_key).toBe('key');
@@ -52,12 +54,36 @@ describe('ApiService', () => {
   it('sends the start time as it was if there is no local one, also for admins', () => {
     const event: Event = { ...new Event(), start_time: '2099-07-01T07:30:20Z', start_time_local: '' };
     api.updateEvent(7, event).subscribe();
-    api.updateEventAsAdmin(7, event, [], 'run').subscribe();
+    api.updateEventAsAdmin(7, event, 'run').subscribe();
     for (const path of ['/run/7', '/admin/run/7']) {
       const { body } = http.expectOne({ method: 'PUT', url: environment.apiUrl + path }).request;
       expect([body.start_time, body.start_time_local]).toEqual(['2099-07-01T07:30:20Z', '']);
     }
   });
+
+  // The API reads a request with any of the old fields as one from an older website, and then ignores sign_up_options.
+  for (const [name, options] of [
+    ['one option without a text', [{ id: null, text: '', max_attendees: 4, price_per_player: 5, attendee_count: 2 }]],
+    ['several options', [{ id: 12, text: 'Join event', max_attendees: 4, price_per_player: 5, attendee_count: 2 }, { id: null, text: 'Just to watch', max_attendees: null, price_per_player: null, attendee_count: 0 }]],
+  ] as const) {
+    it(`sends ${name} without the old fields that the API sent`, () => {
+      const loaded = {
+        ...new Event(), start_time: '2099-07-01T07:30:20Z', sign_up_options: [...options],
+        options: options.filter(({ id }) => id).map(({ id, text }) => ({ id, text })), max_attendees: 4,
+        padel: { all_levels: true, duration_minutes: 90, court_booked: true, price_per_player: 5, currency: 'EUR' },
+      } as any as Event;
+      api.createEvent(loaded, 'padel', 'key').subscribe();
+      api.updateEvent(7, loaded, 'padel').subscribe();
+      api.updateEventAsAdmin(7, loaded, 'padel').subscribe();
+      const requests = http.match(() => true);
+      expect(requests.length).toBe(3);
+      for (const { request: { body } } of requests) {
+        for (const old of ['options', 'max_attendees']) expect(old in body).withContext(old).toBeFalse();
+        expect(body.padel).toEqual({ all_levels: true, duration_minutes: 90, court_booked: true, currency: 'EUR' });
+        expect(body.sign_up_options).toEqual(options.map(({ id, text, max_attendees, price_per_player }) => ({ id, text, max_attendees, price_per_player })));
+      }
+    });
+  }
 
   it('sends GPX files as form data', () => {
     const file = new File(['<gpx/>'], 'loop.gpx');
@@ -98,9 +124,9 @@ describe('ApiService', () => {
     api.getAdminEvents({ search: 'a&b;c+d 100%é', sport: 'ride', from: '2026-01-02', to: '2026-01-03', page: 4 }).subscribe();
     http.expectOne(`${url}/events?sport=ride&page=4&q=a%26b%3Bc%2Bd%20100%25%C3%A9&date_from=2026-01-02&date_to=2026-01-03`);
     for (const sport of ['run', 'ride'] as const) {
-      api.updateEventAsAdmin(7, event, ['Long'], sport).subscribe();
+      api.updateEventAsAdmin(7, event, sport).subscribe();
       const { body } = http.expectOne({ method: 'PUT', url: `${url}/${sport}/7` }).request;
-      expect([body.start_time_local, body.start_time, body.options]).toEqual(['2099-07-01T09:30', undefined, ['Long']]);
+      expect([body.start_time_local, body.start_time, body.sign_up_options.length]).toEqual(['2099-07-01T09:30', undefined, 1]);
       api.deleteEventAsAdmin(7, sport).subscribe();
       http.expectOne({ method: 'DELETE', url: `${url}/${sport}/7` });
     }

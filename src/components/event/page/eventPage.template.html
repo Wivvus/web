@@ -36,47 +36,40 @@
 
     <h2 class="section-heading">Attend</h2>
     <div class="attend-section" [attr.title]="isInPast ? 'This ' + noun + ' has already taken place' : null">
-      <p class="places" id="places" *ngIf="placesTaken">
-        <span class="places-full" *ngIf="isFull">Full</span>
-        {{ placesTaken }}<ng-container *ngIf="isFull">. Nobody else can join unless a place becomes free.</ng-container>
-      </p>
-      <!-- The disabled buttons below can't lead people who joined to the login page. This doesn't ask to join on returning. -->
-      <a class="places-login" *ngIf="isFull && !isLoggedIn" routerLink="/login"
+      <ng-content select="[attend]"></ng-content>
+      <ng-container *ngIf="hasChoice; else plainJoin">
+        <ul class="attend-options">
+          <li *ngFor="let opt of options; trackBy: trackById">
+            <button
+              class="btn-option"
+              [class.btn-option-selected]="isMine(opt)"
+              [disabled]="isInPast || hasNoPlace(opt)"
+              [attr.aria-pressed]="isLoggedIn ? isMine(opt) : null"
+              [attr.aria-describedby]="priceOf(opt) || placesTaken(opt) ? 'option_' + opt.id : null"
+              [attr.aria-disabled]="changingAttendance || null"
+              (click)="isLoggedIn ? selectOption(opt) : goToLogin(opt)"
+            >{{ opt.text }}</button>
+            <div class="option-details" [id]="'option_' + opt.id" *ngIf="priceOf(opt) || placesTaken(opt)">
+              <p *ngIf="priceOf(opt)">{{ priceOf(opt) }}</p>
+              <p *ngIf="placesTaken(opt)"><span class="places-full" *ngIf="isOptionFull(opt)">Full</span> {{ placesTaken(opt) }}</p>
+            </div>
+          </li>
+        </ul>
+      </ng-container>
+      <!-- A single way to join, without a text of its own -->
+      <ng-template #plainJoin>
+        <p class="places" id="places" *ngIf="placesTaken(options[0])">
+          <span class="places-full" *ngIf="isFull">Full</span>
+          {{ placesTaken(options[0]) }}<ng-container *ngIf="isFull">. Nobody else can join unless a place becomes free.</ng-container>
+        </p>
+        <p class="price-line" *ngIf="priceOf(options[0])">{{ priceOf(options[0]) }}</p>
+        <button class="btn-attend" *ngIf="!isAttending" [disabled]="isInPast || hasNoPlace(options[0])" [attr.aria-describedby]="hasNoPlace(options[0]) ? 'places' : null" [attr.aria-disabled]="changingAttendance || null" (click)="isLoggedIn ? selectOption(options[0]) : goToLogin(options[0])">Join this {{ noun }}</button>
+      </ng-template>
+      <button class="btn-drop" *ngIf="isAttending" [disabled]="isInPast" [attr.aria-disabled]="changingAttendance || null" (click)="onDrop()">Drop out</button>
+      <!-- The disabled buttons above can't lead people who joined to the login page. This doesn't ask to join on returning. -->
+      <a class="places-login" *ngIf="offerLogin" routerLink="/login"
         [queryParams]="{ returnUrl: '/' + sport + '/' + event.id, message: 'You need to log in to ' + leaveActions }"
       >Already joined? Log in to {{ leaveActions }}</a>
-      <ng-content select="[attend]"></ng-content>
-      <ng-container *ngIf="isLoggedIn; else notLoggedIn">
-        <!-- Event has custom options -->
-        <ng-container *ngIf="event.options && event.options.length > 0; else defaultJoin">
-          <div class="attend-options">
-            <button
-              *ngFor="let opt of event.options"
-              class="btn-option"
-              [class.btn-option-selected]="isAttending && myOptionId === opt.id"
-              [disabled]="isInPast || noPlace"
-              [attr.aria-describedby]="noPlace ? 'places' : null"
-              [attr.aria-disabled]="changingAttendance || null"
-              (click)="selectOption(opt)"
-            >{{ opt.text }}</button>
-          </div>
-          <button class="btn-drop" *ngIf="isAttending" [disabled]="isInPast" [attr.aria-disabled]="changingAttendance || null" (click)="onDrop()">Drop out</button>
-        </ng-container>
-        <!-- Default single join button -->
-        <ng-template #defaultJoin>
-          <button class="btn-attend" *ngIf="!isAttending" [disabled]="isInPast || noPlace" [attr.aria-describedby]="noPlace ? 'places' : null" [attr.aria-disabled]="changingAttendance || null" (click)="onAttend()">Join this {{ noun }}</button>
-          <button class="btn-drop" *ngIf="isAttending" [disabled]="isInPast" [attr.aria-disabled]="changingAttendance || null" (click)="onDrop()">Drop out</button>
-        </ng-template>
-      </ng-container>
-      <ng-template #notLoggedIn>
-        <ng-container *ngIf="event.options && event.options.length > 0; else defaultJoinGuest">
-          <div class="attend-options">
-            <button *ngFor="let opt of event.options" class="btn-option" [disabled]="isInPast || noPlace" [attr.aria-describedby]="noPlace ? 'places' : null" (click)="goToLogin(opt)">{{ opt.text }}</button>
-          </div>
-        </ng-container>
-        <ng-template #defaultJoinGuest>
-          <button class="btn-attend" [disabled]="isInPast || noPlace" [attr.aria-describedby]="noPlace ? 'places' : null" (click)="goToLogin()">Join this {{ noun }}</button>
-        </ng-template>
-      </ng-template>
       <p class="action-error" role="alert" *ngIf="attendError">{{ attendError }}</p>
     </div>
 

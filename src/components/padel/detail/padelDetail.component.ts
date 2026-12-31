@@ -23,8 +23,6 @@ export class PadelDetailComponent implements OnInit {
   level = '';
   length = '';
   court = '';
-  /** Empty if it couldn't be loaded, which the page has to say. */
-  price = '';
   private destroyRef = inject(DestroyRef);
 
   constructor(
@@ -32,6 +30,13 @@ export class PadelDetailComponent implements OnInit {
     private apiService: ApiService,
     private loadError: EventLoadErrorService
   ) {}
+
+  /** Empty if it couldn't be loaded, which the page has to say. The page reloads the options. */
+  get price(): string {
+    const prices = this.event!.sign_up_options.map(option => formatPadelPrice(this.event!, option));
+    if (prices.includes('')) return '';
+    return new Set(prices).size > 1 ? 'Depends on the option' : prices[0];
+  }
 
   ngOnInit(): void {
     const id = Number(this.activatedRoute.snapshot.paramMap.get('id'));
@@ -42,7 +47,6 @@ export class PadelDetailComponent implements OnInit {
         this.level = formatPadelLevel(event);
         this.length = formatPadelLength(event);
         this.court = formatCourt(event);
-        this.price = formatPadelPrice(event);
       },
       error: err => this.notFound = this.loadError.handle(err)
     });

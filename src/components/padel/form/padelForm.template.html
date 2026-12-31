@@ -10,7 +10,7 @@
   <div class="padel-form-content" *ngIf="event">
     <h1 class="page-title">{{ id === null ? 'Create Padel Event' : 'Edit Padel Event' }}</h1>
     <form class="padel-form" (ngSubmit)="onSubmit()">
-      <event-form-fields [event]="event" sport="padel">
+      <event-form-fields [event]="event" sport="padel" [courtBooked]="padel.court_booked">
         <fieldset class="question">
           <legend class="form-label">Which levels are welcome?</legend>
           <div class="answers">
@@ -60,19 +60,11 @@
           </div>
         </fieldset>
 
-        <div class="form-row form-row-wrap">
-          <div class="form-group">
-            <label class="form-label" for="price_per_player">Price per player <span class="form-label-hint">(optional)</span></label>
-            <input class="form-input" type="text" inputmode="decimal" id="price_per_player" name="price_per_player" [(ngModel)]="price"
-              [placeholder]="padel.court_booked === false ? 'Unknown price' : 'Nothing to pay'" aria-describedby="price_hint">
-            <p class="options-hint" id="price_hint">{{ padel.court_booked === false ? "Leave this empty if you don't know the price yet." : 'Leave this empty only if players have nothing to pay.' }} The page will say so.</p>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="currency">Currency</label>
-            <select class="form-input" id="currency" name="currency" [(ngModel)]="padel.currency">
-              <option *ngFor="let currency of currencies" [value]="currency.value">{{ currency.label }}</option>
-            </select>
-          </div>
+        <div options class="form-group">
+          <label class="form-label" for="currency">Currency</label>
+          <select class="form-input" id="currency" name="currency" [(ngModel)]="padel.currency">
+            <option *ngFor="let currency of currencies" [value]="currency.value">{{ currency.label }}</option>
+          </select>
         </div>
       </event-form-fields>
 

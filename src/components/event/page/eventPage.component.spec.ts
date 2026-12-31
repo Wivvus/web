@@ -9,10 +9,12 @@ import { AuthService } from '../../../services/authentication/auth.service';
 import { MetricsService } from '../../../services/metrics/metrics.service';
 import { SeoService } from '../../../services/seo/seo.service';
 import { environment } from '../../../environments/environment.development';
-import { EVENT_NOUNS, Event, PadelDetails, SPORTS, Sport } from '../../../models/event.model';
+import { EVENT_NOUNS, Event, PadelDetails, SPORTS, SignUpOption, Sport, plainOption } from '../../../models/event.model';
 import { formatEventDate } from '../../../utils/event-time';
 import { useSites } from '../../../utils/sites.testing';
 import { EventPageComponent } from './eventPage.component';
+
+const option = (id: number, text: string, changes: Partial<SignUpOption> = {}): SignUpOption => ({ ...plainOption(), id, text, ...changes });
 
 const ATTENDEES = { run: 'runner', ride: 'rider', padel: 'player' };
 
@@ -43,7 +45,7 @@ describe('EventPageComponent', () => {
 
   function attending(isAttending: boolean): void {
     api.getAttendees.and.returnValue(of({
-      attendees: isAttending ? [{ name: 'Ben', avatar_url: '' }] : [], is_attending: isAttending, my_option_id: null,
+      attendees: isAttending ? [{ name: 'Ben', avatar_url: '' }] : [], is_attending: isAttending, my_option_id: null, sign_up_options: [plainOption()],
     }));
   }
 
@@ -86,7 +88,7 @@ describe('EventPageComponent', () => {
         attending(true);
         button('.btn-attend').click();
         fixture.detectChanges();
-        expect(api.attend).toHaveBeenCalledOnceWith(7, undefined, sport);
+        expect(api.attend).toHaveBeenCalledOnceWith(7, null, sport);
         expect(api.getAttendees).toHaveBeenCalledWith(7, sport);
         expect(text()).toContain(`1 ${ATTENDEES[sport]} attending`);
 
@@ -137,8 +139,8 @@ describe('EventPageComponent', () => {
 
       it('returns with the picked option after logging in', () => {
         userId = null;
-        open(sport, { options: [{ id: 21, text: '5 km' }, { id: 22, text: '10 km' }] });
-        button('.btn-option:nth-child(2)').click();
+        open(sport, { sign_up_options: [option(21, '5 km'), option(22, '10 km')] });
+        button('li:nth-child(2) .btn-option').click();
         expect(router.navigate).toHaveBeenCalledOnceWith(['/login'], {
           queryParams: { returnUrl: `/${sport}/7?attend=true&option=22`, message: `You need to log in to join this ${noun}` }
         });
@@ -179,7 +181,7 @@ describe('EventPageComponent', () => {
 
   describe('in calendars', () => {
     const padel = (duration_minutes: number): PadelDetails =>
-      ({ all_levels: true, level_min: null, level_max: null, duration_minutes, court_booked: false, court_venue: '', court_name: '', price_per_player: null, currency: '' });
+      ({ all_levels: true, level_min: null, level_max: null, duration_minutes, court_booked: false, court_venue: '', court_name: '', currency: '' });
     for (const [name, sport, start_time, details, dates] of [
       ['a run lasts an hour', 'run', future, undefined, '20990701T073000Z/20990701T083000Z'],
       ['a ride lasts an hour', 'ride', future, undefined, '20990701T073000Z/20990701T083000Z'],
@@ -217,7 +219,7 @@ for (const sport of SPORTS as readonly Sport[]) {
     const noun = EVENT_NOUNS[sport];
     const tryAgain = 'Sorry, something went wrong while updating your attendance. Please try again.';
     const notRefreshed = `Your attendance was updated, but we couldn't refresh the list of ${attendee}s.`;
-    const options = [{ id: 1, text: '5 km' }, { id: 2, text: '10 km' }];
+    const options = [option(1, '5 km'), option(2, '10 km')];
 
     let loggedIn: boolean;
     beforeEach(() => loggedIn = true);
@@ -246,6 +248,8 @@ for (const sport of SPORTS as readonly Sport[]) {
       fixture.componentInstance.event = {
         ...new Event(7, 'Morning outing'), sport, creator_id: 3, creator_name: 'Zoe', start_time: '2999-01-09T09:30:00Z', ...changes,
       };
+      // The page changes the counts.
+      fixture.componentInstance.event.sign_up_options = structuredClone(fixture.componentInstance.event.sign_up_options);
       fixture.detectChanges();
       http.expectOne(req => req.url.endsWith(`/${sport}/7/ratings`)).flush({ ratings: [], average: null });
       fixture.detectChanges();
@@ -280,11 +284,13 @@ for (const sport of SPORTS as readonly Sport[]) {
       jasmine.clock().tick(500);
       fixture.detectChanges();
     };
-    const loadAttendance = (attending: boolean, optionId: number | null = null): void => {
+    /** With the options that the page has already, unless they changed. */
+    const loadAttendance = (attending: boolean, optionId: number | null = null, sign_up_options = fixture.componentInstance.options): void => {
       attendanceRequest().flush({
         attendees: attending ? [{ name: 'Zoe', avatar_url: '' }] : [],
         is_attending: attending,
         my_option_id: optionId,
+        sign_up_options,
       });
       fixture.detectChanges();
     };
@@ -354,15 +360,15 @@ for (const sport of SPORTS as readonly Sport[]) {
     });
 
     it('says that changing the option failed, unless it did change', () => {
-      open({ options });
+      open({ sign_up_options: options });
       loadAttendance(true, 1);
-      click('.btn-option:nth-child(2)');
+      click('li:nth-child(2) .btn-option');
       fail(attendRequest(), 0);
       loadAttendance(true, 1);
       expect(attendAlert()).toBe(tryAgain);
       expect(selectedOption()).toBe('5 km');
 
-      click('.btn-option:nth-child(2)');
+      click('li:nth-child(2) .btn-option');
       fail(attendRequest(), 0);
       loadAttendance(true, 2);
       expect(alerts()).toEqual([]);
@@ -387,9 +393,9 @@ for (const sport of SPORTS as readonly Sport[]) {
     }
 
     it('shows the right buttons when attending works but the reload fails', () => {
-      open({ options });
+      open({ sign_up_options: options });
       loadAttendance(false);
-      click('.btn-option:nth-child(2)');
+      click('li:nth-child(2) .btn-option');
       succeed(attendRequest());
       fail(attendanceRequest(), 500);
       expect(attendAlert()).toBe(notRefreshed);
@@ -424,18 +430,18 @@ for (const sport of SPORTS as readonly Sport[]) {
     const busy = (selector: string) => el.querySelector(selector)!.getAttribute('aria-disabled') === 'true';
 
     it('shows that the options are unavailable until the change is saved', () => {
-      open({ options });
+      open({ sign_up_options: options });
       loadAttendance(false);
-      click('.btn-option:nth-child(1)');
-      expect(busy('.btn-option:nth-child(1)')).toBeTrue();
-      expect(busy('.btn-option:nth-child(2)')).toBeTrue();
-      click('.btn-option:nth-child(2)');
+      click('li:nth-child(1) .btn-option');
+      expect(busy('li:nth-child(1) .btn-option')).toBeTrue();
+      expect(busy('li:nth-child(2) .btn-option')).toBeTrue();
+      click('li:nth-child(2) .btn-option');
 
       succeed(attendRequest());
       afterDoubleClick();
-      expect(busy('.btn-option:nth-child(2)')).toBeFalse();
+      expect(busy('li:nth-child(2) .btn-option')).toBeFalse();
       const firstReload = attendanceRequest();
-      click('.btn-option:nth-child(2)');
+      click('li:nth-child(2) .btn-option');
       expect(firstReload.cancelled).toBeTrue();
       const second = attendRequest();
       expect(second.request.body).toEqual({ option_id: 2 });
@@ -494,84 +500,74 @@ for (const sport of SPORTS as readonly Sport[]) {
       expect(attendAlert()).toBe(tryAgain);
     });
 
-    describe('with a limit', () => {
+    describe('with one way to join and a limit', () => {
       const full = `Sorry, this ${noun} is full, so you can't join it.`;
       const places = () => el.querySelector('.places')?.textContent?.replace(/\s+/g, ' ').trim();
       const fullPlaces = 'Full 2 of 2 places taken. Nobody else can join unless a place becomes free.';
-      const limited = { max_attendees: 2, attendee_count: 2 };
-      const joinButtons = () => Array.from(el.querySelectorAll<HTMLButtonElement>('.btn-attend, .btn-option'));
+      const limited = (attendee_count: number, max_attendees: number | null = 2): Partial<Event> =>
+        ({ attendee_count, sign_up_options: [{ ...plainOption(), attendee_count, max_attendees }] });
       const loginLink = () => el.querySelector<HTMLAnchorElement>('a.places-login');
-      const loadPlaces = (count: number, max_attendees?: number | null, optionId?: number): void => {
+      const loadPlaces = (count: number, max: number | null, is_attending = false): void => {
         attendanceRequest().flush({
-          attendees: Array(count).fill({ name: 'Zoe', avatar_url: '' }),
-          is_attending: optionId !== undefined, my_option_id: optionId ?? null, max_attendees,
+          attendees: Array(count).fill({ name: 'Zoe', avatar_url: '' }), is_attending, my_option_id: null, ...limited(count, max),
         });
         fixture.detectChanges();
       };
       const expectBlocked = (blocked: boolean): void => {
-        expect(joinButtons().length).toBeGreaterThan(0);
-        for (const button of joinButtons()) {
-          expect(button.disabled).toBe(blocked);
-          expect(button.getAttribute('aria-describedby')).toBe(blocked ? 'places' : null);
-        }
+        const button = el.querySelector<HTMLButtonElement>('.btn-attend')!;
+        expect(button.disabled).toBe(blocked);
+        expect(button.getAttribute('aria-describedby')).toBe(blocked ? 'places' : null);
       };
 
-      it('says how many places are taken', () => {
-        open({ max_attendees: 8, attendee_count: 3 });
-        loadPlaces(3);
+      it('says how many places are taken, and shows no options', () => {
+        open(limited(3, 8));
+        loadPlaces(3, 8);
         expect(places()).toBe('3 of 8 places taken');
         expectBlocked(false);
+        expect(el.querySelector('.attend-options, .attendee-group')).toBeNull();
       });
 
       it('says nothing without one', () => {
-        open({ attendee_count: 3 });
+        open(limited(3, null));
         loadPlaces(3, null);
         expect(places()).toBeUndefined();
         expectBlocked(false);
       });
 
-      for (const choices of [[], options]) {
-        it(`keeps others from joining when full, with ${choices.length} options`, () => {
-          open({ ...limited, options: choices });
-          loadPlaces(2, 2);
-          expect(places()).toBe(fullPlaces);
-          expectBlocked(true);
-        });
+      it('keeps others from joining when full', () => {
+        open(limited(2));
+        loadPlaces(2, 2);
+        expect(places()).toBe(fullPlaces);
+        expectBlocked(true);
+      });
 
-        it(`keeps people who aren't logged in from joining when full, with ${choices.length} options`, () => {
-          loggedIn = false;
-          open({ ...limited, options: choices });
-          expect(places()).toBe(fullPlaces);
-          expectBlocked(true);
-        });
-
-        it(`lets people who joined log in to give up their place, with ${choices.length} options`, () => {
-          loggedIn = false;
-          open({ ...limited, options: choices });
-          const actions = choices.length ? 'change your option or drop out' : 'drop out';
-          expect(loginLink()!.textContent).toBe(`Already joined? Log in to ${actions}`);
-          const url = new URL(loginLink()!.href);
-          expect(url.pathname).toBe('/login');
-          // Without attend=true, which would try to join.
-          expect(url.searchParams.get('returnUrl')).toBe(`/${sport}/7`);
-          expect(url.searchParams.get('message')).toBe(`You need to log in to ${actions}`);
-        });
-      }
+      it("keeps people who aren't logged in from joining when full, but lets those who joined log in to drop out", () => {
+        loggedIn = false;
+        open(limited(2));
+        expect(places()).toBe(fullPlaces);
+        expectBlocked(true);
+        expect(loginLink()!.textContent).toBe('Already joined? Log in to drop out');
+        const url = new URL(loginLink()!.href);
+        expect(url.pathname).toBe('/login');
+        // Without attend=true, which would try to join.
+        expect(url.searchParams.get('returnUrl')).toBe(`/${sport}/7`);
+        expect(url.searchParams.get('message')).toBe('You need to log in to drop out');
+      });
 
       it('only offers that login for a full event that is still to come', () => {
         loggedIn = false;
-        for (const changes of [{}, { max_attendees: 8, attendee_count: 2 }, { ...limited, start_time: '2020-01-09T09:30:00Z' }]) {
+        for (const changes of [{}, limited(2, 8), { ...limited(2), start_time: '2020-01-09T09:30:00Z' }]) {
           open(changes);
           expect(loginLink()).withContext(JSON.stringify(changes)).toBeNull();
           TestBed.resetTestingModule();
         }
-        open(limited);
+        open(limited(2));
         expect(loginLink()).not.toBeNull();
       });
 
       it("doesn't offer it to people who are logged in, who can drop out at once after returning", () => {
-        open(limited);
-        loadPlaces(2, 2, 1);
+        open(limited(2));
+        loadPlaces(2, 2, true);
         expect(loginLink()).toBeNull();
         expect(alerts()).toEqual([]);
         click('.btn-drop');
@@ -580,42 +576,36 @@ for (const sport of SPORTS as readonly Sport[]) {
         expect(places()).toBe('1 of 2 places taken');
       });
 
-      it('lets people who joined change their option and drop out', () => {
-        open({ ...limited, options });
-        loadPlaces(2, 2, 1);
-        expect(places()).toBe(fullPlaces);
-        expectBlocked(false);
-        click('.btn-option:nth-child(2)');
-        succeed(attendRequest());
-        loadPlaces(2, 2, 2);
-        afterDoubleClick();
+      it('lets someone who dropped out join again, also if the reload fails', () => {
+        open(limited(2));
+        loadPlaces(2, 2, true);
         click('.btn-drop');
         succeed(dropRequest());
-        loadPlaces(1, 2);
+        fail(attendanceRequest(), 500);
         expect(places()).toBe('1 of 2 places taken');
         expectBlocked(false);
       });
 
       it('lets the API decide while the attendance is unknown', () => {
-        open({ ...limited, options });
+        open(limited(2));
         fail(attendanceRequest(), 500);
         expectBlocked(false);
       });
 
       it('reads well when the limit was lowered', () => {
-        open({ max_attendees: 2, attendee_count: 5 });
+        open(limited(5));
         loadPlaces(5, 2);
         expect(places()).toBe('Full 5 people have joined, and the limit is now 2. Nobody else can join unless a place becomes free.');
       });
 
       it('is not full once it has taken place', () => {
-        open({ ...limited, start_time: '2020-01-09T09:30:00Z' });
+        open({ ...limited(2), start_time: '2020-01-09T09:30:00Z' });
         loadPlaces(2, 2);
         expect(places()).toBe('2 of 2 places taken');
       });
 
       it('says that it is full when someone else took the last place, also with a changed limit', () => {
-        open({ max_attendees: 8, attendee_count: 1 });
+        open(limited(1, 8));
         loadPlaces(1, 8);
         click('.btn-attend');
         fail(attendRequest(), 409);
@@ -625,28 +615,207 @@ for (const sport of SPORTS as readonly Sport[]) {
         expectBlocked(true);
       });
 
-      it('says that it is full after logging in to join, when the last place goes meanwhile', () => {
-        open({ options, max_attendees: 2, attendee_count: 1 }, { attend: 'true', option: '2' });
-        loadPlaces(1, 2);
-        fail(attendRequest(), 409);
+      it('says that it is full after logging in, without trying to join', () => {
+        open(limited(2), { attend: 'true' });
         loadPlaces(2, 2);
         expect(attendAlert()).toBe(full);
       });
 
-      for (const query of [{}, { option: '2' }, { option: '9' }]) {
-        it(`says that it is full after logging in, without trying to join, with ${JSON.stringify(query)}`, () => {
-          open({ options, ...limited }, { attend: 'true', ...query });
-          loadPlaces(2, 2);
-          expect(attendAlert()).toBe(full);
+      it('says which option is full if the event got options meanwhile', () => {
+        open();
+        loadAttendance(false);
+        click('.btn-attend');
+        fail(attendRequest(), 409);
+        loadAttendance(false, null, [option(1, '5 km', { max_attendees: 2, attendee_count: 2 }), option(2, '10 km')]);
+        expect(attendAlert()).toBe('Sorry, “5 km” is full. You can still choose another option.');
+      });
+
+      it('shows no error when joining worked, its response was lost and the event got options meanwhile', () => {
+        open();
+        loadAttendance(false);
+        click('.btn-attend');
+        fail(attendRequest(), 0);
+        loadAttendance(true, 1, options);
+        expect(alerts()).toEqual([]);
+        expect(selectedOption()).toBe('5 km');
+      });
+    });
+
+    describe('with a limit per option', () => {
+      const eventFull = `Sorry, this ${noun} is full, so you can't join it.`;
+      /** "Join event" with 4 places and "Just to watch", also with 4 or without a limit. */
+      const choices = (joined: number, watching: number, watchMax: number | null = null): SignUpOption[] => [
+        option(1, 'Join event', { max_attendees: 4, attendee_count: joined }), option(2, 'Just to watch', { max_attendees: watchMax, attendee_count: watching }),
+      ];
+      const buttons = () => Array.from(el.querySelectorAll<HTMLButtonElement>('.btn-option'));
+      const disabled = () => buttons().map(button => button.disabled);
+      const details = () => Array.from(el.querySelectorAll('.attend-options li'), li => li.querySelector('.option-details')?.textContent?.replace(/\s+/g, ' ').trim());
+
+      it('shows the places of each option that has one, also to screen readers', () => {
+        open({ sign_up_options: choices(3, 7) });
+        loadAttendance(false);
+        expect(details()).toEqual(['3 of 4 places taken', undefined]);
+        expect(disabled()).toEqual([false, false]);
+        expect(el.querySelector(`#${buttons()[0].getAttribute('aria-describedby')}`)!.textContent).toContain('3 of 4 places taken');
+        expect(buttons()[1].getAttribute('aria-describedby')).toBeNull();
+      });
+
+      for (const as of ['logged in', 'a guest']) {
+        it(`only blocks the options that are full for someone who is ${as}`, () => {
+          loggedIn = as === 'logged in';
+          open({ sign_up_options: choices(4, 7) });
+          if (loggedIn) loadAttendance(false);
+          expect(details()).toEqual(['Full 4 of 4 places taken', undefined]);
+          expect(disabled()).toEqual([true, false]);
+          const link = el.querySelector<HTMLAnchorElement>('a.places-login');
+          expect(link?.textContent).toBe(loggedIn ? undefined : 'Already joined? Log in to change your option or drop out');
         });
       }
 
-      it('changes the option after logging in for someone who already joined', () => {
-        open({ options, ...limited }, { attend: 'true', option: '2' });
-        loadPlaces(2, 2, 1);
+      it('lets someone with a full option switch and leave', () => {
+        open({ sign_up_options: choices(4, 0) });
+        loadAttendance(true, 1);
+        expect(disabled()).toEqual([false, false]);
+        expect(buttons().map(button => button.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+        click('li:nth-child(2) .btn-option');
+        const switching = attendRequest();
+        expect(switching.request.body).toEqual({ option_id: 2 });
+        succeed(switching);
+        // Right at once, before the reload.
+        expect(details()[0]).toBe('3 of 4 places taken');
+        loadAttendance(true, 2, choices(3, 1));
+        expect(selectedOption()).toBe('Just to watch');
+        afterDoubleClick();
+        click('.btn-drop');
+        succeed(dropRequest());
+        loadAttendance(false, null, choices(3, 0));
+        expect(disabled()).toEqual([false, false]);
+      });
+
+      it('keeps full options blocked while the attendance reloads after a change', () => {
+        open({ sign_up_options: [...choices(4, 0), option(3, 'Bring the balls')] });
+        loadAttendance(false);
+        click('li:nth-child(2) .btn-option');
         succeed(attendRequest());
-        loadPlaces(2, 2, 2);
-        expect(alerts()).toEqual([]);
+        expect(disabled()).toEqual([true, false, false]);
+        loadAttendance(true, 2);
+      });
+
+      it('keeps the focus on the chosen option when the counts are reloaded', () => {
+        open({ sign_up_options: choices(1, 0) });
+        document.body.appendChild(el);
+        loadAttendance(false);
+        buttons()[1].focus();
+        click('li:nth-child(2) .btn-option');
+        succeed(attendRequest());
+        loadAttendance(true, 2, choices(1, 1));
+        expect(document.activeElement).toBe(buttons()[1]);
+      });
+
+      it('lets the organiser switch', () => {
+        // The organiser is who is logged in here.
+        open({ sign_up_options: choices(1, 0) });
+        loadAttendance(true, 1);
+        expect(el.querySelector('.btn-edit')).not.toBeNull();
+        click('li:nth-child(2) .btn-option');
+        succeed(attendRequest());
+        loadAttendance(true, 2, choices(0, 1));
+        expect(selectedOption()).toBe('Just to watch');
+        expect(details()[0]).toBe('0 of 4 places taken');
+      });
+
+      it('says which option filled up meanwhile, and that others are open', () => {
+        open({ sign_up_options: choices(3, 0) });
+        loadAttendance(false);
+        click('li:nth-child(1) .btn-option');
+        fail(attendRequest(), 409);
+        loadAttendance(false, null, choices(4, 0));
+        expect(attendAlert()).toBe('Sorry, “Join event” is full. You can still choose another option.');
+        expect(details()[0]).toBe('Full 4 of 4 places taken');
+        expect(disabled()).toEqual([true, false]);
+      });
+
+      it('says that someone keeps their option if the other one filled up meanwhile', () => {
+        open({ sign_up_options: choices(3, 1) });
+        loadAttendance(true, 2);
+        click('li:nth-child(1) .btn-option');
+        fail(attendRequest(), 409);
+        loadAttendance(true, 2, choices(4, 1));
+        expect(attendAlert()).toBe('Sorry, “Join event” is full, so you still have “Just to watch”.');
+        expect(selectedOption()).toBe('Just to watch');
+      });
+
+      it('says that the whole event is full if no option is left', () => {
+        open({ sign_up_options: choices(4, 3, 4) });
+        loadAttendance(false);
+        click('li:nth-child(2) .btn-option');
+        fail(attendRequest(), 409);
+        loadAttendance(false, null, choices(4, 4, 4));
+        expect(attendAlert()).toBe(eventFull);
+        expect(disabled()).toEqual([true, true]);
+      });
+
+      it('says that an option is gone, and shows the ones that there are now', () => {
+        open({ sign_up_options: choices(1, 0) });
+        loadAttendance(false);
+        click('li:nth-child(2) .btn-option');
+        fail(attendRequest(), 400);
+        loadAttendance(false, null, [choices(1, 0)[0], option(3, 'Bring the balls')]);
+        expect(attendAlert()).toBe('The option you picked is no longer available. Please choose again.');
+        expect(buttons().map(button => button.textContent)).toEqual(['Join event', 'Bring the balls']);
+      });
+
+      it('says so if only one way to join is left, or everything is full', () => {
+        open({ sign_up_options: choices(1, 0) });
+        loadAttendance(false);
+        click('li:nth-child(2) .btn-option');
+        fail(attendRequest(), 400);
+        loadAttendance(false, null, [plainOption()]);
+        expect(attendAlert()).toBe(`The option you picked is no longer available. You can still join this ${noun}.`);
+        click('.btn-attend');
+        fail(attendRequest(), 400);
+        loadAttendance(false, null, choices(4, 4, 4));
+        expect(attendAlert()).toBe(`The option you picked is no longer available, and this ${noun} is full.`);
+      });
+
+      describe('after logging in to join', () => {
+        it('says that the picked option is full, without trying to join', () => {
+          open({ sign_up_options: choices(3, 0) }, { attend: 'true', option: '1' });
+          loadAttendance(false, null, choices(4, 0));
+          expect(attendAlert()).toBe('Sorry, “Join event” is full. You can still choose another option.');
+          expect(details()[0]).toBe('Full 4 of 4 places taken');
+        });
+
+        it('says that it is full when the last place goes meanwhile, and reloads the counts', () => {
+          open({ sign_up_options: choices(3, 0) }, { attend: 'true', option: '1' });
+          loadAttendance(false);
+          fail(attendRequest(), 409);
+          loadAttendance(false, null, choices(4, 0));
+          expect(attendAlert()).toBe('Sorry, “Join event” is full. You can still choose another option.');
+          expect(details()[0]).toBe('Full 4 of 4 places taken');
+        });
+
+        for (const [query, message] of [
+          [{ option: '2' }, eventFull], [{}, eventFull], [{ option: '9' }, `The option you picked is no longer available, and this ${noun} is full.`],
+        ] as const) {
+          it(`says that everything is full, with ${JSON.stringify(query)}`, () => {
+            open({ sign_up_options: choices(4, 4, 4) }, { attend: 'true', ...query });
+            loadAttendance(false);
+            expect(attendAlert()).toBe(message);
+          });
+        }
+
+        it('sends nothing for someone who has the full option already, and switches to another', () => {
+          open({ sign_up_options: choices(4, 0) }, { attend: 'true', option: '1' });
+          loadAttendance(true, 1);
+          expect(alerts()).toEqual([]);
+          TestBed.resetTestingModule();
+          open({ sign_up_options: choices(4, 0) }, { attend: 'true', option: '2' });
+          loadAttendance(true, 1);
+          succeed(attendRequest());
+          loadAttendance(true, 2, choices(3, 1));
+          expect(alerts()).toEqual([]);
+        });
       });
     });
 
@@ -655,12 +824,12 @@ for (const sport of SPORTS as readonly Sport[]) {
       const past = { start_time: '2020-01-09T09:30:00Z' };
 
       it('joins with the picked option', () => {
-        open({ options }, { attend: 'true', option: '2' });
+        open({ sign_up_options: options }, { attend: 'true', option: '2' });
         loadAttendance(false);
         const joining = attendRequest();
         expect(joining.request.body).toEqual({ option_id: 2 });
         succeed(joining);
-        attendanceRequest().flush({ attendees: [{ name: 'Zoe', avatar_url: '', option_text: '10 km' }], is_attending: true, my_option_id: 2 });
+        attendanceRequest().flush({ attendees: [{ name: 'Zoe', avatar_url: '', option_text: '10 km' }], is_attending: true, my_option_id: 2, sign_up_options: options });
         fixture.detectChanges();
         expect(selectedOption()).toBe('10 km');
         expect(Array.from(el.querySelectorAll('.attendee-group-count'), count => count.textContent)).toEqual(['0', '1']);
@@ -669,12 +838,12 @@ for (const sport of SPORTS as readonly Sport[]) {
 
       for (const option of ['9', '', '2abc', '02', '2.0', '-1', 'null']) {
         it(`lets people choose again if the option is "${option}"`, () => {
-          open({ options }, { attend: 'true', option });
+          open({ sign_up_options: options }, { attend: 'true', option });
           loadAttendance(false);
           expect(attendAlert()).toBe(gone);
           expect(selectedOption()).toBeUndefined();
 
-          click('.btn-option:nth-child(1)');
+          click('li:nth-child(1) .btn-option');
           expect(alerts()).toEqual([]);
           const joining = attendRequest();
           expect(joining.request.body).toEqual({ option_id: 1 });
@@ -685,7 +854,7 @@ for (const sport of SPORTS as readonly Sport[]) {
       }
 
       it('lets people choose if the event has options since', () => {
-        open({ options }, { attend: 'true' });
+        open({ sign_up_options: options }, { attend: 'true' });
         loadAttendance(false);
         expect(attendAlert()).toBe(`This ${noun} now has options. Please choose one to join.`);
       });
@@ -704,7 +873,7 @@ for (const sport of SPORTS as readonly Sport[]) {
 
       for (const current of [1, null]) {
         it(`changes the option of someone who is attending with ${current}`, () => {
-          open({ options }, { attend: 'true', option: '2' });
+          open({ sign_up_options: options }, { attend: 'true', option: '2' });
           loadAttendance(true, current);
           const changing = attendRequest();
           expect(changing.request.body).toEqual({ option_id: 2 });
@@ -716,9 +885,9 @@ for (const sport of SPORTS as readonly Sport[]) {
 
       // The requests that are sent anyway would fail http.verify().
       for (const [name, changes, query, message] of [
-        ['with the same option', { options }, { option: '1' }, undefined],
-        ['and picked no option', { options }, {}, undefined],
-        ['and picked an option that is gone', { options }, { option: '9' }, gone],
+        ['with the same option', { sign_up_options: options }, { option: '1' }, undefined],
+        ['and picked no option', { sign_up_options: options }, {}, undefined],
+        ['and picked an option that is gone', { sign_up_options: options }, { option: '9' }, gone],
         ['if the event has no options any more', {}, { option: '1' }, undefined],
       ] as const) {
         it(`sends nothing for someone who is attending ${name}`, () => {
@@ -729,13 +898,13 @@ for (const sport of SPORTS as readonly Sport[]) {
       }
 
       it('ignores an option without a request to join', () => {
-        open({ options }, { option: '2' });
+        open({ sign_up_options: options }, { option: '2' });
         loadAttendance(false);
         expect(alerts()).toEqual([]);
       });
 
       it('says that joining with the picked option failed', () => {
-        open({ options }, { attend: 'true', option: '2' });
+        open({ sign_up_options: options }, { attend: 'true', option: '2' });
         loadAttendance(false);
         fail(attendRequest(), 500);
         loadAttendance(false);
@@ -744,7 +913,7 @@ for (const sport of SPORTS as readonly Sport[]) {
 
       for (const query of [{}, { option: '9' }]) {
         it(`does not ask to choose once it has taken place, with ${JSON.stringify(query)}`, () => {
-          open({ options, ...past }, { attend: 'true', ...query });
+          open({ sign_up_options: options, ...past }, { attend: 'true', ...query });
           loadAttendance(false);
           expect(attendAlert()).toBe(`This ${noun} has already taken place.`);
         });

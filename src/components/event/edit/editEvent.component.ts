@@ -81,9 +81,10 @@ export class EditEventComponent implements OnInit, OnDestroy {
     if (this.error) return;
     this.loading = true;
     const { id } = this.event;
+    const event: Event = { ...this.event, sign_up_options: this.fields.options };
     const request = this.asAdmin
-      ? this.apiService.updateEventAsAdmin(id, this.event, this.fields.options, 'run')
-      : this.apiService.updateEvent(id, this.event, this.fields.options);
+      ? this.apiService.updateEventAsAdmin(id, event, 'run')
+      : this.apiService.updateEvent(id, event);
     request.subscribe({
       next: () => {
         if (!this.asAdmin) this.metrics.eventEdited(id, 'run');

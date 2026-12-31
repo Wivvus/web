@@ -6,7 +6,7 @@ import { ApiService } from '../../../services/api/api.service';
 import { AdminService } from '../../../services/admin/admin.service';
 import { AuthService } from '../../../services/authentication/auth.service';
 import { MetricsService } from '../../../services/metrics/metrics.service';
-import { Event } from '../../../models/event.model';
+import { Event, plainOption } from '../../../models/event.model';
 import { RideFormComponent } from './rideForm.component';
 
 describe('RideFormComponent', () => {
@@ -18,6 +18,7 @@ describe('RideFormComponent', () => {
   let fixture: ComponentFixture<RideFormComponent>;
   let component: RideFormComponent;
 
+  const longRoute = { ...plainOption(), id: 3, text: 'Long route' };
   const savedRide = (overrides: Partial<Event> = {}): Event => ({
     ...new Event(),
     id: 7,
@@ -27,7 +28,7 @@ describe('RideFormComponent', () => {
     start_time: '2099-07-01T09:30:00+02:00',
     timezone: 'Europe/Madrid',
     location: { lat: 40.4, long: -3.7 },
-    options: [{ id: 3, text: 'Long route' }],
+    sign_up_options: [longRoute],
     ride: { avg_speed_kmh: 25, all_speeds: false, ride_type: 'gravel', elevation_gain_m: 0, route_url: '' },
     ...overrides,
   });
@@ -71,14 +72,14 @@ describe('RideFormComponent', () => {
     beforeEach(() => open());
 
     it('saves the ride and opens it', () => {
-      api.createEvent.and.returnValue(of({ event: { id: 9 } }));
+      api.createEvent.and.returnValue(of({ event: { id: 9, sign_up_options: [plainOption()] } }));
       fillRequired();
       component.ride.route_url = ' https://www.strava.com/routes/1 ';
       component.onSubmit();
 
-      const [event, options, sport] = api.createEvent.calls.mostRecent().args;
+      const [event, sport] = api.createEvent.calls.mostRecent().args;
       expect(sport).toBe('ride');
-      expect(options).toEqual([]);
+      expect(event.sign_up_options).toEqual([plainOption()]);
       expect(event.ride).toEqual({ avg_speed_kmh: null, all_speeds: false, ride_type: 'road', elevation_gain_m: null, route_url: 'https://www.strava.com/routes/1' });
       expect(router.navigate).toHaveBeenCalledWith(['/ride', 9]);
       fixture.destroy();
@@ -86,7 +87,7 @@ describe('RideFormComponent', () => {
     });
 
     it('does not send a disabled speed when all speeds are welcome', () => {
-      api.createEvent.and.returnValue(of({ event: { id: 9 } }));
+      api.createEvent.and.returnValue(of({ event: { id: 9, sign_up_options: [plainOption()] } }));
       fillRequired();
       component.ride.avg_speed_kmh = 3;
       component.ride.all_speeds = true;
@@ -116,7 +117,7 @@ describe('RideFormComponent', () => {
 
     it('says what the ride page will show for the link, without blocking it', async () => {
       await fixture.whenStable();
-      api.createEvent.and.returnValue(of({ event: { id: 9 } }));
+      api.createEvent.and.returnValue(of({ event: { id: 9, sign_up_options: [plainOption()] } }));
       const hint = () => fixture.nativeElement.querySelector('#route_url_hint').textContent;
       const type = (link: string): void => {
         const input = fixture.nativeElement.querySelector('#route_url');
@@ -154,23 +155,23 @@ describe('RideFormComponent', () => {
       component.onSubmit();
       expect(component.error).toBe('Failed to create ride. Please try again.');
       expect(api.uploadGpx).not.toHaveBeenCalled();
-      const key = api.createEvent.calls.mostRecent().args[3];
+      const key = api.createEvent.calls.mostRecent().args[2];
       expect(key).toMatch(/^[A-Za-z0-9_-]{16,64}$/);
 
-      api.createEvent.and.returnValue(of({ event: { id: 9 } }));
+      api.createEvent.and.returnValue(of({ event: { id: 9, sign_up_options: [plainOption()] } }));
       component.ride.ride_type = 'gravel';
       component.onSubmit();
-      expect(api.createEvent.calls.mostRecent().args[3]).toBe(key);
+      expect(api.createEvent.calls.mostRecent().args[2]).toBe(key);
       expect(api.uploadGpx).toHaveBeenCalledOnceWith(9, file);
       expect(router.navigate).toHaveBeenCalledOnceWith(['/ride', 9]);
     });
 
     it('uses a new creation key each time the form is opened', () => {
-      api.createEvent.and.returnValue(of({ event: { id: 9 } }));
+      api.createEvent.and.returnValue(of({ event: { id: 9, sign_up_options: [plainOption()] } }));
       const submitKey = () => {
         fillRequired();
         component.onSubmit();
-        return api.createEvent.calls.mostRecent().args[3];
+        return api.createEvent.calls.mostRecent().args[2];
       };
       const key = submitKey();
       component = TestBed.createComponent(RideFormComponent).componentInstance;
@@ -198,18 +199,18 @@ describe('RideFormComponent', () => {
 
   describe('editing', () => {
     it('keeps the limit, or changes it', () => {
-      api.getEvent.and.returnValue(of(savedRide({ max_attendees: 8 })));
+      api.getEvent.and.returnValue(of(savedRide({ sign_up_options: [{ ...longRoute, max_attendees: 8 }] })));
       api.updateEvent.and.returnValue(of(savedRide()));
       open('7');
       component.onSubmit();
-      expect(api.updateEvent.calls.mostRecent().args[1].max_attendees).toBe(8);
+      expect(api.updateEvent.calls.mostRecent().args[1].sign_up_options[0].max_attendees).toBe(8);
       component.loading = false;
-      component.event!.max_attendees = 1;
+      component.fields.rows[0].max = '1';
       component.onSubmit();
-      expect(component.error).toContain('between 2 and 10,000');
-      component.event!.max_attendees = null;
+      expect(component.error).toContain('between 2 and 10000');
+      component.fields.rows[0].max = '';
       component.onSubmit();
-      expect(api.updateEvent.calls.mostRecent().args[1].max_attendees).toBeNull();
+      expect(api.updateEvent.calls.mostRecent().args[1].sign_up_options[0].max_attendees).toBeNull();
       expect(api.updateEvent).toHaveBeenCalledTimes(2);
     });
 
@@ -221,8 +222,8 @@ describe('RideFormComponent', () => {
       expect(component.fields.startTime).toBe('09:30');
       component.onSubmit();
 
-      const [id, event, options, sport] = api.updateEvent.calls.mostRecent().args;
-      expect([id, options, sport]).toEqual([7, ['Long route'], 'ride']);
+      const [id, event, sport] = api.updateEvent.calls.mostRecent().args;
+      expect([id, event.sign_up_options, sport]).toEqual([7, [longRoute], 'ride']);
       expect([event.start_time, event.start_time_local]).toEqual(['2099-07-01T09:30:00+02:00', '']);
       expect(event.ride).toEqual({ avg_speed_kmh: 25, all_speeds: false, ride_type: 'gravel', elevation_gain_m: null, route_url: '' });
       expect(metrics.eventEdited).toHaveBeenCalledWith(7, 'ride');
@@ -283,8 +284,8 @@ describe('RideFormComponent', () => {
 
     it("saves someone else's past ride with its date, and returns to the list", () => {
       component.onSubmit();
-      const [id, event, options, sport] = api.updateEventAsAdmin.calls.mostRecent().args;
-      expect([id, event.start_time, event.start_time_local, options, sport]).toEqual([7, '2020-07-01T09:30:00+02:00', '', ['Long route'], 'ride']);
+      const [id, event, sport] = api.updateEventAsAdmin.calls.mostRecent().args;
+      expect([id, event.start_time, event.start_time_local, event.sign_up_options, sport]).toEqual([7, '2020-07-01T09:30:00+02:00', '', [longRoute], 'ride']);
       expect(router.navigate).toHaveBeenCalledOnceWith(['/admin'], { ...list, state: { eventId: 7 } });
 
       component.loading = false;
@@ -367,7 +368,7 @@ describe('RideFormComponent', () => {
     }
 
     function openNew(): void {
-      api.createEvent.and.returnValue(of({ event: { id: 9 } }));
+      api.createEvent.and.returnValue(of({ event: { id: 9, sign_up_options: [plainOption()] } }));
       open();
       fillRequired();
     }
@@ -432,6 +433,42 @@ describe('RideFormComponent', () => {
       expect(api.updateEvent.calls.mostRecent().args.slice(0, 1)).toEqual([9]);
       expect(api.updateEvent.calls.mostRecent().args[1].name).toBe('Monday loop');
       expect(api.uploadGpx).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps the options that were just saved when they are changed before retrying', () => {
+      openNew();
+      choose();
+      const options = [{ ...plainOption(), text: 'Short' }, { ...plainOption(), text: 'Long', max_attendees: 5 }];
+      component.fields.addOption();
+      component.fields.rows.forEach((row, i) => Object.assign(row, { text: options[i].text, max: i ? '5' : '' }));
+      api.createEvent.and.returnValue(of({ event: { id: 9, sign_up_options: options.map((option, i) => ({ ...option, id: 31 + i })) } }));
+      api.uploadGpx.and.returnValue(throwError(() => ({ status: 500 })));
+      component.onSubmit();
+      component.onSubmit();
+      expect(api.updateEvent).not.toHaveBeenCalled();
+
+      component.fields.rows[1].text = 'Very long';
+      api.updateEvent.and.returnValue(of(savedRide({ id: 9, sign_up_options: [{ ...options[0], id: 31 }, { ...options[1], id: 32, text: 'Very long' }] })));
+      component.onSubmit();
+      expect(api.updateEvent.calls.mostRecent().args[1].sign_up_options.map(({ id, text }) => [id, text])).toEqual([[31, 'Short'], [32, 'Very long']]);
+    });
+
+    it('keeps an option that was just added to an existing ride when it is changed before retrying', () => {
+      const added = { ...plainOption(), text: 'Short' };
+      openEdit(savedRide());
+      choose();
+      component.fields.addOption();
+      component.fields.rows[1].text = added.text;
+      api.updateEvent.and.returnValue(of(savedRide({ sign_up_options: [longRoute, { ...added, id: 32 }] })));
+      api.uploadGpx.and.returnValue(throwError(() => ({ status: 500 })));
+      component.onSubmit();
+      const sent = () => api.updateEvent.calls.mostRecent().args[1].sign_up_options.map(({ id, text }) => [id, text]);
+      expect(sent()).toEqual([[3, 'Long route'], [null, 'Short']]);
+
+      component.fields.rows[1].text = 'Very short';
+      component.onSubmit();
+      expect(api.updateEvent).toHaveBeenCalledTimes(2);
+      expect(sent()).toEqual([[3, 'Long route'], [32, 'Very short']]);
     });
 
     it('can carry on without the file', () => {

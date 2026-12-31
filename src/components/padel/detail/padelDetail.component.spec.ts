@@ -3,7 +3,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angul
 import { of, throwError } from 'rxjs';
 import { ApiService } from '../../../services/api/api.service';
 import { AuthService } from '../../../services/authentication/auth.service';
-import { Event, PadelDetails } from '../../../models/event.model';
+import { Event, PadelDetails, SignUpOption, plainOption } from '../../../models/event.model';
 import { PadelDetailComponent } from './padelDetail.component';
 
 describe('PadelDetailComponent', () => {
@@ -13,17 +13,19 @@ describe('PadelDetailComponent', () => {
 
   const details: PadelDetails = {
     all_levels: false, level_min: 3.4, level_max: 3.9, duration_minutes: 90,
-    court_booked: true, court_venue: 'Club Padel Sants', court_name: 'court 3', price_per_player: 6.5, currency: 'EUR',
+    court_booked: true, court_venue: 'Club Padel Sants', court_name: 'court 3', currency: 'EUR',
   };
+  const priced: SignUpOption = { ...plainOption(), price_per_player: 6.5 };
+  const unpriced = plainOption();
   const missing = "We couldn't load the details of this padel event, including whether there is anything to pay. Please reload the page.";
   /** In the format of the browser that runs the tests. */
   const price = (6.5).toLocaleString(undefined, { style: 'currency', currency: 'EUR' });
   const level = (value: number) => value.toLocaleString(undefined, { minimumFractionDigits: 1 });
 
-  function open(padel?: PadelDetails, changes: Partial<Event> = {}): void {
+  function open(padel?: PadelDetails, sign_up_options = [priced], changes: Partial<Event> = {}): void {
     api.getEvent.and.returnValue(of({
       ...new Event(), id: 7, sport: 'padel' as const, name: 'Friday padel', creator_name: 'Ana',
-      start_time: '2099-07-01T09:30:00+02:00', timezone: 'Europe/Madrid', distance_km: 0, padel, ...changes,
+      start_time: '2099-07-01T09:30:00+02:00', timezone: 'Europe/Madrid', distance_km: 0, padel, sign_up_options, ...changes,
     }));
     fixture = TestBed.createComponent(PadelDetailComponent);
     fixture.detectChanges();
@@ -36,7 +38,7 @@ describe('PadelDetailComponent', () => {
     ]));
   }
   /** What is just above the buttons to join. */
-  const priceLine = () => el().querySelector('.attend-section .price-line')!.textContent;
+  const priceLine = () => el().querySelector('.attend-section .price-line, .attend-section .price-missing')!.textContent;
 
   beforeEach(() => {
     api = jasmine.createSpyObj('ApiService', ['getEvent', 'getRatings']);
@@ -64,7 +66,7 @@ describe('PadelDetailComponent', () => {
   });
 
   it('shows that all levels are welcome, no court is booked and the price is unknown', () => {
-    open({ all_levels: true, level_min: null, level_max: null, duration_minutes: 60, court_booked: false, court_venue: '', court_name: '', price_per_player: null, currency: '' });
+    open({ all_levels: true, level_min: null, level_max: null, duration_minutes: 60, court_booked: false, court_venue: '', court_name: '', currency: '' }, [unpriced]);
     const { When, ...others } = stats();
     expect(others).toEqual({ 'Level': 'All levels welcome', 'Length': '60 min', 'Court': 'Not booked yet', 'Price per player': 'Unknown price' });
     expect(priceLine()).toBe('Unknown price');
@@ -72,7 +74,7 @@ describe('PadelDetailComponent', () => {
   });
 
   it('shows that there is nothing to pay if a court is booked', () => {
-    open({ ...details, price_per_player: null, currency: '' });
+    open({ ...details, currency: '' }, [unpriced]);
     expect(stats()['Price per player']).toBe('Nothing to pay');
     expect(priceLine()).toBe('Nothing to pay');
   });
@@ -84,17 +86,32 @@ describe('PadelDetailComponent', () => {
     expect(priceLine()).toBe(`Price per player: ${price}`);
   });
 
-  for (const [name, changes] of [
-    ['without options', {}],
-    ['with options', { options: [{ id: 1, text: 'Left' }, { id: 2, text: 'Right' }] }],
-    ['when full', { max_attendees: 4, attendee_count: 4 }],
-  ] as [string, Partial<Event>][]) {
-    it(`shows the price right above the buttons to join, ${name}`, () => {
-      open(details, changes);
-      const next = el().querySelector('.price-line')!.nextElementSibling!;
-      expect(next.matches('.btn-attend, .attend-options')).toBeTrue();
-    });
-  }
+  it('shows the price of each option below its button', () => {
+    const options = [{ ...priced, id: 1, text: 'Join event', max_attendees: 4, attendee_count: 4 }, { ...unpriced, id: 2, text: 'Just to watch' }];
+    const shown = () => Array.from(el().querySelectorAll('.attend-options li'), option =>
+      Array.from(option.querySelectorAll('button, p'), child => child.textContent!.replace(/\s+/g, ' ').trim()));
+    open(details, options);
+    expect(shown()).toEqual([
+      ['Join event', `Price per player: ${price}`, 'Full 4 of 4 places taken'], ['Just to watch', 'Nothing to pay'],
+    ]);
+    expect(stats()['Price per player']).toBe('Depends on the option');
+    expect(el().querySelector('.price-line')).toBeNull();
+
+    open({ ...details, court_booked: false, court_venue: '', court_name: '' }, options);
+    expect(shown()[1]).toEqual(['Just to watch', 'Unknown price']);
+  });
+
+  it('sums up the price if it is the same for every option', () => {
+    open(details, [{ ...priced, id: 1, text: 'Left' }, { ...priced, id: 2, text: 'Right' }]);
+    expect(stats()['Price per player']).toBe(price);
+  });
+
+  it('shows the price right above the button to join, also when full', () => {
+    for (const max_attendees of [null, 4]) {
+      open(details, [{ ...priced, max_attendees, attendee_count: 4 }]);
+      expect(el().querySelector('.price-line')!.nextElementSibling!.matches('.btn-attend')).toBeTrue();
+    }
+  });
 
   it('shows the court as plain text', () => {
     const court_venue = '<b>Sants</b> <img src=x onerror=alert(1)>';

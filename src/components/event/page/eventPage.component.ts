@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, Subscription, tap } from 'rxjs';
 import { ApiService } from '../../../services/api/api.service';
 import { AuthService } from '../../../services/authentication/auth.service';
-import { EVENT_NOUNS, Event, EventOption, RatingInfo, RatingInfoWithEvent, Sport } from '../../../models/event.model';
+import { EVENT_NOUNS, Event, RatingInfo, RatingInfoWithEvent, SignUpOption, Sport } from '../../../models/event.model';
 import { MapComponent, LatLng } from '../../map/map.component';
 import { HeaderComponent } from '../../header/header.component';
 import { EventStatComponent } from '../stat/eventStat.component';
@@ -12,7 +12,8 @@ import { MetricsService } from '../../../services/metrics/metrics.service';
 import { SeoService } from '../../../services/seo/seo.service';
 import { LinkifyPipe } from '../../../pipes/linkify.pipe';
 import { escapeIcs } from '../../../utils/escape-ics';
-import { isFull, placesTaken } from '../../../utils/event-limit';
+import { isFull, isOptionFull, placesTaken } from '../../../utils/event-limit';
+import { formatPadelPrice } from '../../../utils/event-stats';
 import { formatEventDate, formatEventDateTime } from '../../../utils/event-time';
 import { SAME_PAGE } from '../../../utils/same-page';
 import { shareUrl } from '../../../utils/sites';
@@ -112,29 +113,22 @@ export class EventPageComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Joins with the option that was picked before logging in. The event may have changed since,
-   * and the API doesn't check the option, so nobody is joined with one that they didn't pick.
+   * Joins with the option that was picked before logging in. The event may have changed since, so
+   * nobody is joined with one that they didn't pick.
    */
   private attendAfterLogin(pickedOption: string | null): void {
-    if (this.noPlace) {
-      this.attendError = this.attendFailure({ status: 409 });
-      return;
-    }
-    const options = this.event.options ?? [];
-    const option = options.find(({ id }) => String(id) === pickedOption);
-    if (option) {
+    if (this.isAttending && (pickedOption === null || !this.hasChoice)) return;
+    const option = this.options.find(({ id }) => (id === null ? null : `${id}`) === pickedOption);
+    if (option && this.hasNoPlace(option)) {
+      this.attendError = this.fullMessage(option);
+    } else if (option) {
       this.selectOption(option);
-    } else if (this.isAttending && (pickedOption === null || !options.length)) {
-      return;
-    } else if (pickedOption === null && !options.length) {
-      this.changeAttendance(true, this.apiService.attend(this.event.id, null, this.sport));
     } else if (this.isInPast) {
       this.attendError = this.attendFailure({ status: 403 });
     } else if (pickedOption === null) {
-      this.attendError = `This ${this.noun} now has options. Please choose one to join.`;
+      this.attendError = this.isFull ? this.eventFullMessage : `This ${this.noun} now has options. Please choose one to join.`;
     } else {
-      this.attendError = 'The option you picked is no longer available. '
-        + (options.length ? 'Please choose again.' : `You can still join this ${this.noun}.`);
+      this.attendError = this.goneMessage;
     }
   }
 
@@ -169,25 +163,55 @@ export class EventPageComponent implements OnInit, OnDestroy {
     return new Date(this.event.start_time) < new Date();
   }
 
+  /** The ways to join, of which there is always at least one. */
+  get options(): SignUpOption[] {
+    return this.event.sign_up_options;
+  }
+
+  /** Whether the options are shown. A single one without a text is only a button to join. */
+  get hasChoice(): boolean {
+    return !!this.options[0].text;
+  }
+
   get isFull(): boolean {
     return isFull(this.event);
   }
 
-  get placesTaken(): string {
-    return placesTaken(this.event);
+  isOptionFull(option: SignUpOption): boolean {
+    return isOptionFull(this.event, option);
+  }
+
+  placesTaken(option: SignUpOption): string {
+    return placesTaken(option);
+  }
+
+  /** Only for padel, and '' if the details couldn't be loaded. */
+  priceOf(option: SignUpOption): string {
+    if (this.sport !== 'padel') return '';
+    const price = formatPadelPrice(this.event, option);
+    return option.price_per_player && price ? `Price per player: ${price}` : price;
+  }
+
+  /** Whether people who joined may not find a button that leads them to the login page, as those of full options are disabled. */
+  get offerLogin(): boolean {
+    return !this.isLoggedIn && this.options.some(option => this.isOptionFull(option));
   }
 
   /** What people who joined can do, also when the event is full. */
   get leaveActions(): string {
-    return this.event.options?.length ? 'change your option or drop out' : 'drop out';
+    return this.options.length > 1 ? 'change your option or drop out' : 'drop out';
+  }
+
+  isMine(option: SignUpOption): boolean {
+    return this.isAttending && this.myOptionId === option.id;
   }
 
   /**
-   * Whether this person can't join because the event is full. While it isn't known whether they
-   * already have, the API decides, so that they aren't kept from changing their option.
+   * Whether this person can't choose the option because it is full. While it isn't known whether
+   * they already have it, the API decides.
    */
-  get noPlace(): boolean {
-    return this.isFull && !this.isAttending && (!this.isLoggedIn || this.attendanceLoaded);
+  hasNoPlace(option: SignUpOption): boolean {
+    return this.isOptionFull(option) && !this.isMine(option) && (!this.isLoggedIn || this.attendanceLoaded);
   }
 
   get canRate(): boolean {
@@ -204,17 +228,17 @@ export class EventPageComponent implements OnInit, OnDestroy {
       this.isAttending = res.is_attending;
       this.myOptionId = res.my_option_id;
       this.event.attendee_count = res.attendees.length;
-      // Missing from an older API.
-      if (res.max_attendees !== undefined) this.event.max_attendees = res.max_attendees;
+      this.event.sign_up_options = res.sign_up_options;
       this.attendanceLoaded = true;
     }));
   }
 
   /**
-   * Sends a request to attend or drop, then reloads the attendance. That also
-   * happens after a failure, as the API may have applied the request anyway.
+   * Sends a request to attend with an option, or to drop out without one, then reloads the
+   * attendance. That also happens after a failure, as the API may have applied the request
+   * anyway, or refused it because the options changed or filled up.
    */
-  private changeAttendance(attending: boolean, request: Observable<unknown>, optionId: number | null = null): void {
+  private changeAttendance(option: SignUpOption | null, request: Observable<unknown>): void {
     if (this.changingAttendance) return;
     this.changingAttendance = true;
     this.attendError = '';
@@ -230,24 +254,52 @@ export class EventPageComponent implements OnInit, OnDestroy {
     request.subscribe({
       next: () => {
         // Keeps the buttons right even if the reload fails.
-        this.isAttending = attending;
-        this.myOptionId = optionId;
-        this.attendanceLoaded = false;
+        this.countMe(-1);
+        this.isAttending = !!option;
+        this.myOptionId = option?.id ?? null;
+        this.countMe(1);
         // "Drop out" replaces "Join this run", so a double click must not use both.
         setTimeout(() => this.changingAttendance = false, 500);
         reload(() => '', `Your attendance was updated, but we couldn't refresh the list of ${this.attendeeWord}s.`);
       },
       error: err => {
         this.changingAttendance = false;
-        const message = this.attendFailure(err);
-        const applied = () => this.isAttending === attending && (optionId === null || this.myOptionId === optionId);
-        reload(() => applied() ? '' : message, message);
+        const message = () => this.attendFailure(err, option);
+        const applied = () => this.isAttending === !!option && (!option?.id || this.isMine(option));
+        reload(() => applied() ? '' : message(), message());
       }
     });
   }
 
-  private attendFailure(err: { status: number }): string {
+  /** Adds this person to the option that they have, or takes them off. */
+  private countMe(change: 1 | -1): void {
+    const mine = this.options.find(option => this.isMine(option));
+    if (mine) mine.attendee_count += change;
+  }
+
+  private attendFailure(err: { status: number }, option: SignUpOption | null = null): string {
+    if (err.status === 400) return this.goneMessage;
+    if (err.status === 409 && option) return this.fullMessage(option);
     return this.failureMessage(err, 'updating your attendance');
+  }
+
+  private fullMessage(option: SignUpOption): string {
+    const mine = this.options.find(other => this.isMine(other));
+    if (!mine && (this.isFull || this.options.length === 1)) return this.eventFullMessage;
+    // If the option had no text, the event has several since. The API then tried the first one.
+    const full = `Sorry, “${option.text || this.options[0].text}” is full`;
+    return mine ? `${full}, so you still have “${mine.text}”.` : `${full}. You can still choose another option.`;
+  }
+
+  private get eventFullMessage(): string {
+    return `Sorry, this ${this.noun} is full, so you can't join it.`;
+  }
+
+  private get goneMessage(): string {
+    const gone = 'The option you picked is no longer available';
+    if (this.isFull && !this.isAttending) return `${gone}, and this ${this.noun} is full.`;
+    if (this.hasChoice) return `${gone}. Please choose again.`;
+    return this.isAttending ? `${gone}.` : `${gone}. You can still join this ${this.noun}.`;
   }
 
   /** Doesn't say that the action had no effect, as a lost response looks like a failure. */
@@ -256,7 +308,6 @@ export class EventPageComponent implements OnInit, OnDestroy {
       case 401: return 'Your session has expired. Please log in again.';
       case 403: return `This ${this.noun} has already taken place.`;
       case 404: return `This ${this.noun} no longer exists.`;
-      case 409: return `Sorry, this ${this.noun} is full, so you can't join it.`;
       default: return `Sorry, something went wrong while ${action}. Please try again.`;
     }
   }
@@ -286,20 +337,16 @@ export class EventPageComponent implements OnInit, OnDestroy {
     return !!user && !!user.db_id && this.event.creator_id === user.db_id;
   }
 
-  goToLogin(option?: EventOption): void {
-    const returnUrl = `/${this.sport}/${this.event.id}?attend=true${option ? `&option=${option.id}` : ''}`;
+  goToLogin(option: SignUpOption): void {
+    const returnUrl = `/${this.sport}/${this.event.id}?attend=true${option.id === null ? '' : `&option=${option.id}`}`;
     this.router.navigate(['/login'], {
       queryParams: { returnUrl, message: `You need to log in to join this ${this.noun}` }
     });
   }
 
-  onAttend(optionId?: number | null): void {
-    this.changeAttendance(true, this.apiService.attend(this.event.id, optionId, this.sport), optionId);
-  }
-
-  selectOption(option: EventOption): void {
-    if (this.isAttending && this.myOptionId === option.id) return;
-    this.onAttend(option.id);
+  selectOption(option: SignUpOption): void {
+    if (this.isMine(option)) return;
+    this.changeAttendance(option, this.apiService.attend(this.event.id, option.id, this.sport));
   }
 
   /** The start and end for calendars, in UTC. Only padel events say how long they are. */
@@ -354,7 +401,7 @@ export class EventPageComponent implements OnInit, OnDestroy {
   }
 
   onDrop(): void {
-    this.changeAttendance(false, this.apiService.dropAttendance(this.event.id, this.sport)
+    this.changeAttendance(null, this.apiService.dropAttendance(this.event.id, this.sport)
       .pipe(tap(() => this.metrics.eventDropped(this.event.id, this.sport))));
   }
 
@@ -423,18 +470,22 @@ export class EventPageComponent implements OnInit, OnDestroy {
     });
   }
 
+  trackById(_: number, option: SignUpOption): number | null {
+    return option.id;
+  }
+
   trackByName(_: number, a: { name: string }): string {
     return a.name;
   }
 
   get attendeeGroups(): { label: string, attendees: { name: string, avatar_url: string, option_text?: string }[] }[] {
-    if (!this.event.options?.length) return [];
+    if (!this.hasChoice) return [];
     const map = new Map<string, { name: string, avatar_url: string, option_text?: string }[]>();
-    for (const opt of this.event.options) {
+    for (const opt of this.options) {
       map.set(opt.text, []);
     }
     for (const a of this.attendees) {
-      const key = a.option_text ?? this.event.options[0].text;
+      const key = a.option_text ?? this.options[0].text;
       if (!map.has(key)) map.set(key, []);
       map.get(key)!.push(a);
     }

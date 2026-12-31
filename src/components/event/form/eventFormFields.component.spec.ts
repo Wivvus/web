@@ -2,24 +2,25 @@ import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
-import { Event } from '../../../models/event.model';
+import { Event, SignUpOption, Sport, plainOption } from '../../../models/event.model';
 import { EventFormFieldsComponent } from './eventFormFields.component';
 
 describe('EventFormFieldsComponent', () => {
   let fixture: ComponentFixture<EventFormFieldsComponent>;
   let event: Event;
 
-  async function show(startTime = '', timezone = 'Europe/London'): Promise<void> {
+  async function show(startTime = '', timezone = 'Europe/London', changes: Partial<Event> = {}, sport: Sport = 'run'): Promise<void> {
     TestBed.configureTestingModule({ imports: [EventFormFieldsComponent] });
     // Leaves the map as an empty element.
     TestBed.overrideComponent(EventFormFieldsComponent, {
       set: { imports: [CommonModule, FormsModule], schemas: [CUSTOM_ELEMENTS_SCHEMA] },
     });
     event = Object.assign(new Event(), {
-      name: 'Hill reps', location: { lat: 51.5, long: -0.1 }, timezone, start_time: startTime,
+      name: 'Hill reps', location: { lat: 51.5, long: -0.1 }, timezone, start_time: startTime, ...changes,
     });
     fixture = TestBed.createComponent(EventFormFieldsComponent);
     fixture.componentInstance.event = event;
+    fixture.componentInstance.sport = sport;
     fixture.detectChanges();
     await fixture.whenStable();
   }
@@ -111,60 +112,204 @@ describe('EventFormFieldsComponent', () => {
     expect(event.start_time_local).toBe('');
   });
 
-  for (const [sport, join, example] of [
-    ['run', 'Join this run', '5km'], ['ride', 'Join this ride', 'Short route'], ['padel', 'Join this padel event', 'Left side'],
-  ] as const) {
-    it(`words the sign-up options for a ${sport} event`, async () => {
-      await show();
-      fixture.componentInstance.sport = sport;
-      fixture.componentInstance.addOption();
+  describe('the sign-up options', () => {
+    const el = (): HTMLElement => fixture.nativeElement;
+    const all = <T extends HTMLElement = HTMLInputElement>(selector: string) => Array.from(el().querySelectorAll<T>(selector));
+    const fields = () => fixture.componentInstance;
+    const texts = () => all('.option-text').map(field => field.value);
+    const option = (changes: Partial<SignUpOption>): SignUpOption => ({ ...plainOption(), ...changes });
+    const short = option({ id: 11, text: 'Short', max_attendees: 8, attendee_count: 5 });
+    const long = option({ id: 12, text: 'Long', attendee_count: 3 });
+    const extra = option({ id: 13, text: 'Extra', max_attendees: 1, attendee_count: 1 });
+    const visible = () => el().querySelector('.options')!.textContent!.replace(/\s+/g, ' ');
+
+    /** As someone does, with the values of new fields in place. */
+    async function click(selector: string, index = 0): Promise<void> {
+      all(selector)[index].click();
+      await fixture.whenStable();
       fixture.detectChanges();
-      expect(fixture.nativeElement.textContent).toContain(`"${join}"`);
-      expect(fixture.nativeElement.querySelector('.option-input').placeholder).toContain(example);
-    });
-  }
+    }
+    function typeIn(selector: string, value: string, index = 0): void {
+      const field = all(selector)[index];
+      field.value = value;
+      field.dispatchEvent(new window.Event('input'));
+      fixture.detectChanges();
+    }
+    const edit = (options: SignUpOption[], sport: Sport = 'run') =>
+      show('2099-06-01T09:00:00+01:00', undefined, { id: 7, sign_up_options: options }, sport);
 
-  describe('the limit on the number of people', () => {
-    const problem = 'The maximum number of people must be a whole number between 2 and 10,000, or empty for no limit.';
+    beforeEach(() => document.body.focus());
 
-    beforeEach(() => show('2099-06-01T09:00:00+01:00'));
-
-    it('is optional and can be removed', () => {
-      expect(input('max_attendees').value).toBe('');
-      expect(fixture.componentInstance.validate()).toBeNull();
-      fill('max_attendees', '8');
-      expect(event.max_attendees).toBe(8);
-      expect(fixture.componentInstance.validate()).toBeNull();
-      fill('max_attendees', '');
-      expect(event.max_attendees).toBeNull();
-      expect(fixture.componentInstance.validate()).toBeNull();
-    });
-
-    for (const value of ['1', '0', '-3', '2.5', '10001']) {
-      it(`can't be ${value}, which stays in the field`, () => {
-        fill('max_attendees', value);
-        expect(fixture.componentInstance.validate()).toBe(problem);
-        expect(input('max_attendees').value).toBe(value);
+    for (const [sport, join, example] of [
+      ['run', 'Join this run', '5km'], ['ride', 'Join this ride', 'Short route'], ['padel', 'Join this padel event', 'Left side'],
+    ] as const) {
+      it(`start with one for a ${sport}, which needs no answer`, async () => {
+        await show('2099-06-01T09:00:00+01:00', undefined, {}, sport);
+        expect(all('.option').length).toBe(1);
+        expect(all('.option-text')[0].placeholder).toBe(join);
+        expect(all('.btn-remove-option').length).toBe(0);
+        expect(all('.option-price').length).toBe(sport === 'padel' ? 1 : 0);
+        expect(fields().validate()).toBeNull();
+        expect(fields().options).toEqual([plainOption()]);
+        await click('.btn-add-option');
+        expect(texts()).toEqual([join, '']);
+        expect(all('.option-text')[1].placeholder).toContain(example);
+        await click('.btn-remove-option', 1);
+        expect(fields().options).toEqual([plainOption()]);
       });
     }
 
-    it("isn't taken as empty when it isn't a number", () => {
-      spyOnProperty(input('max_attendees'), 'validity').and.returnValue({ badInput: true } as ValidityState);
-      expect(fixture.componentInstance.validate()).toBe(problem);
+    it('are sent in order, with the ID, text, limit and price of each', async () => {
+      await edit([short, long], 'padel');
+      typeIn('.option-text', '  Shorter ');
+      typeIn('.option-max', '4');
+      typeIn('.option-price', '4,50');
+      await click('.btn-add-option');
+      typeIn('.option-text', 'Just to watch', 2);
+      typeIn('.option-price', ' 6 ', 2);
+      expect(fields().validate()).toBeNull();
+      expect(fields().options).toEqual([
+        { ...short, text: 'Shorter', max_attendees: 4, price_per_player: 4.5 }, long, option({ text: 'Just to watch', price_per_player: 6 }),
+      ]);
     });
 
-    it('says that nobody is removed when it is lower than the number of people', () => {
-      const hint = () => {
-        fixture.detectChanges();
-        return fixture.nativeElement.querySelector('#max_attendees_low').textContent;
-      };
-      event.attendee_count = 5;
-      for (const value of ['', '5', '1']) {
-        fill('max_attendees', value);
-        expect(hint()).withContext(value).toBe('');
+    it('keep their own values and ID when another one is removed, also after adding one', async () => {
+      await edit([short, long, extra]);
+      await click('.btn-remove-option', 1);
+      expect(texts()).toEqual(['Short', 'Extra']);
+      expect(all('.option-max').map(field => field.value)).toEqual(['8', '1']);
+      await click('.btn-add-option');
+      typeIn('.option-text', 'New', 2);
+      typeIn('.option-text', 'Extras', 1);
+      expect(fields().options.map(({ id, text, max_attendees }) => [id, text, max_attendees])).toEqual([[11, 'Short', 8], [13, 'Extras', 1], [null, 'New', null]]);
+      await click('.btn-remove-option', 0);
+      expect(fields().options.map(({ id, text }) => [id, text])).toEqual([[13, 'Extras'], [null, 'New']]);
+      const ids = all('.options [id]').map(({ id }) => id);
+      expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it('are followed by the button to add one, then the prices\' hint', async () => {
+      await edit([short, long], 'padel');
+      const order = all('#options_title, #max_hint, .options-list, .btn-add-option, #price_hint').map(part => part.id || part.className);
+      expect(order).toEqual(['options_title', 'max_hint', 'options-list', 'btn-add-option', 'price_hint']);
+    });
+
+    it('have to keep one', async () => {
+      await edit([short, long]);
+      await click('.btn-remove-option', 0);
+      expect(all('.btn-remove-option').length).toBe(0);
+      expect(fields().options).toEqual([long]);
+    });
+
+    it('keep the focus somewhere useful when adding and removing', async () => {
+      await edit([short, long]);
+      await click('.btn-add-option');
+      expect(document.activeElement).toBe(all('.option-text')[2]);
+      await click('.btn-remove-option', 1);
+      expect(document.activeElement).toBe(all('.btn-add-option')[0]);
+    });
+
+    it('each need a text if there are several, instead of being dropped', async () => {
+      await show('2099-06-01T09:00:00+01:00');
+      await click('.btn-add-option');
+      expect(fields().validate()).toBe('Please enter a button text for option 2, or remove it.');
+      typeIn('.option-text', 'Watch', 1);
+      expect(fields().validate()).toBeNull();
+      typeIn('.option-text', '  ', 0);
+      expect(fields().validate()).toBe('Please enter a button text for option 1, or remove it.');
+    });
+
+    it('have a label for each field, a name for each group and one for each button to remove', async () => {
+      await edit([short, long], 'padel');
+      const labels = all('.option input').map(field => field.labels![0].textContent!.replace(/\s+/g, ' ').trim());
+      const each = ['Button text', 'Maximum number of people (optional)', 'Price per player (optional)'];
+      expect(labels).toEqual([...each, ...each]);
+      const name = (group: HTMLElement) => el().querySelector(`#${group.getAttribute('aria-labelledby')}`)!.textContent;
+      expect(all('.option[role=group]').map(name)).toEqual(['Option 1', 'Option 2']);
+      expect(all('.btn-remove-option').map(button => button.getAttribute('aria-label'))).toEqual(['Remove option 1', 'Remove option 2']);
+      for (const field of all('.option input[aria-describedby]')) {
+        for (const id of field.getAttribute('aria-describedby')!.split(' ')) expect(el().querySelector(`#${id}`)).withContext(id).not.toBeNull();
       }
-      fill('max_attendees', '4');
-      expect(hint()).toContain('5 people have already joined. Nobody will be removed');
+    });
+
+    it('say that the organiser of a new event takes the first one', async () => {
+      await show('2099-06-01T09:00:00+01:00');
+      expect(visible()).toContain('You join automatically and count towards the maximum.');
+      await click('.btn-add-option');
+      expect(visible()).toContain('You take the first option automatically and count towards its maximum. You can switch to another one');
+      expect(visible()).not.toContain('If you remove one');
+    });
+
+    it("don't say that for an existing event, but what happens to the people", async () => {
+      await edit([short, long]);
+      expect(visible()).not.toContain('You take the first option');
+      expect(visible()).toContain('The organiser counts towards the maximum of the option they have.');
+      expect(visible()).toContain('If you reword an option, the people who chose it keep it. If you remove one, its people move to the first option.');
+      await click('.btn-remove-option', 1);
+      expect(visible()).toContain('its people move to the first option');
+    });
+
+    it('have an optional maximum, from 2 for the first and from 1 for the others', async () => {
+      await show('2099-06-01T09:00:00+01:00');
+      for (const value of ['1', '0', '-3', '2.5', '10001', '1,000', 'four']) {
+        typeIn('.option-max', value);
+        expect(fields().validate()).withContext(value).toBe('The maximum number of people must be a whole number between 2 and 10000, or empty for no limit.');
+        expect(all('.option-max')[0].value).toBe(value);
+      }
+      typeIn('.option-max', '2');
+      await click('.btn-add-option');
+      typeIn('.option-text', 'Bring the balls', 1);
+      typeIn('.option-max', '1', 1);
+      expect(fields().validate()).toBeNull();
+      expect(fields().options.map(({ max_attendees }) => max_attendees)).toEqual([2, 1]);
+      typeIn('.option-max', '0', 1);
+      expect(fields().validate()).toContain('for option 2 must be a whole number between 1 and 10000');
+      typeIn('.option-max', '1');
+      expect(fields().validate()).toContain('for option 1 must be a whole number between 2 and 10000');
+    });
+
+    it('only accept prices above 0 and up to 1000 with two decimals', async () => {
+      await show('2099-06-01T09:00:00+01:00', undefined, {}, 'padel');
+      for (const value of ['0', '0,00', '-3', '1000.01', '1001', '1e1', '6,50 €', '1,000.50', 'six']) {
+        typeIn('.option-price', value);
+        expect(fields().validate()).withContext(value).toBe('The price per player must be a number above 0, up to 1000, such as 6.50. You can also leave it empty.');
+      }
+      for (const value of ['6.505', '1,000']) {
+        typeIn('.option-price', value);
+        expect(fields().validate()).withContext(value).toBe('The price per player can only have two decimals, such as 6.50.');
+      }
+      for (const [value, price] of [['6,50', 6.5], [' 6 ', 6], ['0.01', 0.01], ['1000', 1000], ['', null]] as const) {
+        typeIn('.option-price', value);
+        expect(fields().validate()).toBeNull();
+        expect(fields().options[0].price_per_player).toBe(price);
+      }
+      await click('.btn-add-option');
+      typeIn('.option-text', 'Watch', 1);
+      typeIn('.option-price', '0', 1);
+      expect(fields().validate()).toContain('The price per player for option 2 must be');
+    });
+
+    it('say that nobody is removed when a maximum is lower than the number of people', async () => {
+      const hints = () => all('.option-low').map(hint => hint.textContent!);
+      await edit([short]);
+      for (const value of ['', '5', '1']) {
+        typeIn('.option-max', value);
+        expect(hints()).withContext(value).toEqual(['']);
+      }
+      typeIn('.option-max', '4');
+      expect(hints()).toEqual(['5 people have already joined. Nobody will be removed, but nobody else can join until there is room.']);
+    });
+
+    it('count the people of a removed one with the first', async () => {
+      const hints = () => all('.option-low').map(hint => hint.textContent!);
+      await edit([short, long, extra]);
+      expect(hints()).toEqual(['', '', '']);
+      typeIn('.option-max', '2', 1);
+      expect(hints()[1]).toContain('This option will have 3 people, more than its maximum. Nobody will be removed');
+      typeIn('.option-max', '6');
+      expect(hints()[0]).toBe('');
+      await click('.btn-remove-option', 1);
+      expect(hints()).toEqual([jasmine.stringContaining('This option will have 8 people, more than its maximum.'), '']);
     });
   });
 });

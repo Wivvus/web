@@ -11,7 +11,7 @@ import { CURRENCIES, Event, PadelDetails } from '../../../models/event.model';
 import { EventFormFieldsComponent } from '../../event/form/eventFormFields.component';
 import { HeaderComponent } from '../../header/header.component';
 import { newCreationKey } from '../../../utils/creation-key';
-import { decimalText, hasMoreDecimals, parseDecimal } from '../../../utils/decimal';
+import { decimalText } from '../../../utils/decimal';
 import { levelError, parseLevel } from '../../../utils/padel-level';
 import { isKnownSport } from '../../../utils/sport-filter';
 
@@ -19,7 +19,6 @@ const MIN_MINUTES = 30;
 const MAX_MINUTES = 480;
 const MAX_VENUE_LENGTH = 100;
 const MAX_COURT_LENGTH = 50;
-const MAX_PRICE = 1000;
 
 /** Creates a padel event, or edits an existing one if the route has an ID. In the admin panel that can be anyone's, including a past one. */
 @Component({
@@ -41,12 +40,11 @@ export class PadelFormComponent implements OnInit, OnDestroy {
   /** The organiser has to answer the questions about the levels and the court, so neither starts with an answer. */
   padel: PadelDetails = {
     all_levels: null, level_min: null, level_max: null, duration_minutes: null,
-    court_booked: null, court_venue: '', court_name: '', price_per_player: null, currency: CURRENCIES[0].value,
+    court_booked: null, court_venue: '', court_name: '', currency: CURRENCIES[0].value,
   };
-  /** The levels and the price as typed, which replace those in padel when sending. */
+  /** The levels as typed, which replace those in padel when sending. */
   levelMin = '';
   levelMax = '';
-  price = '';
   detailsMissing = false;
   error: string | null = null;
   loading = false;
@@ -105,7 +103,6 @@ export class PadelFormComponent implements OnInit, OnDestroy {
         this.padel = { ...event.padel, currency: event.padel.currency || CURRENCIES[0].value };
         this.levelMin = decimalText(event.padel.level_min, 1);
         this.levelMax = decimalText(event.padel.level_max, 1);
-        this.price = decimalText(event.padel.price_per_player, 2);
         this.event = event;
       },
       error: (err) => {
@@ -124,12 +121,11 @@ export class PadelFormComponent implements OnInit, OnDestroy {
     if (!this.event || this.loading) return;
     this.error = this.fields.validate() ?? this.validatePadel();
     if (this.error) return;
-    const event: Event = { ...this.event, padel: this.answers };
-    const options = this.fields.options;
+    const event: Event = { ...this.event, padel: this.answers, sign_up_options: this.fields.options };
     this.loading = true;
     if (this.id === null) {
       this.creationKey ??= newCreationKey();
-      this.apiService.createEvent(event, options, 'padel', this.creationKey).subscribe({
+      this.apiService.createEvent(event, 'padel', this.creationKey).subscribe({
         next: (res) => {
           this.submitted = true;
           this.leave(res.event.id);
@@ -138,8 +134,8 @@ export class PadelFormComponent implements OnInit, OnDestroy {
       });
     } else {
       const request = this.asAdmin
-        ? this.apiService.updateEventAsAdmin(this.id, event, options, 'padel')
-        : this.apiService.updateEvent(this.id, event, options, 'padel');
+        ? this.apiService.updateEventAsAdmin(this.id, event, 'padel')
+        : this.apiService.updateEvent(this.id, event, 'padel');
       request.subscribe({
         next: (saved) => {
           if (!this.asAdmin) this.metrics.eventEdited(saved.id, 'padel');
@@ -177,7 +173,7 @@ export class PadelFormComponent implements OnInit, OnDestroy {
       if ([...court_venue.trim()].length > MAX_VENUE_LENGTH) return `The answer to “Where?” must be ${MAX_VENUE_LENGTH} characters or fewer.`;
       if ([...court_name.trim()].length > MAX_COURT_LENGTH) return `The answer to “Which court?” must be ${MAX_COURT_LENGTH} characters or fewer.`;
     }
-    return priceError(this.price);
+    return null;
   }
 
   private validateLevels(): string | null {
@@ -192,7 +188,6 @@ export class PadelFormComponent implements OnInit, OnDestroy {
   /** The answers to send, without what was typed under an answer that no longer applies. */
   private get answers(): PadelDetails {
     const { all_levels, duration_minutes, court_booked, court_venue, court_name, currency } = this.padel;
-    const price_per_player = parseDecimal(this.price, 2);
     return {
       all_levels,
       level_min: all_levels ? null : parseLevel(this.levelMin),
@@ -201,8 +196,7 @@ export class PadelFormComponent implements OnInit, OnDestroy {
       court_booked,
       court_venue: court_booked ? court_venue.trim() : '',
       court_name: court_booked ? court_name.trim() : '',
-      price_per_player,
-      currency: price_per_player === null ? '' : currency,
+      currency: this.fields.options.some(option => option.price_per_player !== null) ? currency : '',
     };
   }
 
@@ -227,11 +221,4 @@ export class PadelFormComponent implements OnInit, OnDestroy {
     // The login page sends away anyone who still has a token.
     this.authService.logout(`/login?returnUrl=${encodeURIComponent(returnUrl)}&message=${encodeURIComponent(message)}`);
   }
-}
-
-function priceError(text: string): string | null {
-  if (hasMoreDecimals(text, 2)) return 'The price per player can only have two decimals, such as 6.50.';
-  const price = parseDecimal(text, 2);
-  return price === null || (price > 0 && price <= MAX_PRICE) ? null
-    : `The price per player must be a number above 0, up to ${MAX_PRICE}, such as 6.50. You can also leave it empty.`;
 }

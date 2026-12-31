@@ -5,7 +5,7 @@ import { Event, EventAddress, PadelDetails } from '../../models/event.model';
 import { environment } from '../../environments/environment.development';
 
 const padel: PadelDetails = {
-  all_levels: false, level_min: 3.4, level_max: 3.9, duration_minutes: 90, court_booked: true, court_venue: 'Club Padel Sants', court_name: 'court 3', price_per_player: 6.5, currency: 'EUR',
+  all_levels: false, level_min: 3.4, level_max: 3.9, duration_minutes: 90, court_booked: true, court_venue: 'Club Padel Sants', court_name: 'court 3', currency: 'EUR',
 };
 
 describe('SeoService', () => {

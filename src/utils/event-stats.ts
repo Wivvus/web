@@ -1,5 +1,5 @@
 // Text for an event's sport-specific details. Each returns '' for details that weren't given.
-import { Event, RIDE_TYPES } from '../models/event.model';
+import { Event, RIDE_TYPES, SignUpOption } from '../models/event.model';
 
 export function formatPace(event: Event): string {
   if (event.all_paces) return 'All paces welcome';
@@ -43,11 +43,12 @@ export function formatCourt({ padel }: Event): string {
   return padel.court_booked ? [padel.court_venue, padel.court_name].filter(Boolean).join(', ') : 'Not booked yet';
 }
 
-/** Without a court, no price means that the organiser may not know it yet. An empty text means that the details couldn't be loaded. */
-export function formatPadelPrice({ padel }: Event): string {
-  if (padel?.price_per_player === null) return padel.court_booked ? 'Nothing to pay' : 'Unknown price';
-  if (!padel?.price_per_player) return '';
-  const { price_per_player: price, currency } = padel;
+/** What a sign-up option costs. Without a court, no price means that the organiser may not know it yet. An empty text means that the details couldn't be loaded. */
+export function formatPadelPrice({ padel }: Event, { price_per_player: price }: SignUpOption): string {
+  if (!padel) return '';
+  if (price === null) return padel.court_booked ? 'Nothing to pay' : 'Unknown price';
+  if (!price) return '';
+  const { currency } = padel;
   try {
     return price.toLocaleString(undefined, { style: 'currency', currency });
   } catch {

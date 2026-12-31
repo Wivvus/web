@@ -41,7 +41,7 @@
         </div>
       </event-form-fields>
 
-      <p *ngIf="error" class="form-error">{{ error }}</p>
+      <p *ngIf="error" class="form-error" role="alert">{{ error }}</p>
       <button type="submit" class="btn-submit" [disabled]="loading">
         {{ loading ? 'Creating...' : 'Create Event' }}
       </button>

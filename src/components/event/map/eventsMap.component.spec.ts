@@ -5,7 +5,7 @@ import * as leaflet from 'leaflet';
 import { EventsMapComponent } from './eventsMap.component';
 import { SPORT_ICONS } from '../sportIcon/sportIcon.component';
 import { ApiService } from '../../../services/api/api.service';
-import { Event, EventFilters, SPORTS, Sport, SportFilter } from '../../../models/event.model';
+import { Event, EventFilters, SPORTS, Sport, SportFilter, plainOption } from '../../../models/event.model';
 
 describe('EventsMapComponent', () => {
   const L = (leaflet as any).default ?? leaflet;
@@ -14,6 +14,8 @@ describe('EventsMapComponent', () => {
   let container: HTMLElement;
   let getEvents: jasmine.Spy;
 
+  const limited = (attendee_count: number, max_attendees: number): Partial<Event> =>
+    ({ attendee_count, sign_up_options: [{ ...plainOption(), attendee_count, max_attendees }] });
   const run = (id: number, attendee_count = 0): Event =>
     Object.assign(new Event(), { id, name: `Run ${id}`, attendee_count, location: { lat: 51.5, long: -0.1 } });
 
@@ -58,12 +60,15 @@ describe('EventsMapComponent', () => {
   });
 
   it('shows the limit, or that the event is full', () => {
-    refreshWith({ ...run(1, 3), max_attendees: 8 });
+    refreshWith({ ...run(1), ...limited(3, 8) });
     expect(popupText()).toContain('3 of 8 attending');
-    refreshWith({ ...run(1, 8), max_attendees: 8 });
+    refreshWith({ ...run(1), ...limited(8, 8) });
     expect(popupText()).toContain('Full');
     expect(popupText()).not.toContain('attending');
-    refreshWith({ ...run(1, 3), max_attendees: '<em>9</em>' as any });
+    refreshWith({ ...run(1, 8), sign_up_options: [...limited(8, 8).sign_up_options!, { ...plainOption(), id: 2, text: 'Just to watch' }] });
+    expect(popupText()).toContain('8 attending');
+    expect(popupText()).not.toContain('Full');
+    refreshWith(run(1, '<em>9</em>' as any));
     expect(container.querySelector('.leaflet-popup em')).toBeNull();
   });
 
@@ -99,14 +104,14 @@ describe('EventsMapComponent', () => {
   });
 
   it('shows padel events with their own picture, link and stats', () => {
-    const padel = { all_levels: false, level_min: 3.4, level_max: 3.9, duration_minutes: 90, court_booked: true, court_venue: 'Club Padel Sants', court_name: 'court 3', price_per_player: 6.5, currency: 'EUR' };
-    refreshWith(run(1), { ...run(5, 4), sport: 'padel', name: 'Padel 5', max_attendees: 4, padel });
+    const padel = { all_levels: false, level_min: 3.4, level_max: 3.9, duration_minutes: 90, court_booked: true, court_venue: 'Club Padel Sants', court_name: 'court 3', currency: 'EUR' };
+    refreshWith(run(1), { ...run(5), sport: 'padel', name: 'Padel 5', ...limited(4, 4), padel });
     expect(Array.from(container.querySelectorAll('.leaflet-marker-icon')).map(m => m.getAttribute('aria-label'))).toEqual(['Run: Run 1', 'Padel: Padel 5']);
     component.markers.get(5).openPopup();
     expect(container.querySelector('.leaflet-popup a[href="/padel/5"]')).not.toBeNull();
     expect(Array.from(container.querySelectorAll('.leaflet-popup span[style*="border-radius"]')).map(s => s.textContent)).toEqual([jasmine.stringMatching(/^Level 3[.,]4–3[.,]9$/), '90 min']);
     expect(popupText()).toContain('Full');
-    refreshWith({ ...run(5, 1), sport: 'padel', name: 'Padel 5', max_attendees: 4 });
+    refreshWith({ ...run(5), sport: 'padel', name: 'Padel 5', ...limited(1, 4) });
     expect(popupText()).toContain('1 of 4 attending');
     expect(container.querySelectorAll('.leaflet-popup span[style*="border-radius"]').length).toBe(0);
   });

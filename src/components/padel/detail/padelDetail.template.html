@@ -5,8 +5,7 @@
   <event-stat label="Price per player" *ngIf="price">{{ price }}</event-stat>
   <p class="details-missing" *ngIf="!price"><ng-container *ngTemplateOutlet="missing"></ng-container></p>
 
-  <p attend class="price-line" *ngIf="price">{{ event.padel?.price_per_player ? 'Price per player: ' + price : price }}</p>
-  <p attend class="price-line" *ngIf="!price"><ng-container *ngTemplateOutlet="missing"></ng-container></p>
+  <p attend class="price-missing" *ngIf="!price"><ng-container *ngTemplateOutlet="missing"></ng-container></p>
 </event-page>
 
 <ng-template #missing>We couldn't load the details of this padel event, including whether there is anything to pay. Please reload the page.</ng-template>

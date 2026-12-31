@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { EventsListViewComponent } from './eventListView.component';
-import { Event } from '../../../models/event.model';
+import { Event, plainOption } from '../../../models/event.model';
 
 describe('EventsListViewComponent', () => {
   let fixture: ComponentFixture<EventsListViewComponent>;
@@ -21,6 +21,9 @@ describe('EventsListViewComponent', () => {
     return Array.from(chips).map(chip => chip.textContent!.trim());
   }
 
+  const limited = (attendee_count: number, max_attendees: number): Partial<Event> =>
+    ({ attendee_count, sign_up_options: [{ ...plainOption(), attendee_count, max_attendees }] });
+
   it('shows the attendee count when the event has no distance or pace', () => {
     expect(chipsFor({ attendee_count: 1 })).toEqual(['1 attending']);
   });
@@ -35,8 +38,10 @@ describe('EventsListViewComponent', () => {
   });
 
   it('shows the limit in the same chip, or that the event is full', () => {
-    expect(chipsFor({ attendee_count: 3, max_attendees: 8 })).toEqual(['3 of 8 attending']);
-    expect(chipsFor({ attendee_count: 8, max_attendees: 8 })).toEqual(['Full']);
+    expect(chipsFor(limited(3, 8))).toEqual(['3 of 8 attending']);
+    expect(chipsFor(limited(8, 8))).toEqual(['Full']);
+    const free = { ...plainOption(), id: 2, text: 'Just to watch' };
+    expect(chipsFor({ attendee_count: 8, sign_up_options: [...limited(8, 8).sign_up_options!, free] })).toEqual(['8 attending']);
   });
 
   it('shows the speed and ride type of a ride', () => {
@@ -45,9 +50,9 @@ describe('EventsListViewComponent', () => {
   });
 
   it('shows the level and length of a padel event', () => {
-    const padel = { all_levels: false, level_min: 3.4, level_max: 3.9, duration_minutes: 90, court_booked: true, court_venue: 'Club Padel Sants', court_name: 'court 3', price_per_player: 6.5, currency: 'EUR' };
-    expect(chipsFor({ sport: 'padel', padel, attendee_count: 4, max_attendees: 4 })).toEqual([jasmine.stringMatching(/^Level 3[.,]4–3[.,]9$/), '90 min', 'Full']);
-    expect(chipsFor({ sport: 'padel', padel: undefined, attendee_count: 1, max_attendees: 4 })).toEqual(['1 of 4 attending']);
+    const padel = { all_levels: false, level_min: 3.4, level_max: 3.9, duration_minutes: 90, court_booked: true, court_venue: 'Club Padel Sants', court_name: 'court 3', currency: 'EUR' };
+    expect(chipsFor({ sport: 'padel', padel, ...limited(4, 4) })).toEqual([jasmine.stringMatching(/^Level 3[.,]4–3[.,]9$/), '90 min', 'Full']);
+    expect(chipsFor({ sport: 'padel', padel: undefined, ...limited(1, 4) })).toEqual(['1 of 4 attending']);
   });
 
   for (const [sport, label] of [['run', 'Run'], ['ride', 'Ride'], ['padel', 'Padel']] as const) {

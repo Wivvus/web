@@ -1,6 +1,19 @@
-export interface EventOption {
-  id: number;
+/** A way to join an event, which always has at least one. */
+export interface SignUpOption {
+  /** Null if it has no text, or if a form just added it. */
+  id: number | null;
+  /** Only empty if there is no other option. */
   text: string;
+  /** How many people can choose it, including the organiser if they do. Null for no limit. */
+  max_attendees: number | null;
+  /** Padel only, and always null for other sports. Null if there is nothing to pay or, while no court is booked, if the price isn't known. */
+  price_per_player: number | null;
+  attendee_count: number;
+}
+
+/** The single way to join of an event without choices. */
+export function plainOption(): SignUpOption {
+  return { id: null, text: '', max_attendees: null, price_per_player: null, attendee_count: 0 };
 }
 
 /** The sports that this version of the website knows. The API may have more: see knownEvents. */
@@ -64,9 +77,7 @@ export interface PadelDetails {
   /** Where the court is, and which one, in the organiser's words. Empty if none is booked; the name is optional. */
   court_venue: string;
   court_name: string;
-  /** Null if there is nothing to pay or, while no court is booked, if the price isn't known. */
-  price_per_player: number | null;
-  /** Empty without a price. */
+  /** Of the prices of the sign-up options. Empty if none has a price. */
   currency: string;
 }
 
@@ -120,7 +131,7 @@ export class Event {
     public creator_avatar_url: string = "",
     public attendee_count: number = 0,
     public creator_rating: number | null = null,
-    public options: EventOption[] = [],
+    public sign_up_options: SignUpOption[] = [plainOption()],
     public timezone: string = "",
     /** Wall-clock start ("YYYY-MM-DDTHH:MM") in the event's timezone; sent on create/edit. */
     public start_time_local: string = "",
@@ -129,8 +140,6 @@ export class Event {
     /** Rides only. Missing if the server failed to load the details. */
     public ride?: RideDetails,
     public address: EventAddress | null = null,
-    /** How many people can join, including the organiser. Null, or missing from an older API, for no limit. */
-    public max_attendees?: number | null,
     /** Padel only. Missing if the server failed to load the details. */
     public padel?: PadelDetails,
   ) { }

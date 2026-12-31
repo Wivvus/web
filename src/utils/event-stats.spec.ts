@@ -1,4 +1,4 @@
-import { CURRENCIES, Event, PadelDetails, RideDetails } from '../models/event.model';
+import { CURRENCIES, Event, PadelDetails, RideDetails, plainOption } from '../models/event.model';
 import { eventStats, formatCourt, formatPadelLength, formatPadelLevel, formatPadelPrice } from './event-stats';
 
 describe('eventStats', () => {
@@ -30,7 +30,7 @@ describe('The details of a padel event', () => {
     ...new Event(), sport: 'padel',
     padel: details && {
       all_levels: false, level_min: 3.4, level_max: 3.9, duration_minutes: 90,
-      court_booked: true, court_venue: 'Club Padel Sants', court_name: 'court 3', price_per_player: 6.5, currency: 'EUR', ...details,
+      court_booked: true, court_venue: 'Club Padel Sants', court_name: 'court 3', currency: 'EUR', ...details,
     },
   });
   /** As a reader with this locale sees it. */
@@ -67,27 +67,30 @@ describe('The details of a padel event', () => {
     expect(formatCourt(padel())).toBe('');
   });
 
-  it("have the price in its own currency, and the reader's format", () => {
+  const price = (price_per_player: number | null | undefined, details?: Partial<PadelDetails>) =>
+    formatPadelPrice(padel(details), { ...plainOption(), price_per_player: price_per_player as number | null });
+
+  it("have the price of an option in its own currency, and the reader's format", () => {
     readIn('en-GB');
-    expect(formatPadelPrice(padel({}))).toBe('€6.50');
-    expect(formatPadelPrice(padel({ price_per_player: 1000, currency: 'GBP' }))).toBe('£1,000.00');
-    for (const { value: currency } of CURRENCIES) expect(formatPadelPrice(padel({ currency }))).withContext(currency).toMatch(/^\D+6\.50$/);
+    expect(price(6.5, {})).toBe('€6.50');
+    expect(price(1000, { currency: 'GBP' })).toBe('£1,000.00');
+    for (const { value: currency } of CURRENCIES) expect(price(6.5, { currency })).withContext(currency).toMatch(/^\D+6\.50$/);
   });
 
   it("use the reader's decimals", () => {
     readIn('es');
     expect(formatPadelLevel(padel({}))).toBe('3,4 to 3,9');
     expect(formatPadelLevel(padel({}), 'en-GB')).toBe('3.4 to 3.9');
-    expect(formatPadelPrice(padel({}))).toMatch(/^6,50\s€$/);
+    expect(price(6.5, {})).toMatch(/^6,50\s€$/);
   });
 
   it('only say that there is nothing to pay if a court is booked and the API gave no price', () => {
-    expect(formatPadelPrice(padel({ price_per_player: null, currency: '' }))).toBe('Nothing to pay');
-    expect(formatPadelPrice(padel({ court_booked: false, price_per_player: null, currency: '' }))).toBe('Unknown price');
-    expect(formatPadelPrice(padel({ court_booked: false }))).toBe(formatPadelPrice(padel({})));
-    expect(formatPadelPrice(padel({ court_booked: false, price_per_player: undefined }))).toBe('');
-    expect(formatPadelPrice(padel())).toBe('');
-    expect(formatPadelPrice(padel({ price_per_player: undefined }))).toBe('');
-    expect(formatPadelPrice(padel({ currency: '' }))).toBe('6.50');
+    expect(price(null, { currency: '' })).toBe('Nothing to pay');
+    expect(price(null, { court_booked: false, currency: '' })).toBe('Unknown price');
+    expect(price(6.5, { court_booked: false })).toBe(price(6.5, {}));
+    for (const court_booked of [true, false]) expect(price(undefined, { court_booked })).toBe('');
+    expect(price(null)).toBe('');
+    expect(price(6.5)).toBe('');
+    expect(price(6.5, { currency: '' })).toBe('6.50');
   });
 });

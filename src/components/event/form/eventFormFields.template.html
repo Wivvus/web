@@ -54,40 +54,65 @@
   <app-map [height]="200" [width]="mapWidth" [pin]="pin" (locationPicked)="onLocationPicked($event)"></app-map>
 </div>
 
-<div class="form-group">
-  <label class="form-label" for="max_attendees">Maximum number of people <span class="form-label-hint">(optional)</span></label>
-  <input
-    #maxAttendees
-    class="form-input"
-    type="number"
-    id="max_attendees"
-    name="max_attendees"
-    [(ngModel)]="event.max_attendees"
-    placeholder="No limit"
-    min="2"
-    max="10000"
-    step="1"
-    aria-describedby="max_attendees_hint max_attendees_low"
-  >
-  <p class="options-hint" id="max_attendees_hint">This includes the organiser, who joins automatically. Leave it empty for no limit.</p>
-  <p class="options-hint" id="max_attendees_low" role="status">{{ lowLimitHint }}</p>
-</div>
-
-<div class="form-group">
-  <label class="form-label">Sign-up Options <span class="form-label-hint">(optional — adds choices beyond "Join this {{ nouns[sport] }}")</span></label>
+<div class="options" role="group" aria-labelledby="options_title" #optionsSection>
+  <p class="form-label options-title" id="options_title">Sign-up options</p>
+  <p class="options-hint" id="max_hint">
+    <ng-container *ngIf="!isEdit && rows.length === 1">You join automatically and count towards the maximum. Leave it empty for no limit.</ng-container>
+    <ng-container *ngIf="!isEdit && rows.length > 1">You take the first option automatically and count towards its maximum. You can switch to another one on the event's page. Leave a maximum empty for no limit.</ng-container>
+    <ng-container *ngIf="isEdit && rows.length === 1">The maximum includes the organiser. Leave it empty for no limit.</ng-container>
+    <ng-container *ngIf="isEdit && rows.length > 1">The organiser counts towards the maximum of the option they have. Leave a maximum empty for no limit.</ng-container>
+  </p>
   <div class="options-list">
-    <div class="option-row" *ngFor="let opt of optionTexts; let i = index; trackBy: trackByIndex">
-      <span class="option-default-badge" *ngIf="i === 0">Default</span>
-      <input
-        class="form-input option-input"
-        type="text"
-        [name]="'option_' + i"
-        [(ngModel)]="optionTexts[i]"
-        [placeholder]="optionExamples[sport]"
-      >
-      <button type="button" class="btn-remove-option" (click)="removeOption(i)">✕</button>
+    <div class="option" *ngFor="let row of rows; let i = index; trackBy: trackByKey" [class.option-card]="rows.length > 1"
+      [attr.role]="rows.length > 1 ? 'group' : null" [attr.aria-labelledby]="rows.length > 1 ? 'option_title_' + row.key : null">
+      <div class="option-header" *ngIf="rows.length > 1">
+        <span class="option-title" [id]="'option_title_' + row.key">Option {{ i + 1 }}</span>
+        <button type="button" class="btn-remove-option" [attr.aria-label]="'Remove option ' + (i + 1)" (click)="removeOption(i)">Remove</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label" [for]="'option_text_' + row.key">Button text <span class="form-label-hint" *ngIf="rows.length === 1">(optional)</span></label>
+        <input
+          class="form-input option-text"
+          type="text"
+          [id]="'option_text_' + row.key"
+          [name]="'option_text_' + row.key"
+          [(ngModel)]="row.text"
+          [placeholder]="rows.length > 1 ? optionExamples[sport] : defaultText"
+        >
+      </div>
+      <div class="form-row form-row-wrap">
+        <div class="form-group">
+          <label class="form-label" [for]="'option_max_' + row.key">Maximum number of people <span class="form-label-hint">(optional)</span></label>
+          <input
+            class="form-input option-max"
+            type="text"
+            inputmode="numeric"
+            [id]="'option_max_' + row.key"
+            [name]="'option_max_' + row.key"
+            [(ngModel)]="row.max"
+            placeholder="No limit"
+            [attr.aria-describedby]="'option_low_' + row.key + ' max_hint'"
+          >
+        </div>
+        <div class="form-group" *ngIf="hasPrices">
+          <label class="form-label" [for]="'option_price_' + row.key">Price per player <span class="form-label-hint">(optional)</span></label>
+          <input
+            class="form-input option-price"
+            type="text"
+            inputmode="decimal"
+            [id]="'option_price_' + row.key"
+            [name]="'option_price_' + row.key"
+            [(ngModel)]="row.price"
+            [placeholder]="courtBooked === false ? 'Unknown price' : 'Nothing to pay'"
+            aria-describedby="price_hint"
+          >
+        </div>
+      </div>
+      <p class="options-hint option-low" [id]="'option_low_' + row.key" role="status">{{ lowLimitHint(i) }}</p>
     </div>
   </div>
-  <p class="options-hint" *ngIf="optionTexts.length > 0">The first option is the default. If an option is removed or reworded, the people who chose it are moved to the default.</p>
   <button type="button" class="btn-add-option" (click)="addOption()">+ Add option</button>
+  <ng-content select="[options]"></ng-content>
+  <p class="options-hint" id="price_hint" *ngIf="hasPrices">{{ courtBooked === false ? "Leave a price empty if you don't know it yet." : 'Leave a price empty only if players have nothing to pay.' }} The page will say so.</p>
+  <p class="options-hint" *ngIf="showMoveHint">If you reword an option, the people who chose it keep it. If you remove one, its people move to the first option.</p>
 </div>

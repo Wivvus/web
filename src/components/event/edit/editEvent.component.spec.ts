@@ -5,7 +5,7 @@ import { ApiService } from '../../../services/api/api.service';
 import { AdminService } from '../../../services/admin/admin.service';
 import { AuthService } from '../../../services/authentication/auth.service';
 import { MetricsService } from '../../../services/metrics/metrics.service';
-import { Event } from '../../../models/event.model';
+import { Event, plainOption } from '../../../models/event.model';
 import { EditEventComponent } from './editEvent.component';
 
 describe('EditEventComponent', () => {
@@ -32,7 +32,8 @@ describe('EditEventComponent', () => {
   it('keeps the start time and options when saving a run', () => {
     const run: Event = {
       ...new Event(), id: 7, name: 'Park run', creator_id: 1, start_time: '2099-07-01T09:30:00+02:00',
-      timezone: 'Europe/Madrid', location: { lat: 40.4, long: -3.7 }, options: [{ id: 3, text: '5km' }], max_attendees: 8,
+      timezone: 'Europe/Madrid', location: { lat: 40.4, long: -3.7 },
+      sign_up_options: [{ id: 3, text: '5km', max_attendees: 8, price_per_player: null, attendee_count: 2 }, { ...plainOption(), id: 4, text: '10km' }],
     };
     api.getEvent.and.returnValue(of(run));
     api.updateEvent.and.returnValue(of(run));
@@ -40,8 +41,8 @@ describe('EditEventComponent', () => {
     fixture.detectChanges();
     fixture.componentInstance.onSubmit();
 
-    const [id, event, options] = api.updateEvent.calls.mostRecent().args;
-    expect([id, event.start_time, event.start_time_local, options, event.max_attendees]).toEqual([7, '2099-07-01T09:30:00+02:00', '', ['5km'], 8]);
+    const [id, event] = api.updateEvent.calls.mostRecent().args;
+    expect([id, event.start_time, event.start_time_local, event.sign_up_options]).toEqual([7, '2099-07-01T09:30:00+02:00', '', run.sign_up_options]);
     expect(metrics.eventEdited).toHaveBeenCalledWith(7, 'run');
     expect(router.navigate).toHaveBeenCalledWith(['/run', 7]);
 
@@ -73,8 +74,8 @@ describe('EditEventComponent', () => {
       api.updateEventAsAdmin.and.returnValue(of(past));
       const component = open();
       component.onSubmit();
-      const [id, event, options, sport] = api.updateEventAsAdmin.calls.mostRecent().args;
-      expect([id, event.start_time, event.start_time_local, options, sport]).toEqual([7, '2020-07-01T09:30:00+02:00', '', [], 'run']);
+      const [id, event, sport] = api.updateEventAsAdmin.calls.mostRecent().args;
+      expect([id, event.start_time, event.start_time_local, event.sign_up_options, sport]).toEqual([7, '2020-07-01T09:30:00+02:00', '', [plainOption()], 'run']);
       expect(api.updateEvent).not.toHaveBeenCalled();
       expect(metrics.eventEdited).not.toHaveBeenCalled();
       expect(router.navigate).toHaveBeenCalledOnceWith(['/admin'], { ...list, state: { eventId: 7 } });
@@ -97,6 +98,15 @@ describe('EditEventComponent', () => {
         expect(router.navigate).toHaveBeenCalledOnceWith(['/admin'], { ...list, state: { message } });
       });
     }
+
+    it('changes the options', () => {
+      api.getEvent.and.returnValue(of({ ...past, sign_up_options: [{ ...plainOption(), id: 3, text: '5km' }] }));
+      api.updateEventAsAdmin.and.returnValue(of(past));
+      const component = open();
+      Object.assign(component.fields.rows[0], { text: 'Short', max: '12' });
+      component.onSubmit();
+      expect(api.updateEventAsAdmin.calls.mostRecent().args[1].sign_up_options).toEqual([{ ...plainOption(), id: 3, text: 'Short', max_attendees: 12 }]);
+    });
 
     it('says why saving failed', () => {
       api.getEvent.and.returnValue(of(past));

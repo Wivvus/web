@@ -132,30 +132,34 @@ export class RideFormComponent implements OnInit, OnDestroy {
       avg_speed_kmh: this.ride.all_speeds ? null : this.ride.avg_speed_kmh,
       route_url: this.ride.route_url.trim(),
     };
-    const event: Event = { ...this.event, ride };
-    const options = this.fields.options;
-    const contents = JSON.stringify([event, options]);
+    const event: Event = { ...this.event, ride, sign_up_options: this.fields.options };
+    const rows = [...this.fields.rows];
+    // Saving can change the IDs of the options and how many people have them.
+    const options = event.sign_up_options.map(({ id, attendee_count, ...option }) => option);
+    const contents = JSON.stringify({ ...event, sign_up_options: options });
     this.loading = true;
     if (this.id !== null && contents === this.saved) {
       this.saveRoute(this.id, leaveRoute);
     } else if (this.id === null) {
       this.creationKey ??= newCreationKey();
-      this.apiService.createEvent(event, options, 'ride', this.creationKey).subscribe({
+      this.apiService.createEvent(event, 'ride', this.creationKey).subscribe({
         next: (res) => {
           this.submitted = true;
           this.saved = contents;
+          if (!this.destroyed) this.fields.keepSaved(rows, res.event.sign_up_options);
           this.saveRoute(res.event.id, leaveRoute);
         },
         error: (err) => this.onSaveError(err, 'Failed to create ride. Please try again.')
       });
     } else {
       const request = this.asAdmin
-        ? this.apiService.updateEventAsAdmin(this.id, event, options, 'ride')
-        : this.apiService.updateEvent(this.id, event, options, 'ride');
+        ? this.apiService.updateEventAsAdmin(this.id, event, 'ride')
+        : this.apiService.updateEvent(this.id, event, 'ride');
       request.subscribe({
         next: (saved) => {
           if (!this.asAdmin) this.metrics.eventEdited(saved.id, 'ride');
           this.saved = contents;
+          if (!this.destroyed) this.fields.keepSaved(rows, saved.sign_up_options);
           this.saveRoute(saved.id, leaveRoute);
         },
         error: (err) => this.onSaveError(err, 'Failed to save changes. Please try again.')

@@ -27,7 +27,7 @@ describe('AccountComponent events', () => {
     api = jasmine.createSpyObj('ApiService', ['getUserProfile', 'getUserEvents', 'getAttendees', 'deleteEvent']);
     api.getUserProfile.and.returnValue(of({ name: 'Ana', email: '', picture: '', role: '' }));
     api.getUserEvents.and.returnValue(of([event(1, 'run'), event(2, 'ride'), event(3, 'padel')]));
-    api.getAttendees.and.returnValue(of({ attendees: [], is_attending: true, my_option_id: null }));
+    api.getAttendees.and.returnValue(of({ attendees: [], is_attending: true, my_option_id: null, sign_up_options: [] }));
     api.deleteEvent.and.returnValue(of({}));
     router = jasmine.createSpyObj('Router', ['navigate']);
     metrics = jasmine.createSpyObj('MetricsService', ['eventDeleted']);

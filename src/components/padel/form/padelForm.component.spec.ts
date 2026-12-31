@@ -5,7 +5,7 @@ import { ApiService } from '../../../services/api/api.service';
 import { AdminService } from '../../../services/admin/admin.service';
 import { AuthService } from '../../../services/authentication/auth.service';
 import { MetricsService } from '../../../services/metrics/metrics.service';
-import { Event, PadelDetails } from '../../../models/event.model';
+import { Event, PadelDetails, plainOption } from '../../../models/event.model';
 import { PadelFormComponent } from './padelForm.component';
 
 describe('PadelFormComponent', () => {
@@ -18,8 +18,10 @@ describe('PadelFormComponent', () => {
 
   const details: PadelDetails = {
     all_levels: false, level_min: 3.4, level_max: 4, duration_minutes: 90,
-    court_booked: true, court_venue: 'Club Padel Sants', court_name: 'court 3', price_per_player: 6.5, currency: 'EUR',
+    court_booked: true, court_venue: 'Club Padel Sants', court_name: 'court 3', currency: 'EUR',
   };
+  const left = { id: 3, text: 'Left side', max_attendees: 4, price_per_player: 6.5, attendee_count: 2 };
+  const watch = { ...plainOption(), id: 4, text: 'Just to watch' };
   const saved = (overrides: Partial<Event> = {}): Event => ({
     ...new Event(),
     id: 7,
@@ -29,7 +31,7 @@ describe('PadelFormComponent', () => {
     start_time: '2099-07-01T09:30:00+02:00',
     timezone: 'Europe/Madrid',
     location: { lat: 40.4, long: -3.7 },
-    options: [{ id: 3, text: 'Left side' }],
+    sign_up_options: [left, watch],
     padel: details,
     ...overrides,
   });
@@ -85,6 +87,7 @@ describe('PadelFormComponent', () => {
   }
 
   const sent = () => api.createEvent.calls.mostRecent().args[0].padel!;
+  const sentPrices = () => api.createEvent.calls.mostRecent().args[0].sign_up_options.map(option => option.price_per_player);
   function expectRefused(error: string, context = ''): void {
     submit();
     expect(errorText()).withContext(context).toBe(error);
@@ -119,24 +122,24 @@ describe('PadelFormComponent', () => {
       expect(el().querySelectorAll('input[type=radio]').length).toBe(4);
       expect(el().querySelectorAll('input[type=radio]:checked').length).toBe(0);
       expect(el().querySelector('#level_min, #level_max, #court_venue, #court_name')).toBeNull();
-      expect(field('#price_per_player').value).toBe('');
+      expect(field('.option-price').value).toBe('');
       expect(field<HTMLSelectElement>('#currency').selectedOptions[0].text).toBe('Euros (€)');
-      expect(field('#price_hint').textContent).toBe('Leave this empty only if players have nothing to pay. The page will say so.');
-      expect(field('#price_per_player').getAttribute('aria-describedby')).toBe('price_hint');
+      expect(field('#price_hint').textContent).toBe('Leave a price empty only if players have nothing to pay. The page will say so.');
+      expect(field('.option-price').getAttribute('aria-describedby')).toBe('price_hint');
       expect(el().querySelector('#distance_km, #pace_min_km, #avg_speed_kmh')).toBeNull();
       expect(Array.from(el().querySelectorAll('fieldset')).map(set => set.querySelector('legend')!.textContent))
         .toEqual(['Which levels are welcome?', 'Is a court booked?']);
     });
 
     it('says what an empty price means, depending on whether a court is booked', () => {
-      const booked = ['Nothing to pay', 'Leave this empty only if players have nothing to pay. The page will say so.'];
-      const notBooked = ['Unknown price', "Leave this empty if you don't know the price yet. The page will say so."];
-      const texts = () => [field('#price_per_player').placeholder, field('#price_hint').textContent!];
+      const booked = ['Nothing to pay', 'Leave a price empty only if players have nothing to pay. The page will say so.'];
+      const notBooked = ['Unknown price', "Leave a price empty if you don't know it yet. The page will say so."];
+      const texts = () => [field('.option-price').placeholder, field('#price_hint').textContent!];
       expect(texts()).toEqual(booked);
       for (const [answer, expected] of [['No', notBooked], ['Yes', booked], ['No', notBooked]] as [string, string[]][]) {
         choose(answer);
         expect(texts()).withContext(answer).toEqual(expected);
-        expect(field('#price_per_player').getAttribute('aria-describedby')).toBe('price_hint');
+        expect(field('.option-price').getAttribute('aria-describedby')).toBe('price_hint');
       }
     });
 
@@ -162,7 +165,7 @@ describe('PadelFormComponent', () => {
       expect(errorText()).toBe('');
       expect(sent()).toEqual({
         all_levels: false, level_min: 3.4, level_max: 3.9, duration_minutes: 60,
-        court_booked: true, court_venue: 'Club Padel Sants', court_name: '', price_per_player: null, currency: '',
+        court_booked: true, court_venue: 'Club Padel Sants', court_name: '', currency: '',
       });
     });
 
@@ -203,7 +206,7 @@ describe('PadelFormComponent', () => {
       choose('No');
       expect(el().querySelector('#level_min, #level_max, #court_venue, #court_name')).toBeNull();
       submit();
-      expect(sent()).toEqual({ all_levels: true, level_min: null, level_max: null, duration_minutes: 90, court_booked: false, court_venue: '', court_name: '', price_per_player: null, currency: '' });
+      expect(sent()).toEqual({ all_levels: true, level_min: null, level_max: null, duration_minutes: 90, court_booked: false, court_venue: '', court_name: '', currency: '' });
     });
 
     it('limits the court to 100 and 50 characters, counted as the API does', async () => {
@@ -224,44 +227,51 @@ describe('PadelFormComponent', () => {
       fillRequired();
       for (const [value, currency] of [['6.5', 'EUR'], ['6.50', 'EUR'], ['6,50', 'EUR'], [' 6 ', 'CHF'], ['0.01', 'GBP'], ['1000', 'MAD'], ['19,99', 'PLN']]) {
         component.loading = false;
-        fill('#price_per_player', value);
+        fill('.option-price', value);
         fill('#currency', currency, 'change');
         submit();
-        expect([sent().price_per_player, sent().currency]).toEqual([Number(value.replace(',', '.')), currency]);
+        expect([sentPrices(), sent().currency]).toEqual([[Number(value.replace(',', '.'))], currency]);
       }
     });
 
-    it('always sends the price, also if it is empty, as the API refuses an event without a price field', () => {
+    it('sends a price and a maximum per option, and asks for the currency once', async () => {
       fillRequired();
+      fill('.option-text', 'Join event');
+      fill('.option-max', '4');
+      field('.btn-add-option').click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fill('.option:last-child .option-text', 'Just to watch');
+      expect(el().querySelectorAll('#currency').length).toBe(1);
       submit();
-      expect(JSON.parse(JSON.stringify(sent())).price_per_player).toBeNull();
+      expect([sentPrices(), sent().currency]).toEqual([[null, null], '']);
       component.loading = false;
-      fill('#price_per_player', '6.5');
-      fill('#price_per_player', '');
+      fill('.option:last-child .option-price', '2,50');
       submit();
-      expect(JSON.parse(JSON.stringify(sent())).price_per_player).toBeNull();
-      expect(sent().currency).toBe('');
+      expect([sentPrices(), sent().currency]).toEqual([[null, 2.5], 'EUR']);
+      component.loading = false;
+      fill('.option:first-child .option-price', '5');
+      fill('.option:last-child .option-price', '');
+      submit();
+      expect(api.createEvent.calls.mostRecent().args[0].sign_up_options).toEqual([
+        { ...plainOption(), text: 'Join event', max_attendees: 4, price_per_player: 5 }, { ...plainOption(), text: 'Just to watch' },
+      ]);
+      expect(sent().currency).toBe('EUR');
     });
 
     it('refuses other prices', () => {
       fillRequired();
-      for (const value of ['0', '0,00', '-3', '1000.01', '1001', '1e1', '6,50 €', '€6', '1,000.50', '1 000', 'six']) {
-        fill('#price_per_player', value);
-        expectRefused('The price per player must be a number above 0, up to 1000, such as 6.50. You can also leave it empty.', value);
-      }
-      for (const value of ['6.505', '1,000', '1.000']) {
-        fill('#price_per_player', value);
-        expectRefused('The price per player can only have two decimals, such as 6.50.', value);
-      }
+      fill('.option-price', '0');
+      expectRefused('The price per player must be a number above 0, up to 1000, such as 6.50. You can also leave it empty.');
     });
 
     it('saves the event with its limit, and opens it', () => {
       fillRequired();
-      fill('#max_attendees', '4');
+      fill('.option-max', '4');
       submit();
-      const [event, options, sport] = api.createEvent.calls.mostRecent().args;
-      expect([options, sport, event.max_attendees]).toEqual([[], 'padel', 4]);
-      expect(event.padel).toEqual({ all_levels: true, level_min: null, level_max: null, duration_minutes: 90, court_booked: false, court_venue: '', court_name: '', price_per_player: null, currency: '' });
+      const [event, sport] = api.createEvent.calls.mostRecent().args;
+      expect([sport, event.sign_up_options]).toEqual(['padel', [{ ...plainOption(), max_attendees: 4 }]]);
+      expect(event.padel).toEqual({ all_levels: true, level_min: null, level_max: null, duration_minutes: 90, court_booked: false, court_venue: '', court_name: '', currency: '' });
       expect(router.navigate).toHaveBeenCalledOnceWith(['/padel', 9]);
       fixture.destroy();
       expect(metrics.createEventAbandoned).not.toHaveBeenCalled();
@@ -297,11 +307,11 @@ describe('PadelFormComponent', () => {
       fillRequired();
       submit();
       expect(errorText()).toBe('Failed to create padel event. Please try again.');
-      const key = api.createEvent.calls.mostRecent().args[3];
+      const key = api.createEvent.calls.mostRecent().args[2];
       expect(key).toMatch(/^[A-Za-z0-9_-]{16,64}$/);
       api.createEvent.and.returnValue(of({ event: { id: 9 } }));
       submit();
-      expect(api.createEvent.calls.mostRecent().args[3]).toBe(key);
+      expect(api.createEvent.calls.mostRecent().args[2]).toBe(key);
       expect(router.navigate).toHaveBeenCalledOnceWith(['/padel', 9]);
     });
 
@@ -342,17 +352,17 @@ describe('PadelFormComponent', () => {
 
   describe('editing', () => {
     it('fills the form and keeps everything when saving', async () => {
-      api.getEvent.and.returnValue(of(saved({ max_attendees: 8 })));
+      api.getEvent.and.returnValue(of(saved()));
       api.updateEvent.and.returnValue(of(saved()));
       await open('7');
       expect(api.getEvent).toHaveBeenCalledOnceWith(7, 'padel');
-      expect(['#level_min', '#level_max', '#price_per_player'].map(id => field(id).value.replace(',', '.'))).toEqual(['3.4', '4.0', '6.50']);
+      expect(['#level_min', '#level_max', '.option-price'].map(id => field(id).value.replace(',', '.'))).toEqual(['3.4', '4.0', '6.50']);
       expect(['#duration_minutes', '#court_venue', '#court_name', '#currency', '#start_time'].map(id => field(id).value))
         .toEqual(['90', 'Club Padel Sants', 'court 3', 'EUR', '09:30']);
       expect(Array.from(el().querySelectorAll('.answer:has(:checked)')).map(answer => answer.textContent!.trim())).toEqual(['A range of levels', 'Yes']);
       submit();
-      const [id, event, options, sport] = api.updateEvent.calls.mostRecent().args;
-      expect([id, options, sport, event.max_attendees]).toEqual([7, ['Left side'], 'padel', 8]);
+      const [id, event, sport] = api.updateEvent.calls.mostRecent().args;
+      expect([id, event.sign_up_options, sport]).toEqual([7, [left, watch], 'padel']);
       expect([event.start_time, event.start_time_local]).toEqual(['2099-07-01T09:30:00+02:00', '']);
       expect(event.padel).toEqual(details);
       expect(metrics.eventEdited).toHaveBeenCalledOnceWith(7, 'padel');
@@ -368,8 +378,8 @@ describe('PadelFormComponent', () => {
       ['keeps another currency', 60, 'SEK', 'SEK'], ['offers euros for an event without a price', null, '', 'EUR'],
     ] as const) {
       it(name, async () => {
-        const padel = { ...details, price_per_player, currency };
-        api.getEvent.and.returnValue(of(saved({ padel })));
+        const padel = { ...details, currency };
+        api.getEvent.and.returnValue(of(saved({ padel, sign_up_options: [{ ...left, price_per_player }] })));
         api.updateEvent.and.returnValue(of(saved()));
         await open('7');
         expect(field('#currency').value).toBe(shown);
@@ -446,8 +456,8 @@ describe('PadelFormComponent', () => {
 
     it("saves someone else's past event with its date, and returns to the list", () => {
       submit();
-      const [id, event, options, sport] = api.updateEventAsAdmin.calls.mostRecent().args;
-      expect([id, event.start_time, event.start_time_local, options, sport]).toEqual([7, '2020-07-01T09:30:00+02:00', '', ['Left side'], 'padel']);
+      const [id, event, sport] = api.updateEventAsAdmin.calls.mostRecent().args;
+      expect([id, event.start_time, event.start_time_local, event.sign_up_options, sport]).toEqual([7, '2020-07-01T09:30:00+02:00', '', [left, watch], 'padel']);
       expect(event.padel).toEqual(details);
       expect(router.navigate).toHaveBeenCalledOnceWith(['/admin'], { ...list, state: { eventId: 7 } });
 

@@ -4,7 +4,7 @@ import { Observable, map } from 'rxjs';
 import { AdminEventFilters, AdminEventsPage } from '../../models/admin-event.model';
 import { AdminUser, AdminUserDetails, AdminUsersPage } from '../../models/admin-user.model';
 import { environment } from '../../environments/environment.development';
-import { Event, EventFilters, GpxSummary, RatingInfo, RatingInfoWithEvent, Sport, SportFilter } from '../../models/event.model';
+import { Event, EventFilters, GpxSummary, RatingInfo, RatingInfoWithEvent, SignUpOption, Sport, SportFilter } from '../../models/event.model';
 import { knownEvents } from '../../utils/sport-filter';
 
 export interface UserData {
@@ -33,8 +33,8 @@ export class ApiService {
   constructor(private http: HttpClient) {}
 
   /** Requests with the same creationKey create a single event, with the details that reach the API last. */
-  createEvent(event: Event, options: string[], sport: Sport, creationKey: string): Observable<any> {
-      return this.http.post(`${this.apiUrl}/${sport}`, { ...this.eventPayload(event, options), creation_key: creationKey })
+  createEvent(event: Event, sport: Sport, creationKey: string): Observable<any> {
+      return this.http.post(`${this.apiUrl}/${sport}`, { ...this.eventPayload(event), creation_key: creationKey })
   }
 
   getEvents(
@@ -62,15 +62,27 @@ export class ApiService {
     return this.http.get<Event>(`${this.apiUrl}/${sport}/${id}`);
   }
 
-  updateEvent(id: number, event: Event, options: string[] = [], sport: Sport = 'run'): Observable<Event> {
-    return this.http.put<Event>(`${this.apiUrl}/${sport}/${id}`, this.eventPayload(event, options));
+  updateEvent(id: number, event: Event, sport: Sport = 'run'): Observable<Event> {
+    return this.http.put<Event>(`${this.apiUrl}/${sport}/${id}`, this.eventPayload(event));
   }
 
   // The server resolves start_time_local in the event's timezone (derived from
   // its location), so don't send a browser-computed start_time alongside it.
-  private eventPayload(event: Event, options: string[]): any {
-    const { start_time, ...rest } = event;
-    return event.start_time_local ? { ...rest, options } : { ...event, options };
+  //
+  // An event from the API still has the fields of older versions of this website. They must not be
+  // sent back: the API ignores sign_up_options in a request with "options", whatever its value.
+  private eventPayload(event: Event): any {
+    const { start_time, options, max_attendees, sign_up_options, padel, ...rest } = event as any;
+    const payload = {
+      ...rest,
+      sign_up_options: (sign_up_options as SignUpOption[]).map(({ attendee_count, ...option }) => option),
+    };
+    if (!event.start_time_local) payload.start_time = start_time;
+    if (padel) {
+      const { price_per_player, ...details } = padel;
+      payload.padel = details;
+    }
+    return payload;
   }
 
   deleteEvent(id: number, sport: Sport = 'run'): Observable<any> {
@@ -110,8 +122,8 @@ export class ApiService {
     return this.http.delete<{ emails: number }>(`${this.apiUrl}/admin/user/${id}`);
   }
 
-  updateEventAsAdmin(id: number, event: Event, options: string[], sport: Sport): Observable<Event> {
-    return this.http.put<Event>(`${this.apiUrl}/admin/${sport}/${id}`, this.eventPayload(event, options));
+  updateEventAsAdmin(id: number, event: Event, sport: Sport): Observable<Event> {
+    return this.http.put<Event>(`${this.apiUrl}/admin/${sport}/${id}`, this.eventPayload(event));
   }
 
   /** Returns how many people are emailed that the event is cancelled. */
@@ -177,7 +189,7 @@ export class ApiService {
     return this.http.post(`${this.apiUrl}/${sport}/${id}/rate`, { score, comment });
   }
 
-  getAttendees(id: number, sport: Sport = 'run'): Observable<{ attendees: { name: string, avatar_url: string, option_text?: string }[], is_attending: boolean, my_option_id: number | null, max_attendees?: number | null }> {
+  getAttendees(id: number, sport: Sport = 'run'): Observable<{ attendees: { name: string, avatar_url: string, option_text?: string }[], is_attending: boolean, my_option_id: number | null, sign_up_options: SignUpOption[] }> {
     return this.http.get<any>(`${this.apiUrl}/${sport}/${id}/attendees`);
   }
 

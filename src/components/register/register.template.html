@@ -5,7 +5,7 @@
 
     <ng-container *ngIf="!submitted; else checkEmail">
       <p class="register-subtitle">Enter your details to get started</p>
-      <p *ngIf="error" class="register-error">{{ error }}</p>
+      <p *ngIf="error" class="auth-error" role="alert">{{ error }}</p>
 
       <form (ngSubmit)="onSubmit()" #f="ngForm">
         <div class="form-group">

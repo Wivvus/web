@@ -219,6 +219,28 @@ a {
   font-size: 0.875rem;
 }
 
+/* On the login and sign-up pages. Has no box, as people took that for a button. */
+.auth-error {
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-wrap: balance;
+  margin-bottom: 1rem;
+
+  &::before {
+    content: '!';
+    content: '!' / ''; /* Not read out, in browsers that support this */
+    display: inline-block;
+    width: 1.25rem;
+    margin-right: 0.4rem;
+    border-radius: 50%;
+    background: var(--red);
+    color: var(--white);
+    font-size: 0.85rem;
+    line-height: 1.25rem;
+  }
+}
+
 /* ---------- Desktop breakpoint ---------- */
 @media (min-width: 768px) {
   :root {

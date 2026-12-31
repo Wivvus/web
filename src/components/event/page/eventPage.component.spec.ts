@@ -130,7 +130,7 @@ describe('EventPageComponent', () => {
         open(sport);
         button('.btn-attend').click();
         expect(router.navigate).toHaveBeenCalledOnceWith(['/login'], {
-          queryParams: { returnUrl: `/${sport}/7?attend=true`, message: `Login to join a ${noun}` }
+          queryParams: { returnUrl: `/${sport}/7?attend=true`, message: `You need to log in to join this ${noun}` }
         });
         expect(api.getAttendees).not.toHaveBeenCalled();
       });
@@ -140,7 +140,7 @@ describe('EventPageComponent', () => {
         open(sport, { options: [{ id: 21, text: '5 km' }, { id: 22, text: '10 km' }] });
         button('.btn-option:nth-child(2)').click();
         expect(router.navigate).toHaveBeenCalledOnceWith(['/login'], {
-          queryParams: { returnUrl: `/${sport}/7?attend=true&option=22`, message: `Login to join a ${noun}` }
+          queryParams: { returnUrl: `/${sport}/7?attend=true&option=22`, message: `You need to log in to join this ${noun}` }
         });
       });
 
@@ -554,7 +554,7 @@ for (const sport of SPORTS as readonly Sport[]) {
           expect(url.pathname).toBe('/login');
           // Without attend=true, which would try to join.
           expect(url.searchParams.get('returnUrl')).toBe(`/${sport}/7`);
-          expect(url.searchParams.get('message')).toBe(`Log in to ${actions}`);
+          expect(url.searchParams.get('message')).toBe(`You need to log in to ${actions}`);
         });
       }
 

@@ -42,13 +42,29 @@ h1 {
 }
 
 .login-message {
-  font-size: 0.875rem;
-  color: var(--red);
-  background: var(--red-light);
-  border: 1px solid var(--red);
-  border-radius: var(--radius-sm);
-  padding: 0.6rem 0.875rem;
+  font-size: 1rem;
+  color: var(--text);
+  text-wrap: balance;
   margin-bottom: 1rem;
+}
+
+/* White with this border and text colour is one of the looks that Google allows for its button. The
+   other button has the same look, as Google's may not stand out less. */
+.btn-google, .btn-email {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  background: var(--white);
+  color: #1F1F1F;
+  border: 1px solid #747775;
+  border-radius: var(--radius-sm);
+  font-size: 1rem;
+  font-weight: 600;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: background 0.15s;
+
+  &:hover { background: var(--red-light); }
 }
 
 .btn-google {
@@ -56,21 +72,7 @@ h1 {
   align-items: center;
   justify-content: center;
   gap: 0.6rem;
-  width: 100%;
-  min-height: 40px;
-  padding: 0.5rem 1rem;
-  background: var(--white);
-  color: #3c4043;
-  border: 1.5px solid var(--border);
-  border-radius: 4px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  font-family: var(--font);
-  cursor: pointer;
   margin: 1.5rem 0;
-  transition: opacity 0.15s;
-
-  &:hover { opacity: 0.85; }
 }
 
 .divider {
@@ -87,23 +89,6 @@ h1 {
     height: 1px;
     background: var(--border);
   }
-}
-
-.btn-email {
-  width: 100%;
-  min-height: 40px;
-  padding: 0.5rem 1rem;
-  background: var(--white);
-  color: var(--black);
-  border: 1.5px solid var(--border);
-  border-radius: 4px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  font-family: var(--font);
-  cursor: pointer;
-  transition: border-color 0.15s;
-
-  &:hover { border-color: var(--red); }
 }
 
 .email-form {

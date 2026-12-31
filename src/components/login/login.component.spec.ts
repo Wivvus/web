@@ -44,18 +44,19 @@ describe('LoginComponent password reset', () => {
     return http.expectOne({ method: 'POST' });
   };
 
-  const message = () => el.querySelector('.login-message')?.textContent;
+  const message = () => el.querySelector('[role=status]')?.textContent;
+  const error = () => el.querySelector('.auth-error[role=alert]')?.textContent;
   const form = () => el.querySelector('.email-form');
 
   it("shows the API's message when too many emails were requested", () => {
     submit().flush({ error: 'Too many emails requested.' }, { status: 429, statusText: 'Too Many Requests' });
     fixture.detectChanges();
-    expect(message()).toBe('Too many emails requested.');
+    expect(error()).toBe('Too many emails requested.');
     expect(form()).not.toBeNull();
     expect(el.querySelector<HTMLButtonElement>('.btn-email-submit')!.disabled).toBeFalse();
 
     const retry = submit();
-    expect(message()).toBeUndefined();
+    expect(error()).toBeUndefined();
     retry.flush({});
     fixture.detectChanges();
     expect(message()).toBe('Check your email for a reset link.');
@@ -64,21 +65,21 @@ describe('LoginComponent password reset', () => {
   it('clears the message when the form is opened again', () => {
     submit().flush({ error: 'Too many emails requested.' }, { status: 429, statusText: 'Too Many Requests' });
     fixture.detectChanges();
-    expect(message()).toBe('Too many emails requested.');
+    expect(error()).toBe('Too many emails requested.');
 
     el.querySelector<HTMLElement>('.forgot-link span')!.click(); // Back to sign in
     fixture.detectChanges();
-    expect(message()).toBeUndefined();
+    expect(error()).toBeUndefined();
     el.querySelector<HTMLElement>('.forgot-link span')!.click(); // Forgot password?
     fixture.detectChanges();
     expect(fixture.componentInstance.forgotMode).toBeTrue();
-    expect(message()).toBeUndefined();
+    expect(error()).toBeUndefined();
   });
 
   it("shows the API's message when the address isn't valid", () => {
     submit().flush({ error: 'Please enter a valid email address' }, { status: 400, statusText: 'Bad Request' });
     fixture.detectChanges();
-    expect(message()).toBe('Please enter a valid email address');
+    expect(error()).toBe('Please enter a valid email address');
     expect(form()).not.toBeNull();
     expect(el.querySelector<HTMLButtonElement>('.btn-email-submit')!.disabled).toBeFalse();
   });
@@ -87,7 +88,7 @@ describe('LoginComponent password reset', () => {
     it(`shows a message when a ${status} has none`, () => {
       submit().flush(null, { status, statusText: 'Refused' });
       fixture.detectChanges();
-      expect(message()).toBe("We couldn't send a reset email. Check the address, or try again later.");
+      expect(error()).toBe("We couldn't send a reset email. Check the address, or try again later.");
       expect(form()).not.toBeNull();
     });
   }
@@ -138,6 +139,16 @@ describe('LoginComponent return address', () => {
     return fixture;
   };
 
+  it('says why the page opened, instead of the usual line', () => {
+    route.snapshot.queryParamMap = convertToParamMap({ message: 'You need to log in to join this run' });
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('p[role=alert]')!.textContent).toBe('You need to log in to join this run');
+    expect(el.querySelector('.login-subtitle')).toBeNull();
+    expect(open().nativeElement.querySelector('.login-subtitle').textContent).toBe('Sign in to continue');
+  });
+
   it('is used after logging in', () => {
     open('/run/7?attend=true').componentInstance.submitEmailLogin();
     expect(auth.handleLocalAuthResponse).toHaveBeenCalled();
@@ -173,7 +184,7 @@ describe('LoginComponent return address', () => {
     fixture.nativeElement.querySelector('.btn-google').click();
     fixture.detectChanges();
     expect(leave).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.querySelector('.login-message').textContent).toContain('your browser is blocking cookies');
+    expect(fixture.nativeElement.querySelector('.auth-error[role=alert]').textContent).toContain('your browser is blocking cookies');
   });
 
   it('is replaced when a sport site would not know about the login', () => {

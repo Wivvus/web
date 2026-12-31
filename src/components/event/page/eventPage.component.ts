@@ -289,7 +289,7 @@ export class EventPageComponent implements OnInit, OnDestroy {
   goToLogin(option?: EventOption): void {
     const returnUrl = `/${this.sport}/${this.event.id}?attend=true${option ? `&option=${option.id}` : ''}`;
     this.router.navigate(['/login'], {
-      queryParams: { returnUrl, message: `Login to join a ${this.noun}` }
+      queryParams: { returnUrl, message: `You need to log in to join this ${this.noun}` }
     });
   }
 

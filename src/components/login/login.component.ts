@@ -21,6 +21,7 @@ const RETURNED_KEY = 'login_returned_at';
 export class LoginComponent implements OnInit {
 
   message: string | null = null;
+  googleError: string | null = null;
   emailLogin = false;
   email = '';
   password = '';
@@ -68,11 +69,12 @@ export class LoginComponent implements OnInit {
 
   // Once logged in, going back must not lead to this page: it would return again, and could repeat a join.
   googleSignIn(): void {
+    this.googleError = null;
     const url = this.authService.startGoogleLogin(this.returnUrl);
     if (url) {
       this.site.leave(url, { replace: true });
     } else {
-      this.message = "We can't sign you in with Google because your browser is blocking cookies and site data. Please allow them for this site, or continue with email.";
+      this.googleError = "We can't sign you in with Google because your browser is blocking cookies and site data. Please allow them for this site, or continue with email.";
     }
   }
 

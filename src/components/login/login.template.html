@@ -2,8 +2,10 @@
   <div class="login-card">
     <div class="login-logo">Wivvus</div>
     <h1>Welcome</h1>
-    <p class="login-subtitle">Sign in to continue</p>
-    <p *ngIf="message" class="login-message">{{ message }}</p>
+    <!-- An alert, so that screen readers read why this page opened instead of the one that was asked for. -->
+    <p *ngIf="message; else noMessage" class="login-message" role="alert">{{ message }}</p>
+    <ng-template #noMessage><p class="login-subtitle">Sign in to continue</p></ng-template>
+    <p *ngIf="googleError" class="auth-error" role="alert">{{ googleError }}</p>
 
     <button class="btn-google" (click)="googleSignIn()">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -22,7 +24,7 @@
     </ng-container>
 
     <ng-container *ngIf="emailLogin && !forgotMode">
-      <p *ngIf="loginError" class="login-message">{{ loginError }}</p>
+      <p *ngIf="loginError" class="auth-error" role="alert">{{ loginError }}</p>
       <form (ngSubmit)="submitEmailLogin()" class="email-form">
         <input type="email" [(ngModel)]="email" name="email" placeholder="Email" class="email-input" required>
         <input type="password" [(ngModel)]="password" name="password" placeholder="Password" class="email-input" required>
@@ -36,7 +38,7 @@
     <ng-container *ngIf="forgotMode">
       <ng-container *ngIf="!forgotSent">
         <p class="login-subtitle">Enter your email and we'll send you a reset link.</p>
-        <p *ngIf="forgotError" class="login-message">{{ forgotError }}</p>
+        <p *ngIf="forgotError" class="auth-error" role="alert">{{ forgotError }}</p>
         <form (ngSubmit)="submitForgotPassword()" class="email-form">
           <input type="email" [(ngModel)]="forgotEmail" name="forgotEmail" placeholder="Email" class="email-input" required>
           <button type="submit" class="btn-email-submit" [disabled]="loading">
@@ -45,7 +47,7 @@
         </form>
         <p class="forgot-link"><span (click)="forgotMode = false">Back to sign in</span></p>
       </ng-container>
-      <p *ngIf="forgotSent" class="login-message">Check your email for a reset link.</p>
+      <div role="status"><p *ngIf="forgotSent" class="login-message">Check your email for a reset link.</p></div>
     </ng-container>
 
     <p class="register-link">Don't have an account? <span (click)="goToRegister()">Sign up</span></p>

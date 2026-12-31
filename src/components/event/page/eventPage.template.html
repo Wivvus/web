@@ -42,7 +42,7 @@
       </p>
       <!-- The disabled buttons below can't lead people who joined to the login page. This doesn't ask to join on returning. -->
       <a class="places-login" *ngIf="isFull && !isLoggedIn" routerLink="/login"
-        [queryParams]="{ returnUrl: '/' + sport + '/' + event.id, message: 'Log in to ' + leaveActions }"
+        [queryParams]="{ returnUrl: '/' + sport + '/' + event.id, message: 'You need to log in to ' + leaveActions }"
       >Already joined? Log in to {{ leaveActions }}</a>
       <ng-content select="[attend]"></ng-content>
       <ng-container *ngIf="isLoggedIn; else notLoggedIn">

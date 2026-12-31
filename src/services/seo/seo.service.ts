@@ -19,10 +19,9 @@ export class SeoService {
     const url = `${environment.appUrl}/${event.sport ?? 'run'}/${event.id}`;
     const description = this.buildEventDescription(event);
     const pageTitle = `${event.name} | Wivvus`;
-    const image = this.buildStaticMapUrl(event);
 
     this.title.setTitle(pageTitle);
-    this.setTags({ title: event.name, description, url, image });
+    this.setTags({ title: event.name, description, url });
     this.setStructuredData(event, url);
   }
 
@@ -82,13 +81,6 @@ export class SeoService {
     this.doc.head.appendChild(script);
   }
 
-  private buildStaticMapUrl(event: Event): string | undefined {
-    const lat = event.location?.lat;
-    const lng = event.location?.long;
-    if (!lat || !lng) return undefined;
-    return `https://staticmap.openstreetmap.de/staticmap.php?center=${lat},${lng}&zoom=15&size=600x315&markers=${lat},${lng},red-pushpin`;
-  }
-
   private buildEventDescription(event: Event): string {
     const parts: string[] = [];
     if (event.start_time) {
@@ -117,8 +109,9 @@ export class SeoService {
     link.setAttribute('href', url);
   }
 
-  private setTags(tags: { title: string; description: string; url: string; image?: string }): void {
-    const { title, description, url, image } = tags;
+  // The picture is the same for every page, and is in index.html.
+  private setTags(tags: { title: string; description: string; url: string }): void {
+    const { title, description, url } = tags;
     this.setCanonical(url);
     this.meta.updateTag({ property: 'og:title', content: title });
     this.meta.updateTag({ property: 'og:description', content: description });
@@ -126,15 +119,7 @@ export class SeoService {
     this.meta.updateTag({ property: 'og:type', content: 'website' });
     this.meta.updateTag({ property: 'og:site_name', content: 'Wivvus' });
     this.meta.updateTag({ name: 'description', content: description });
-    this.meta.updateTag({ name: 'twitter:card', content: image ? 'summary_large_image' : 'summary' });
     this.meta.updateTag({ name: 'twitter:title', content: title });
     this.meta.updateTag({ name: 'twitter:description', content: description });
-    if (image) {
-      this.meta.updateTag({ property: 'og:image', content: image });
-      this.meta.updateTag({ name: 'twitter:image', content: image });
-    } else {
-      this.meta.removeTag('property="og:image"');
-      this.meta.removeTag('name="twitter:image"');
-    }
   }
 }

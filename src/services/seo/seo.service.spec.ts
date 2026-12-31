@@ -49,6 +49,24 @@ describe('SeoService', () => {
     expect(content('meta[name="description"]')).toContain('all speeds welcome');
   });
 
+  it('leaves the picture for link previews, which is in index.html, as it is', () => {
+    const doc = document.implementation.createHTMLDocument();
+    const picture = '<meta property="og:image" content="picture.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
+      + '<meta property="og:image:alt" content="Logo"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="picture.png">'
+      + '<meta name="twitter:image:alt" content="Logo">';
+    doc.head.innerHTML = picture;
+    TestBed.configureTestingModule({ providers: [{ provide: DOCUMENT, useValue: doc }] });
+    const seo = TestBed.inject(SeoService);
+    const tags = () => Array.from(doc.querySelectorAll('meta[property^="og:image"], meta[name="twitter:card"], meta[name^="twitter:image"]'), tag => tag.outerHTML).join('');
+
+    seo.setEvent(Object.assign(new Event(7, 'Park run'), { location: { lat: 41.4036, long: 2.1744 } }));
+    expect(tags()).withContext('event').toBe(picture);
+    seo.setDefault();
+    expect(tags()).withContext('home page').toBe(picture);
+    seo.setPage('Cookies', 'What we store', '/cookies');
+    expect(tags()).withContext('other page').toBe(picture);
+  });
+
   describe('for a padel event', () => {
     const event: Event = { ...new Event(), id: 7, sport: 'padel', name: 'Friday padel', start_time: '2099-07-05T09:30:00Z', timezone: 'UTC', description: 'Bring water', padel };
 
